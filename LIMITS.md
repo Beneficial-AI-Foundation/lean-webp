@@ -73,6 +73,35 @@ theorem statements, which are narrower than their plain-English summaries):
   the wrapper around it is not verified.
 - The operating system and allocator.
 
+## Measured, as of the current commit
+
+Agreement, from `scripts/check-conformance.py` over 200 generated images encoded
+with `cwebp -lossless` at effort settings 0–9:
+
+| Outcome | Count |
+|---|---|
+| Decoded pixel-identically to libwebp | 36 |
+| Refused: colour-indexing transform not implemented | 113 |
+| Refused: subtract-green transform not implemented | 47 |
+| Refused: predictor transform not implemented | 4 |
+| **Wrong pixels** | **0** |
+
+Every image this decoder accepted matched libwebp exactly. Everything it could
+not handle was refused with the reason named, never decoded approximately. The
+transform mix above reflects the generator's bias toward small palettes;
+photographic input would lean more heavily on the predictor transform.
+
+Speed, decoding random-noise images, 20 runs each, process start included:
+
+| Image | Pixels | This decoder | `dwebp` | Ratio |
+|---|---|---|---|---|
+| 128×128 | 16,384 | 29.5 ms | 2.5 ms | 12× |
+| 256×256 | 65,536 | 80.0 ms | 4.0 ms | 20× |
+| 512×512 | 262,144 | 269.5 ms | 11.0 ms | 24× |
+
+Roughly 24× slower than libwebp and scaling linearly. Published unedited; it is a
+measurement, never a proof, and it will change as the decoder grows.
+
 ## Known divergences from libwebp
 
 Places where this decoder deliberately behaves differently from the reference.
