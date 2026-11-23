@@ -18,6 +18,11 @@ jobs:
       - name: Source gates
         run: ./scripts/check-gates.sh
 
+      - name: Format constants match the reference
+        run: |
+          ./scripts/fetch-reference-tools.sh
+          python3 -I scripts/check-constants.py
+
       - name: Unit checks
         run: ./.lake/build/bin/webp-test
 

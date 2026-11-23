@@ -140,6 +140,72 @@ def prefixCodeReadChecks : List Check :=
       (readPrefixCodeOf 2 [0x00, 0x48, 0x0C]) "canonical [0, 1], 20 bits"
   ]
 
+/-- Render a prefix-coded length or distance read from `bs`. -/
+def prefixValueOf (sym : Nat) (bs : List UInt8) : String :=
+  if h : sym < Spec.numDistanceCodes then
+    match Lz77.prefixValue sym h (BitReader.ofByteArray (bytes bs)) with
+    | .ok (v, _) => toString v.val
+    | .error e => s!"error {e.val.tag}"
+  else "symbol out of range"
+
+/-- Render a plane code resolved against a row width. -/
+def distanceOf (xsize planeCode : Nat) : String :=
+  if h : 0 < planeCode then toString (Lz77.planeCodeToDistance xsize planeCode h)
+  else "zero plane code"
+
+/-- Render a backward-reference copy over a small buffer. -/
+def copyOf (initial : List Nat) (pos dist len : Nat) : String :=
+  let v : Vector Nat initial.length := ⟨initial.toArray, by simp⟩
+  match Lz77.copyRunChecked v pos dist len with
+  | .ok out => toString out.toArray.toList
+  | .error e => s!"error {e.val.tag}"
+
+/- Length and distance share one encoding: symbols under 4 are literal, above
+that the symbol picks a base and an extra-bit count. The published VP8L length
+table is 1, 2, 3, 4, 5-6, 7-8, 9-12, 13-16, ... -/
+def prefixValueChecks : List Check :=
+  [ expectEq "symbol 0 is a literal 1" (prefixValueOf 0 []) "1"
+  , expectEq "symbol 3 is a literal 4" (prefixValueOf 3 []) "4"
+  , expectEq "symbol 4 with a zero extra bit is 5" (prefixValueOf 4 [0x00]) "5"
+  , expectEq "symbol 4 with a one extra bit is 6" (prefixValueOf 4 [0x01]) "6"
+  , expectEq "symbol 5 with a zero extra bit is 7" (prefixValueOf 5 [0x00]) "7"
+  , expectEq "symbol 6 with zero extra bits is 9" (prefixValueOf 6 [0x00]) "9"
+  , expectEq "symbol 7 with zero extra bits is 13" (prefixValueOf 7 [0x00]) "13"
+  , expectEq "a symbol needing bits that are not there is refused"
+      (prefixValueOf 7 []) "error truncated"
+  ]
+
+/- The short-distance map names a pixel relative to the current one. Plane code 1
+is the pixel directly above (distance = row width); code 2 is the pixel to the
+left; code 4 is above-and-to-the-right, which is the case where the reference's
+column offset goes negative. -/
+def distanceChecks : List Check :=
+  [ expectEq "codes past the map are literal distances" (distanceOf 16 121) "1"
+  , expectEq "plane code 1 is the pixel directly above" (distanceOf 16 1) "16"
+  , expectEq "plane code 2 is the pixel to the left" (distanceOf 16 2) "1"
+  , expectEq "plane code 4 reaches above and to the right" (distanceOf 16 4) "15"
+  , expectEq "a negative column offset still resolves" (distanceOf 16 80) "9"
+  , expectEq "a narrow image clamps to at least 1" (distanceOf 4 80) "1"
+  , expectEq "a one-pixel-wide image clamps to at least 1" (distanceOf 1 4) "1"
+  ]
+
+/- A run shorter than its own distance repeats, which is how LZ77 extends a
+pattern. A block move would read stale data instead. -/
+def copyChecks : List Check :=
+  [ expectEq "a run repeats its own output"
+      (copyOf [1,2,3,0,0,0,0] 3 3 4) "[1, 2, 3, 1, 2, 3, 1]"
+  , expectEq "distance 1 extends a single value"
+      (copyOf [5,0,0,0] 1 1 3) "[5, 5, 5, 5]"
+  , expectEq "a non-overlapping run copies plainly"
+      (copyOf [7,8,0,0] 2 2 2) "[7, 8, 7, 8]"
+  , expectEq "a zero distance is refused"
+      (copyOf [1,2,0,0] 2 0 2) "error invalidReference"
+  , expectEq "a reference before the start is refused"
+      (copyOf [1,2,0,0] 1 2 2) "error invalidReference"
+  , expectEq "a run past the end is refused"
+      (copyOf [1,2,0,0] 2 1 3) "error invalidReference"
+  ]
+
 /-- Render a header inspection. -/
 def inspectOf (b : ByteArray) : String :=
   match inspect b with
@@ -173,7 +239,8 @@ def fileChecks : IO (List Check) := do
     ]
 
 def main : IO UInt32 := do
-  let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks ++ (← fileChecks)
+  let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+                ++ prefixValueChecks ++ distanceChecks ++ copyChecks ++ (← fileChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"
