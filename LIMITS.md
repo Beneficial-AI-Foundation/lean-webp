@@ -15,9 +15,16 @@ yet; it is the scope the finished v1 is being held to.
 
 Covered in v1: **WebP lossless (`VP8L`) only.**
 
-Not covered: lossy WebP (VP8), animation, extended containers with animation,
-metadata (EXIF/XMP/ICC), and every other format — PNG, GIF, JPEG, JBIG2, PDF,
+Not covered: lossy WebP (VP8), animation, metadata (EXIF/XMP/ICC), and every
+other format — PNG, GIF, JPEG, JBIG2, PDF,
 fonts, video. Files outside the scope are refused with `unsupported`, not decoded.
+
+**Known v1 gap: extended containers.** Only the simple lossless layout
+(`RIFF....WEBPVP8L`) is parsed. A `VP8X` container is refused with `unsupported`
+even when it holds a still lossless image, because such files also carry the
+metadata and animation chunks this version does not parse. That is a real
+conformance gap, not a safety one: these files are refused, never misread. Any
+conformance figure in this repository states whether `VP8X` inputs were excluded.
 
 ## Proved, tested, trusted
 
