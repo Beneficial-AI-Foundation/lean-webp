@@ -7,6 +7,7 @@ takes `(h : hdr.pixelCount ≤ cfg.maxPixels)` as an argument. There is therefor
 no code path that allocates first and checks later. See docs/PROOFS.md.
 -/
 import LeanWebP.Error
+import LeanWebP.Spec.Format
 
 namespace LeanWebP
 
@@ -16,13 +17,20 @@ structure Config where
   maxPixels : Nat := 64 * 1024 * 1024
   deriving Repr
 
-/-- Parsed VP8L header. Carries dimensions only -- never a buffer. -/
+/-- Parsed VP8L header. Carries dimensions only -- never a buffer.
+
+The dimension bounds are *fields*, not theorems about `parseHeader`. Both sides
+are 14-bit `value - 1` fields on the wire, so each is `1 .. 2^14`, and carrying
+that proof means a consumer never re-derives it and it cannot regress as the
+parser changes. Same reason `Riff.Chunk` carries its range and `decodeBody` takes
+its size bound. -/
 structure Header where
   /-- 1 .. 2^14, stored on the wire as width-1 in 14 bits (RFC 9649 §3). -/
   width  : Nat
   height : Nat
   hasAlphaHint : Bool
-  deriving Repr, DecidableEq
+  hwidth  : 1 ≤ width ∧ width ≤ Spec.maxDimension
+  hheight : 1 ≤ height ∧ height ≤ Spec.maxDimension
 
 namespace Header
 

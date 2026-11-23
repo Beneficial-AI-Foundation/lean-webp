@@ -31,12 +31,15 @@ open LeanWebP
 caller has to defend against a zero or absurd width. Both sides are 14-bit
 `value - 1` fields, hence `1 .. 2^14`.
 
-Status: statement only. -/
+**Proved**, and structurally: `Header` carries the bounds as fields, which
+`parseHeader` discharges from the 14-bit mask at construction. No `parseHeader`
+result can exist without them, so there is nothing left to establish here --
+which is also what let the runtime width check in `decodeBody` be deleted. -/
 theorem parseHeader_dimensions {b : ByteArray} {c : Riff.Chunk b} {hdr : Header}
-    (h : parseHeader b c = .ok hdr) :
+    (_h : parseHeader b c = .ok hdr) :
     1 ≤ hdr.width ∧ hdr.width ≤ Spec.maxDimension ∧
-    1 ≤ hdr.height ∧ hdr.height ≤ Spec.maxDimension := by
-  sorry
+    1 ≤ hdr.height ∧ hdr.height ≤ Spec.maxDimension :=
+  ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
 
 /-- A located chunk is always inside its input. Holds by construction: the proof
 is a field of `Riff.Chunk`, not an obligation discharged here. Recorded so the

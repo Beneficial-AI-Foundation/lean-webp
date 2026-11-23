@@ -6,15 +6,16 @@ Where a plain-English promise is weaker or narrower in Lean than it sounds in
 English, that is said here explicitly. This file is where the project is held to
 its claims; `README.md` and `LIMITS.md` must not claim more than it does.
 
-**Status: day 2 of the sprint.** Statements are written. Two properties are
-closed, two are partly closed, one is deliberately not stated yet. `#print axioms`
-output is added as each top-level theorem closes.
+**Status:** 24 theorems, of which **22 are proved** and 2 are open and named
+below. No proved theorem depends on `sorryAx` or on `Lean.ofReduceBool`
+(`native_decide`); `scripts/check-axioms.sh` enforces that.
 
 ## Check it yourself
 
 ```bash
 lake build                  # Lean reports every incomplete declaration
 ./scripts/check-gates.sh    # forbidden constructs + exact sorry accounting
+./scripts/check-axioms.sh   # what every theorem's proof actually rests on
 ```
 
 The gate counts incomplete declarations from Lean's own warnings rather than by
@@ -49,13 +50,14 @@ Three mechanisms, in `LeanWebP/Proofs/NoPanic.lean`:
 | Theorem | State |
 |---|---|
 | `Proofs.chunk_in_range` | **Proved**, structurally — the range is a field of `Riff.Chunk`, not an obligation discharged after the fact. |
-| `Proofs.parseHeader_dimensions` | Statement only. |
+| `Proofs.parseHeader_dimensions` | **Proved**, structurally. `Header` carries the 14-bit bounds as fields, discharged from the mask at construction, so no `parseHeader` result can exist without them — which also let the runtime width check in `decodeBody` be deleted. |
 | `Proofs.decodeSymbol_in_alphabet` | **Proved**, by the return type. A decoded symbol is a `Fin n`, so the value that goes on to index a colour cache, distance table or pixel buffer is in range by construction at every use — not at the points someone remembered to check. |
 | `Proofs.single_consumes_nothing` | **Proved**. A single-symbol code reads no bits, which is a termination hazard for any loop whose measure is only the bit position. |
-| `Proofs.build_rejects_oversubscribed` | Statement only. `kraftWalk` refuses the moment the running total exceeds the available space. |
+| `Proofs.tally_matches_order` | **Open.** The length tally and the canonical ordering count the same symbols. |
+| `Proofs.kraftWalk_sound` | **Open.** The incremental Kraft walk agrees with the declarative Kraft sum in `Spec/Huffman.lean`. |
 | `ColorCache.hashKey_lt` | **Proved**. A 32-bit hash shifted right by `32 - bits` always names a slot that exists, so the cache has no bounds check. In C this would be an out-of-bounds *read*, which is quieter than a write and just as wrong. |
 | `classifyGreen` totality | **Proved** by construction. Cache references sit at the top of the green alphabet, whose size *is* `280 + 2^bits`, so a green symbol's own `Fin` bound already implies its cache index is in range. The classifier extracts that proof instead of re-checking. |
-| `Proofs.decode_index_in_range` | Statement only. That canonical decoding never reaches its index-out-of-range branch. Until proved, that branch is a live runtime check returning `invalidHuffman`, so a failure refuses a file rather than corrupting memory — but it would be refusing a file it should decode, which conformance testing catches. |
+| `Proofs.canonical_lookup_in_range` | **Proved.** Canonical decoding's symbol lookup is in range: the loop carries `index + sumFrom counts len ≤ symbols.size` and a match consumes fewer than `counts[len]` of the remainder. The per-symbol index error branch is **gone**; what remains is one O(16) check at construction. |
 
 **On CVE-2023-4863, stated carefully.** libwebp's bug was a second-level lookup
 table whose size was computed by a counting pass that diverged from the filling
@@ -108,7 +110,7 @@ code can have; it is a program that does not typecheck.
 | Theorem | State |
 |---|---|
 | `Header.checkSize_rejects_oversize` | **Proved**. |
-| `Proofs.decode_rejects_oversize` | Statement only — that `decode` composes the pieces the way it appears to. |
+| `Proofs.decode_rejects_oversize` | **Proved.** That `decode` composes the pieces the way it appears to — the part the typing argument does *not* give you. Proving it meant factoring `locateHeader`, the prefix `inspect` and `decode` share, so that they provably agree on the header rather than merely appearing to. |
 
 Verified end to end on day 2: a hand-built VP8L header declaring 16384×16384
 (268 MP) is refused with `tooLarge` at the default 64 MP limit.
@@ -163,11 +165,50 @@ than by a switch in the glue, so the two cannot drift.
 
 ## Axiom output
 
-Added as each theorem closes. Required: no `sorryAx`, no `Lean.ofReduceBool`.
+From `scripts/check-axioms.sh`, which runs `#print axioms` on every theorem the
+project claims and fails on any unexpected `sorryAx` or `Lean.ofReduceBool`. It is
+negative-tested: removing an open statement from its allowlist makes it fail.
 
-| Theorem | `#print axioms` |
+`propext`, `Classical.choice` and `Quot.sound` are the three standard axioms of
+Lean's own logic and appear in essentially any Lean development. They are not
+assumptions this project introduces.
+
+| Theorem | Depends on |
 |---|---|
-| *pending* | |
+| `Image.pixels_size` | *nothing* |
+| `Proofs.chunk_in_range` | *nothing* |
+| `Proofs.closed_errors_are_rejected` | *nothing* |
+| `Proofs.vp8x_is_rejected` | *nothing* |
+| `Proofs.truncated_is_rejected` | *nothing* |
+| `Spec.RepeatCode.offset_pos` | *nothing* |
+| `Spec.codeToPlane_size` | *nothing* |
+| `Header.checkSize_rejects_oversize` | `propext` |
+| `Proofs.disposition_ne_decoded` | `propext` |
+| `Proofs.routable_errors` | `propext`, `Quot.sound` |
+| `Proofs.canonical_lookup_in_range` | `propext`, `Quot.sound` |
+| `Lz77.planeCodeToDistance_pos` | `propext`, `Quot.sound` |
+| `sumFrom_step`, `count_le_sumFrom` | `propext`, `Quot.sound` |
+| `Proofs.decode_output_size`, `decode_pixelCount` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.decode_rejects_oversize` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.parseHeader_dimensions` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.decodeSymbol_in_alphabet` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.single_consumes_nothing` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.decode_total` | `propext`, `Classical.choice`, `Quot.sound` |
+| `hashKey_lt` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.tally_matches_order` | **`sorryAx`** — open |
+| `Proofs.kraftWalk_sound` | **`sorryAx`** — open |
+
+## A statement that was false
+
+`build_rejects_oversubscribed` claimed that `build` refuses every length
+assignment failing `Spec.validLengths`. It was **false**, and it carried a
+`sorry`. `build` accepts an assignment naming exactly one symbol, as a zero-bit
+code, matching libwebp — and such an assignment does not saturate the Kraft sum.
+Lengths `#[0,5,0]` are a counterexample: `kraftSum = 1024` against `2^15`.
+
+It has been replaced by the two open statements above, which are true. Removing a
+`sorry` from under a false claim mattered more than the count going down — and the
+count did not go down, which is the honest way to report it.
 
 ## Planted-bug results
 

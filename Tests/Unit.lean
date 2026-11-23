@@ -46,7 +46,7 @@ def decodeMany {n : Nat} (pc : PrefixCode n) (bs : List UInt8) (count : Nat) : S
 def buildOf {n : Nat} (lengths : Vector Nat n) : String :=
   match PrefixCode.build lengths with
   | .ok (.single _) => "built single"
-  | .ok (.canonical _ syms) => s!"built canonical over {syms.size} symbols"
+  | .ok (.canonical _ syms _) => s!"built canonical over {syms.size} symbols"
   | .error e => s!"error {e.val.tag}"
 
 /- The bit reader takes the least significant bit of each byte first and bytes in
@@ -89,7 +89,7 @@ def readPrefixCodeOf (numSymbols : Nat) (bs : List UInt8) : String :=
   let b := bytes bs
   match CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
   | .ok (.single s, r) => s!"single {s.val}, {r.pos} bits"
-  | .ok (.canonical _ syms, r) =>
+  | .ok (.canonical _ syms _, r) =>
       s!"canonical {syms.map Fin.val |>.toList}, {r.pos} bits"
   | .error e => s!"error {e.val.tag}"
 

@@ -29,6 +29,26 @@ open LeanWebP.Spec
 /-- Code lengths run 1..15, so counts are indexed 0..15 with slot 0 unused. -/
 abbrev lengthSlots : Nat := Spec.maxCodeLength + 1
 
+/-- How many symbols are coded at lengths `len` through `maxCodeLength`.
+
+Used as the canonical decoder's loop invariant: the running symbol index plus the
+symbols still to come never exceeds the array being indexed. -/
+def sumFrom (counts : Vector Nat lengthSlots) (len : Nat) : Nat :=
+  if h : len < lengthSlots then counts[len]'h + sumFrom counts (len + 1) else 0
+termination_by lengthSlots - len
+decreasing_by omega
+
+theorem sumFrom_step (counts : Vector Nat lengthSlots) (len : Nat)
+    (h : len < lengthSlots) :
+    sumFrom counts len = counts[len]'h + sumFrom counts (len + 1) := by
+  rw [sumFrom]
+  simp [h]
+
+theorem count_le_sumFrom (counts : Vector Nat lengthSlots) (len : Nat)
+    (h : len < lengthSlots) : counts[len]'h ≤ sumFrom counts len := by
+  rw [sumFrom_step counts len h]
+  omega
+
 /-- A decoder for one prefix code over an alphabet of `n` symbols. -/
 inductive PrefixCode (n : Nat) where
   /-- A code with a single symbol consumes no bits. VP8L encodes this case
@@ -36,14 +56,19 @@ inductive PrefixCode (n : Nat) where
   this constructor is produced. -/
   | single (s : Fin n)
   /-- A complete canonical code: symbol counts per length, and the symbols in
-  canonical order (by length, then by symbol). -/
+  canonical order (by length, then by symbol).
+
+  `hfit` ties the two together: the counts account for no more symbols than the
+  array holds. It is what makes decoding's index bound structural, so a decoder
+  cannot be built without it. -/
   | canonical (counts : Vector Nat lengthSlots) (symbols : Array (Fin n))
+      (hfit : sumFrom counts 1 ≤ symbols.size)
 
 namespace PrefixCode
 
 /-- Tally how many symbols take each code length, refusing any length beyond the
 format's maximum. -/
-private def tally {n : Nat} (lengths : Vector Nat n) :
+def tally {n : Nat} (lengths : Vector Nat n) :
     Except ClosedError (Vector Nat lengthSlots) :=
   lengths.foldlM (fun counts len =>
     if h : len < lengthSlots then
@@ -59,7 +84,7 @@ complete, positive means incomplete.
 
 This is the check libwebp got wrong by computing it over the first-level table
 only. Here there is one computation and nothing for it to disagree with. -/
-private def kraftWalk (counts : Vector Nat lengthSlots) (len available : Nat) :
+def kraftWalk (counts : Vector Nat lengthSlots) (len available : Nat) :
     Except ClosedError Nat :=
   if h : len < lengthSlots then
     let used := counts[len]'h
@@ -75,11 +100,11 @@ termination_by lengthSlots - len
 decreasing_by omega
 
 /-- Symbols of exactly length `len`, in increasing symbol order. -/
-private def symbolsOfLength {n : Nat} (lengths : Vector Nat n) (len : Nat) : Array (Fin n) :=
+def symbolsOfLength {n : Nat} (lengths : Vector Nat n) (len : Nat) : Array (Fin n) :=
   Fin.foldl n (fun acc i => if lengths[i] == len then acc.push i else acc) #[]
 
 /-- All coded symbols in canonical order: by length, then by symbol. -/
-private def canonicalOrder {n : Nat} (lengths : Vector Nat n) : Array (Fin n) :=
+def canonicalOrder {n : Nat} (lengths : Vector Nat n) : Array (Fin n) :=
   (List.range' 1 Spec.maxCodeLength).foldl
     (fun acc len => acc ++ symbolsOfLength lengths len) #[]
 
@@ -106,8 +131,15 @@ def build {n : Nat} (lengths : Vector Nat n) : Except ClosedError (PrefixCode n)
   else if unused != 0 then
     throw (ClosedError.invalidHuffman
       "incomplete code: the length assignment does not saturate the code space")
+  else if hfit : sumFrom counts 1 ≤ symbols.size then
+    return .canonical counts symbols hfit
   else
-    return .canonical counts symbols
+    -- Cannot fire for a correctly tallied assignment, since both sides count the
+    -- same symbols. It is checked here, once and in O(16), rather than left as a
+    -- bound the per-symbol decoding loop has to defend against; see
+    -- `Proofs.kraftWalk_sound` for the lemma that would retire it.
+    throw (ClosedError.invalidHuffman
+      "symbol count disagrees with the length tally")
 
 /-- One step of canonical decoding, following the counts/offsets method.
 
@@ -118,23 +150,28 @@ between lengths.
 The `first ≤ code` guard is not redundant. On `Nat`, `code - first` truncates to
 zero rather than going negative, and a truncated zero would compare below `count`
 and return the wrong symbol. The guard makes that impossible instead of relying
-on an invariant holding. -/
+on an invariant holding.
+
+The symbol lookup needs no bounds check. `hinv` says the running index plus the
+symbols still to come fit inside the array; a match consumes fewer than `count` of
+those, and `count` is part of what is still to come. -/
 private def step {n : Nat} {b : ByteArray}
     (counts : Vector Nat lengthSlots) (symbols : Array (Fin n)) (r : BitReader b)
-    (len code first index : Nat) : Except ClosedError (Fin n × BitReader b) :=
+    (len code first index : Nat)
+    (hinv : index + sumFrom counts len ≤ symbols.size) :
+    Except ClosedError (Fin n × BitReader b) :=
   if h : len < lengthSlots then do
     let (bit, r') ← r.readBit
     let code := code ||| bit.toNat
     let count := counts[len]'h
-    if first ≤ code && code - first < count then
-      match symbols[index + (code - first)]? with
-      | some s => return (s, r')
-      | none =>
-          -- Unreachable for a code accepted by `build`; see
-          -- Proofs/PrefixCodes.lean. Checked rather than assumed.
-          throw (ClosedError.invalidHuffman "symbol index outside the canonical order")
+    if hmatch : first ≤ code ∧ code - first < count then
+      have hidx : index + (code - first) < symbols.size := by
+        have := count_le_sumFrom counts len h
+        omega
+      return (symbols[index + (code - first)]'hidx, r')
     else
       step counts symbols r' (len + 1) (code * 2) ((first + count) * 2) (index + count)
+        (by rw [sumFrom_step counts len h] at hinv; omega)
   else
     throw (ClosedError.invalidHuffman
       s!"no code matched within {Spec.maxCodeLength} bits")
@@ -146,7 +183,7 @@ def decodeSymbol {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b)
     Except ClosedError (Fin n × BitReader b) :=
   match pc with
   | .single s => .ok (s, r)
-  | .canonical counts symbols => step counts symbols r 1 0 0 0
+  | .canonical counts symbols hfit => step counts symbols r 1 0 0 0 (by omega)
 
 end PrefixCode
 end LeanWebP

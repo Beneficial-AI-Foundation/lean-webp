@@ -28,12 +28,29 @@ theorem checkSize_rejects (hdr : Header) (cfg : Config)
 /-- End to end: if the header parses and declares more pixels than the limit,
 `decode` returns `tooLarge` and nothing else.
 
-Status: statement only. -/
+**Proved.** `inspect` and `decode` run the same two parsing steps on the same
+input, so they agree on the header; `decode` then reaches `checkSize`, which
+refuses. This is the part that was *not* structural -- the typing argument shows
+no path allocates before checking, but it does not by itself show that `decode`
+composes the pieces the way it appears to. -/
 theorem decode_rejects_oversize {cfg : Config} {b : ByteArray} {hdr : Header}
     (hparse : inspect b = .ok hdr)
     (hsize : cfg.maxPixels < hdr.pixelCount) :
     decode cfg b = .error (.tooLarge hdr.pixelCount) := by
-  sorry
+  unfold inspect at hparse
+  unfold decode
+  cases hl : locateHeader b with
+  | error e =>
+      rw [hl] at hparse
+      simp [Except.map] at hparse
+  | ok located =>
+      obtain ⟨c, parsed⟩ := located
+      rw [hl] at hparse
+      simp only [Except.map, Except.ok.injEq] at hparse
+      subst hparse
+      simp only [bind, Except.bind, Header.checkSize, Nat.not_le.mpr hsize,
+        ClosedError.tooLarge]
+      rfl
 
 /-- The limit is a bound on pixels, and the default is 64 MP. A buffer of that
 many 32-bit pixels is 256 MB, which is the number the configuration is really

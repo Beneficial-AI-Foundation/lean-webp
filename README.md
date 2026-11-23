@@ -12,9 +12,10 @@ exploited in the wild. This decoder is built so that bug class cannot be written
 > **Status: the decoder is feature-complete for WebP lossless.** All four inverse
 > transforms, the colour cache, backward references and meta prefix codes are
 > implemented, and **1,000 of 1,000** generated images decode pixel-identically to
-> libwebp. No image has ever decoded to wrong pixels. Four proof obligations in
-> `LeanWebP/Proofs/` remain open, and extended `VP8X` containers are refused — see
-> [LIMITS.md](LIMITS.md).
+> libwebp. No image has ever decoded to wrong pixels. Of 24 theorems, 22 are
+> proved and none of those depends on `sorryAx` or `native_decide`; the two open
+> ones are named in [docs/PROOFS.md](docs/PROOFS.md). Extended `VP8X` containers
+> are refused — see [LIMITS.md](LIMITS.md).
 
 ## Build
 
