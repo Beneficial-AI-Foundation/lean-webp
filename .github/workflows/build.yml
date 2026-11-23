@@ -18,6 +18,9 @@ jobs:
       - name: Source gates
         run: ./scripts/check-gates.sh
 
+      - name: Unit checks
+        run: ./.lake/build/bin/webp-test
+
       - name: C API builds and its invariants hold
         run: |
           ./scripts/build-c-api.sh

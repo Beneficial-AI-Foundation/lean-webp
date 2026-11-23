@@ -183,3 +183,32 @@ through `leanc`, which knows how to pull in the Lean runtime, GMP, libuv and the
 rest. The Lean side keeps the boundary narrow: `getInfo` packs its result into
 one integer, so the glue needs no `lean_ctor_get` calls and no knowledge of field
 layout.
+
+## Open question: a normal code naming exactly one symbol
+
+`PrefixCode.build` refuses a length assignment that names exactly one symbol,
+because its Kraft sum is not saturated and the code is therefore incomplete. VP8L
+has a separate "simple code" form in the bitstream for one- and two-symbol
+alphabets, which is where `PrefixCode.single` comes from, so the strict reading is
+that a *normal* assignment should never describe a single symbol.
+
+libwebp may be more permissive here. Rather than guess at the reference's
+behaviour, this stays strict and is listed as a question to settle with evidence
+during conformance testing: if real lossless files in libwebp's corpus carry such
+an assignment, the rule changes and this note records why. Guessing in either
+direction would produce a decoder that is wrong without anyone noticing.
+
+## Arithmetic that would be a bug in C
+
+`PrefixCode.step` guards its comparison with `first ≤ code` before computing
+`code - first`. On `Nat` the subtraction truncates to zero rather than going
+negative, and a truncated zero compares below `count` and would return the wrong
+symbol. The guard makes that unrepresentable rather than relying on an invariant
+holding at every call.
+
+The same class of mistake in C is a signed/unsigned comparison that silently
+wraps. The difference is not that Lean prevents it -- it does not -- but that the
+wrong behaviour is a wrong *symbol* rather than a wrong *address*: the decoded
+value is a `Fin n` either way, so a logic error here corrupts the image, not the
+heap. That distinction is the point of the whole design, and it is worth stating
+plainly rather than claiming the arithmetic cannot be wrong.

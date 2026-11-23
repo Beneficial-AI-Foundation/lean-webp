@@ -50,13 +50,17 @@ Three mechanisms, in `LeanWebP/Proofs/NoPanic.lean`:
 |---|---|
 | `Proofs.chunk_in_range` | **Proved**, structurally — the range is a field of `Riff.Chunk`, not an obligation discharged after the fact. |
 | `Proofs.parseHeader_dimensions` | Statement only. |
-| `decodeSymbol_in_alphabet` | Lands with `Decoder/HuffmanTable.lean`, days 3–4. |
+| `Proofs.decodeSymbol_in_alphabet` | **Proved**, by the return type. A decoded symbol is a `Fin n`, so the value that goes on to index a colour cache, distance table or pixel buffer is in range by construction at every use — not at the points someone remembered to check. |
+| `Proofs.single_consumes_nothing` | **Proved**. A single-symbol code reads no bits, which is a termination hazard for any loop whose measure is only the bit position. |
+| `Proofs.build_rejects_oversubscribed` | Statement only. `kraftWalk` refuses the moment the running total exceeds the available space. |
+| `Proofs.decode_index_in_range` | Statement only. That canonical decoding never reaches its index-out-of-range branch. Until proved, that branch is a live runtime check returning `invalidHuffman`, so a failure refuses a file rather than corrupting memory — but it would be refusing a file it should decode, which conformance testing catches. |
 
 **On CVE-2023-4863, stated carefully.** libwebp's bug was a second-level lookup
 table whose size was computed by a counting pass that diverged from the filling
 pass (mechanism in `docs/DESIGN.md`, confirmed by diffing 1.3.1 against 1.3.2).
 v1 of this decoder uses a counts/offsets canonical decoder with **no lookup table
-at all**, so that specific defect has no counterpart here — not because it was
+at all** (`LeanWebP/Decoder/PrefixCode.lean`, named for what it holds), so that
+specific defect has no counterpart here — not because it was
 proved impossible, but because the structure it lived in does not exist. If the
 two-level table is added later for speed, its size theorem becomes the direct
 analogue and must land in the same commit. Do not write "we proved libwebp's bug
