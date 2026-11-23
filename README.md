@@ -1,80 +1,55 @@
 # lean-webp
 
-**A WebP image decoder that is mathematically proven not to have the kind of
-security bug that hit libwebp in 2023.**
+**WebP decoding with proved memory safety.**
 
-## The idea
+A WebP lossless decoder written in [Lean 4](https://lean-lang.org/). Bounds,
+termination and malformed-input handling are machine-checked — for every possible
+input, not only the ones tested.
 
-Phones and computers decode images automatically, for example when a chat app
-shows a preview. If the image decoder has a bug, a booby-trapped image can take
-over the device without the user clicking anything.
+| 40 | 1,000 / 1,000 | 0 |
+|---|---|---|
+| theorems proved | pixel-identical to libwebp | unproved assumptions |
 
-In 2023 this happened to **libwebp**, Google's WebP decoder used by Chrome,
-Android and many apps ([CVE-2023-4863](https://nvd.nist.gov/vuln/detail/CVE-2023-4863)).
-A crafted image made it write past the end of a memory buffer, and attackers used
-this in real attacks.
+> **Why.** In 2023 a crafted image could take over a device through libwebp, the
+> WebP decoder in Chrome, Android and many apps
+> ([CVE-2023-4863](https://nvd.nist.gov/vuln/detail/CVE-2023-4863)): it wrote past
+> the end of a buffer. Here, the decoding table's size is part of its type, and a
+> table claiming more entries than exist is refused before anything is built.
+> Lean's kernel checks both.
 
-This project rewrites the **lossless** part of WebP decoding in
-[Lean 4](https://lean-lang.org/), a programming language that also checks
-mathematical proofs. We proved that the decoder never reads or writes outside its
-own memory. In particular, it refuses the malformed data behind the 2023 bug. We
-also tested that it produces exactly the same pixels as libwebp.
+## Quick start
 
-**Status:** a working proof of concept. It decodes WebP lossless images
-pixel-for-pixel like libwebp (1,000 out of 1,000 test images), and all 40 of its
-theorems are proved.
-
-## What is proved, tested and trusted
-
-- **Proved** (checked by Lean, not just by testing):
-  - it never reads or writes outside its memory;
-  - it always finishes;
-  - its output has exactly width × height pixels;
-  - it refuses huge images before allocating memory for them;
-  - it refuses the malformed data behind the 2023 bug.
-
-  Details: [docs/PROOFS.md](docs/PROOFS.md).
-- **Tested, not proved:** that its pixels match libwebp's.
-- **Trusted, not verified:** the Lean tools, the C compiler and the small web
-  server used for the browser demo.
-
-This removes one well-known kind of bug from one widely attacked decoder. It does
-not make a device unhackable. Limits are in [LIMITS.md](LIMITS.md).
-
-## Try it
-
-### Set up (once)
-
-You need [elan](https://github.com/leanprover/elan) (it installs Lean), a C
-compiler, and Python 3. The browser demo also needs the Python package
-`pillow`. No admin rights are needed.
+Requires [elan](https://github.com/leanprover/elan), a C compiler and Python 3.
+No admin rights.
 
 ```bash
-lake build                          # builds the decoder; Lean checks every proof here
-./scripts/fetch-reference-tools.sh  # downloads and builds libwebp, used only for comparison
+lake build                          # builds, and checks every proof
+./scripts/check.sh                  # proofs, gates, axiom audit, unit tests
+python3 playground/server.py        # http://localhost:8017 — drop in a file
 ```
 
-### Step 1: it gives exactly the same pixels as libwebp
+## Demo
+
+Build libwebp once, to compare against:
+
+```bash
+./scripts/fetch-reference-tools.sh
+```
+
+**Identical output.** Decode with both, compare byte for byte:
 
 ```bash
 ./.lake/build/bin/webp-verify decode playground/samples/photo.webp -o /tmp/ours.pam
 tools/libwebp-1.3.2-src/examples/dwebp -quiet -pam playground/samples/photo.webp -o /tmp/ref.pam
 cmp /tmp/ours.pam /tmp/ref.pam && echo "identical to libwebp"
-```
 
-This decodes one photo with our decoder and with libwebp, saves both as raw
-images (`.pam`), and compares them byte by byte. You should see
-`identical to libwebp`.
-
-```bash
 python3 -I scripts/check-conformance.py --count 1000 --size 96
 ```
 
-This repeats the comparison on 1,000 random images encoded by libwebp's own
-encoder, and takes under a minute. You should see
-`1000/1000 matched libwebp exactly`.
+The second command repeats it on 1,000 images encoded by libwebp's own encoder.
+Expect `1000/1000 matched libwebp exactly`.
 
-### Step 2: it refuses bad files instead of crashing
+**Malformed input is refused, not crashed on.**
 
 ```bash
 ./.lake/build/bin/webp-verify decode playground/samples/attack-oversubscribed.webp
@@ -82,65 +57,54 @@ encoder, and takes under a minute. You should see
 ./.lake/build/bin/webp-verify decode playground/samples/truncated.webp
 ```
 
-Each line prints `REJECT` and the reason:
-
-| File | What's wrong with it | Refused as |
+| File | Problem | Refused as |
 |---|---|---|
-| `attack-oversubscribed.webp` | the pattern behind the 2023 bug: its decoding table claims more entries than exist | `invalidHuffman` |
-| `image-bomb.webp` | claims to be 268 million pixels, to exhaust memory | `tooLarge` |
-| `truncated.webp` | cut off partway through | `truncated` |
+| `attack-oversubscribed.webp` | decoding table claims more entries than exist — the 2023 bug's shape | `invalidHuffman` |
+| `image-bomb.webp` | 26 bytes claiming 268 million pixels | `tooLarge` |
+| `truncated.webp` | cut off mid-stream | `truncated` |
 
-### Step 3: the safety is proved
-
-```bash
-./scripts/check.sh
-```
-
-This rebuilds the project, so Lean re-checks every proof. It also confirms that no
-proof was skipped (`sorry`) or replaced by an unchecked shortcut
-(`native_decide`), and it runs the unit tests. You should see
-`all checks passed`.
-
-If you want to see the key proofs, they are in
+**The proofs.** `./scripts/check.sh` rebuilds, so Lean re-checks everything, then
+confirms there is no skipped proof (`sorry`) and no unchecked shortcut
+(`native_decide`). The two central theorems are in
 `LeanWebP/Proofs/PrefixCodes.lean`:
 
-- `canonical_lookup_in_range`: decoding never looks outside its table.
-- `kraft_condition_of_walk`: a table that claims more entries than exist is
-  always refused.
+- `canonical_lookup_in_range` — decoding never looks outside its table
+- `kraft_condition_of_walk` — a table claiming more entries than exist is always refused
 
-### Step 4: try it in a browser
+## Claims
 
-```bash
-python3 playground/server.py
-```
-
-Open http://localhost:8017/ and drop in any `.webp` file, or click a sample. You
-get the picture, or the reason it was refused. The decoder runs on your machine:
-the page calls the same program you used above.
-
-## Terms used above
-
-- **WebP lossless:** the WebP format's exact-pixel mode. Lossy WebP is a separate
-  format, and this project refuses it.
-- **Lean 4:** a programming language with a built-in proof checker. A **proof**
-  here is a machine-checked argument that the code always behaves a certain way,
-  for every possible input, not just the inputs we tested.
-- **`sorry`:** Lean's placeholder for "proof not written yet". This project has
-  none.
-- **Decoding table (Huffman / prefix code):** the lookup table WebP uses to
-  compress data. The 2023 bug was a table that claimed more entries than its
-  memory held.
-
-## Files
-
-| Path | Contents |
+| | |
 |---|---|
-| `LeanWebP/Spec/` | what "correct" means, kept short so people can review it |
+| **Proved** | In-bounds access, termination, output of exactly width × height, size limits applied before allocation, refusal of malformed decoding tables. See [docs/PROOFS.md](docs/PROOFS.md). |
+| **Tested** | Pixel-equivalence with libwebp. A test result; no theorem claims it. |
+| **Trusted** | The Lean tools, the C compiler, and the playground's web server. |
+
+This removes one well-known class of bug from one widely attacked decoder. It does
+not make a device unhackable.
+
+## Status
+
+- ✓ WebP lossless decoder, complete — all four transforms, colour cache, backward
+  references, meta prefix codes
+- ✓ Machine-checked proofs, no `sorry`
+- ✓ Conformance against libwebp
+- ○ Performance — roughly 10–25× slower than libwebp. Measured, never proved
+- ○ Extended containers — files wrapping metadata are refused, not decoded
+- ○ Lossy WebP — a separate format, out of scope by design
+
+Full detail in [LIMITS.md](LIMITS.md).
+
+## Layout
+
+| Path | |
+|---|---|
+| `LeanWebP/Spec/` | what "correct" means, kept short for review |
 | `LeanWebP/Decoder/` | the decoder |
 | `LeanWebP/Proofs/` | the proofs |
 | `Cli/` | the `webp-verify` command |
 | `playground/` | the browser demo |
-| `tests/` | unit tests, the bad files, and a reference output |
-| `scripts/` | `check.sh`, the libwebp comparison, and the libwebp download |
+| `tests/`, `scripts/` | unit tests, malformed files, and the check scripts |
 
-WebP is specified in [RFC 9649](https://www.rfc-editor.org/rfc/rfc9649.html).
+Format: [RFC 9649](https://www.rfc-editor.org/rfc/rfc9649.html) §3.
+A **proof** here means a machine-checked argument covering every possible input —
+not a test over selected ones.
