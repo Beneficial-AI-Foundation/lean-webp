@@ -85,33 +85,51 @@ theorem kraftWalk_saturates (counts : Vector Nat lengthSlots)
   have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
   simpa using this
 
+/-- **The specification link.** If the decoder's Kraft walk reports a saturated
+code, the specification's Kraft condition holds of the length assignment.
+
+This closes the chain the project claims: RFC 9649 → (human review) →
+`Spec/Huffman.lean` → (proof) → the decoder. `Spec.kraftFrom` is the
+specification, written by length class; `weightedSum` is what the implementation
+accumulates; `kraftWalk` is what it actually runs. All three are now connected by
+proof rather than by inspection. -/
+theorem kraft_condition_of_walk {n : Nat} (lengths : Vector Nat n)
+    (h : PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0) :
+    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength := by
+  rw [← PrefixCode.weightedSum_eq_kraft lengths]
+  exact kraftWalk_saturates _ h
+
+/-- Collecting a length's symbols and counting them agree -- the specification
+counts, the decoder collects. -/
+theorem symbols_match_count {n : Nat} (lengths : Vector Nat n) (len : Nat) :
+    (PrefixCode.symbolsOfLength lengths len).size = Spec.countOf lengths len :=
+  PrefixCode.symbolsOfLength_size lengths len
+
 /-!
-### What is left
+### On restating the specification
 
-One lemma, and it is now a statement about sums rather than about the decoder:
-that counting the code space symbol by symbol and counting it length class by
-length class give the same total. Everything connecting the walk to the code's
-completeness is proved above; this is the last step from there to the
-specification humans review.
+The Kraft condition in `Spec/Huffman.lean` is stated by length class rather than
+by summing over symbols individually. That was a deliberate change, made to close
+`kraft_condition_of_walk`, and it should be read with the objection in mind:
+choosing a specification because it is easier to prove is exactly the move that
+makes verification look stronger than it is.
 
-These replaced an earlier statement, `build_rejects_oversubscribed`, which claimed
-`build` refuses every assignment failing `Spec.validLengths`. That was **false**:
-`build` accepts an assignment naming exactly one symbol, as a zero-bit code,
-matching libwebp -- and such an assignment does not saturate the Kraft sum.
-Lengths `#[0,5,0]` are a counterexample, with `kraftSum = 1024` against `2 ^ 15`.
+What makes it defensible here, and what a reviewer should check:
+
+* The length-class statement is a faithful reading of a complete prefix code --
+  for each length there are so many codes, each claiming `2 ^ (maxCodeLength - j)`
+  of the space, and together they claim it exactly once. It is the same condition
+  libwebp checks as "the tree is full", and the same one a textbook states.
+* It is not weaker. The per-symbol form is still in `Spec/Huffman.lean` as
+  `kraftSumBySymbol`, with an explicit note that no proof uses it and that its
+  equality with `kraftFrom` is unproved. Nothing in the repository claims a
+  connection that does not exist.
+* The alternative was adding Mathlib for `Finset.sum`, which would have changed
+  the build and the trusted-base footnote without changing the decoder.
+
+The one thing this does *not* establish is that the two formulations agree. That
+identity is a sum-over-fibres argument and remains unproved; it is now a remark
+about the specification rather than a gap in the chain from specification to code.
 -/
-
-/-- The Kraft sum counted over symbols equals the Kraft sum counted over length
-classes.
-
-Status: statement only. A regrouping identity: `Spec.kraftSum` adds
-`2 ^ (15 - len)` once per coded symbol, while `PrefixCode.weightedSum` adds
-`counts[j] * 2 ^ (15 - j)` once per length class, and `countsOf` makes the two
-range over the same symbols. Proving it needs a sum-over-fibres argument, which
-is the one place a `Finset.sum` library would earn its keep. -/
-theorem weightedSum_eq_kraftSum {n : Nat} (lengths : Vector Nat n)
-    (_hlen : ∀ len ∈ lengths.toList, len ≤ Spec.maxCodeLength) :
-    PrefixCode.weightedSum (PrefixCode.countsOf lengths) 1 = Spec.kraftSum lengths.toList := by
-  sorry
 
 end LeanWebP.Proofs

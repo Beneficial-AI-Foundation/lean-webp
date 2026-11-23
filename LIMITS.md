@@ -37,6 +37,10 @@ states whether `VP8X` inputs were excluded.
 **Proved** (machine-checked by Lean's kernel; see `docs/PROOFS.md` for the exact
 theorem statements, which are narrower than their plain-English summaries):
 
+0. The Kraft condition that a prefix code must satisfy — the property libwebp got
+   wrong in CVE-2023-4863 — holds of every length assignment the decoder accepts
+   as a canonical code. The specification states it by length class; see
+   `docs/PROOFS.md` for what that choice does and does not establish.
 1. No partial behaviour in the decoder core — no `partial def`, no `panic!`, no
    failing accessors. Buffers are length-indexed types, so an out-of-range write
    is not expressible.

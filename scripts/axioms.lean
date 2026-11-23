@@ -40,9 +40,21 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.PrefixCode.kraftWalk_invariant
 #print axioms LeanWebP.PrefixCode.countsOf_get
 #print axioms LeanWebP.PrefixCode.orderFrom_step
+#print axioms LeanWebP.PrefixCode.orderFrom_done
 #print axioms LeanWebP.PrefixCode.sumFrom_countsOf_eq
+#print axioms LeanWebP.PrefixCode.symbolsFrom_step
+#print axioms LeanWebP.PrefixCode.symbolsFrom_done
+#print axioms LeanWebP.PrefixCode.symbolsFrom_size
+#print axioms LeanWebP.PrefixCode.symbolsOfLength_size
+#print axioms LeanWebP.PrefixCode.weightedSum_eq_kraftFrom
+#print axioms LeanWebP.PrefixCode.weightedSum_eq_kraft
+#print axioms LeanWebP.Spec.countFrom_step
+#print axioms LeanWebP.Spec.countFrom_done
+#print axioms LeanWebP.Spec.kraftFrom_step
+#print axioms LeanWebP.Spec.kraftFrom_done
+#print axioms LeanWebP.sumFrom_done
 #print axioms LeanWebP.Proofs.tally_matches_order
 #print axioms LeanWebP.Proofs.kraftWalk_saturates
-#print axioms LeanWebP.sumFrom_done
--- the one open statement, for contrast
-#print axioms LeanWebP.Proofs.weightedSum_eq_kraftSum
+#print axioms LeanWebP.Proofs.symbols_match_count
+-- The specification link: Spec.kraftFrom <-> what the decoder runs.
+#print axioms LeanWebP.Proofs.kraft_condition_of_walk

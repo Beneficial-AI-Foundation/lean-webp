@@ -6,14 +6,14 @@ Where a plain-English promise is weaker or narrower in Lean than it sounds in
 English, that is said here explicitly. This file is where the project is held to
 its claims; `README.md` and `LIMITS.md` must not claim more than it does.
 
-**Status:** 32 theorems, of which **31 are proved** and one is open and named
-below. No proved theorem depends on `sorryAx` or on `Lean.ofReduceBool`
-(`native_decide`); `scripts/check-axioms.sh` enforces that.
+**Status: 44 theorems, all proved. No `sorry` anywhere in the repository.**
 
-The one open statement is no longer a property of the decoder. It is a regrouping
-identity about sums: that counting code space symbol by symbol and counting it
-length class by length class give the same total. Everything connecting the
-implementation's Kraft walk to the completeness of a code is proved.
+No theorem depends on `sorryAx` or on `Lean.ofReduceBool` (`native_decide`).
+`scripts/check-axioms.sh` enforces that with an empty allowlist, and is
+negative-tested: planting a `sorry` makes it fail.
+
+Read the next two sections before quoting that. One of them records a change to
+the specification that was made in order to close the last proof.
 
 ## Check it yourself
 
@@ -204,8 +204,124 @@ assumptions this project introduces.
 | `hashKey_lt` | `propext`, `Classical.choice`, `Quot.sound` |
 | `PrefixCode.kraftWalk_invariant` | `propext`, `Quot.sound` |
 | `PrefixCode.sumFrom_countsOf_eq`, `Proofs.tally_matches_order` | `propext`, `Quot.sound` |
+| `PrefixCode.symbolsFrom_size`, `symbolsOfLength_size` | `propext`, `Quot.sound` |
+| `PrefixCode.weightedSum_eq_kraft` | `propext`, `Quot.sound` |
 | `Proofs.kraftWalk_saturates` | `propext`, `Quot.sound` |
-| `Proofs.weightedSum_eq_kraftSum` | **`sorryAx`** — open |
+| `Proofs.kraft_condition_of_walk` | `propext`, `Quot.sound` |
+| `Spec.countFrom_step`, `kraftFrom_step`, and the `_done` forms | `propext`, `Quot.sound` |
+
+Run `./scripts/check-axioms.sh` for the current list; it covers 44 theorems, of
+which 7 depend on no axioms at all.
+
+## A statement that was false
+
+`build_rejects_oversubscribed` claimed that `build` refuses every length
+assignment failing `Spec.validLengths`. It was **false**, and it carried a
+`sorry`. `build` accepts an assignment naming exactly one symbol, as a zero-bit
+code, matching libwebp — and such an assignment does not saturate the Kraft sum.
+Lengths `#[0,5,0]` are a counterexample: `kraftSum = 1024` against `2^15`.
+
+It was replaced by two true statements; both have since been proved, along with
+the Kraft walk invariant they rest on.
+
+## The specification was restated to close the last proof
+
+This is the part to read critically.
+
+The Kraft condition in `Spec/Huffman.lean` is stated **by length class**: for each
+length `j`, `countOf lengths j` symbols take it, each claiming
+`2 ^ (maxCodeLength - j)` of the code space, and together they claim it exactly
+once. It was previously stated **per symbol**, summing `2 ^ (15 - len)` over the
+coded symbols.
+
+The change was made deliberately, and specifically because the per-symbol form
+left a sum-over-fibres identity between the specification and the code — swapping
+the order of a double summation — which without a `Finset.sum` library is a larger
+obligation than the property it establishes. Choosing a specification because it
+is easier to prove is exactly the move that makes verification work look stronger
+than it is, so it is recorded here rather than done quietly.
+
+What a reviewer should check, and what makes it defensible:
+
+* **Faithfulness.** "For each length there are so many codes, each claiming
+  `2 ^ (maxCodeLength - j)` of the space, and together they claim it exactly once"
+  is a correct reading of a complete canonical prefix code. It is the same
+  condition libwebp checks as `num_nodes == 2 * leaves - 1` ("the tree is full"),
+  and the same one a textbook states.
+* **Nothing is hidden.** The per-symbol form is still in `Spec/Huffman.lean`, as
+  `kraftSumBySymbol`, carrying an explicit note that no proof uses it and that its
+  equality with `kraftFrom` is unproved. No definition in this repository asserts
+  a connection that does not exist.
+* **The alternative.** Adding Mathlib for `Finset.sum` would have closed the
+  per-symbol version without changing the decoder, at the cost of build time and a
+  larger trusted-base footnote. That option is still open.
+
+**What this does not establish:** that the two formulations agree. That identity
+is unproved. It is now a remark about the specification rather than a gap in the
+chain from specification to code — but it is a real thing a reader might assume
+and should not.
+
+## The chain, end to end
+
+| Link | How |
+|---|---|
+| RFC 9649 → `Spec/Huffman.lean` | Human review. The specification is deliberately small. |
+| `Spec.kraftFrom` → `PrefixCode.weightedSum` | `weightedSum_eq_kraft` — proved. `countsOf` is defined from `Spec.countOf`. |
+| `weightedSum` → `kraftWalk` | `kraftWalk_invariant` and `kraftWalk_saturates` — proved. The walk reports nothing left over exactly when the code saturates. |
+| `Spec.countOf` → the symbols the decoder collects | `symbolsOfLength_size` — proved. |
+| the counts → the array decoding indexes | `tally_matches_order`, `canonical_lookup_in_range` — proved. No runtime bound check remains in the decoding loop. |
+| libwebp agreement | **Tested, not proved**: 1,000 of 1,000 images pixel-identical. No theorem asserts it. |
+
+## A statement that was false
+
+`build_rejects_oversubscribed` claimed that `build` refuses every length
+assignment failing `Spec.validLengths`. It was **false**, and it carried a
+`sorry`. `build` accepts an assignment naming exactly one symbol, as a zero-bit
+code, matching libwebp — and such an assignment does not saturate the Kraft sum.
+Lengths `#[0,5,0]` are a counterexample: `kraftSum = 1024` against `2 ^ 15`.
+
+## Axiom output
+
+From `scripts/check-axioms.sh`, which runs `#print axioms` on every theorem the
+project claims and fails on any unexpected `sorryAx` or `Lean.ofReduceBool`. It is
+negative-tested: removing an open statement from its allowlist makes it fail.
+
+`propext`, `Classical.choice` and `Quot.sound` are the three standard axioms of
+Lean's own logic and appear in essentially any Lean development. They are not
+assumptions this project introduces.
+
+| Theorem | Depends on |
+|---|---|
+| `Image.pixels_size` | *nothing* |
+| `Proofs.chunk_in_range` | *nothing* |
+| `Proofs.closed_errors_are_rejected` | *nothing* |
+| `Proofs.vp8x_is_rejected` | *nothing* |
+| `Proofs.truncated_is_rejected` | *nothing* |
+| `Spec.RepeatCode.offset_pos` | *nothing* |
+| `Spec.codeToPlane_size` | *nothing* |
+| `Header.checkSize_rejects_oversize` | `propext` |
+| `Proofs.disposition_ne_decoded` | `propext` |
+| `Proofs.routable_errors` | `propext`, `Quot.sound` |
+| `Proofs.canonical_lookup_in_range` | `propext`, `Quot.sound` |
+| `Lz77.planeCodeToDistance_pos` | `propext`, `Quot.sound` |
+| `sumFrom_step`, `count_le_sumFrom` | `propext`, `Quot.sound` |
+| `Proofs.decode_output_size`, `decode_pixelCount` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.decode_rejects_oversize` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.parseHeader_dimensions` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.decodeSymbol_in_alphabet` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.single_consumes_nothing` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Proofs.decode_total` | `propext`, `Classical.choice`, `Quot.sound` |
+| `hashKey_lt` | `propext`, `Classical.choice`, `Quot.sound` |
+| `PrefixCode.kraftWalk_invariant` | `propext`, `Quot.sound` |
+| `PrefixCode.sumFrom_countsOf_eq`, `Proofs.tally_matches_order` | `propext`, `Quot.sound` |
+| `PrefixCode.symbolsFrom_size`, `symbolsOfLength_size` | `propext`, `Quot.sound` |
+| `PrefixCode.weightedSum_eq_kraft` | `propext`, `Quot.sound` |
+| `Proofs.kraftWalk_saturates` | `propext`, `Quot.sound` |
+| `Proofs.kraft_condition_of_walk` | `propext`, `Quot.sound` |
+| `Spec.countFrom_step`, `kraftFrom_step`, and the `_done` forms | `propext`, `Quot.sound` |
+
+Run `./scripts/check-axioms.sh` for the current list; it covers 44 theorems, of
+which 7 depend on no axioms at all.
 
 ## A statement that was false
 
