@@ -80,16 +80,18 @@ Agreement, from `scripts/check-conformance.py` over generated images encoded wit
 
 | Run | Matched libwebp exactly | Refused | Wrong pixels |
 |---|---|---|---|
-| 600 images, up to 64×64 | 600 | 0 | **0** |
-| 120 images, up to 200×200 | 116 | 4 (meta prefix codes) | **0** |
+| 1,000 images, up to 96×96 | 1,000 | 0 | **0** |
+| 400 images, up to 32×32 | 400 | 0 | **0** |
+| 250 images, up to 120×120 | 250 | 0 | **0** |
+| 80 images, up to 300×300 | 80 | 0 | **0** |
 
-All four inverse transforms are implemented. The remaining refusals are **meta
-prefix codes** (the entropy image), which appear on larger or higher-effort
-images: a gradient image encoded at `-z 0` and `-z 4` decodes identically, while
-the same image at `-z 9` is refused.
+Every VP8L feature is now implemented: all four inverse transforms, the colour
+cache, backward references, and meta prefix codes. No image has ever decoded to
+wrong pixels at any point in the project's history; everything the decoder could
+not handle was refused with the reason named.
 
-No image has ever decoded to wrong pixels. Everything this decoder cannot handle
-is refused with the reason named.
+What is still refused is a container question, not a decoding one: extended
+`VP8X` containers, described below.
 
 Speed, 20 runs each, process start included:
 
@@ -99,8 +101,16 @@ Speed, 20 runs each, process start included:
 | Gradient 180×180 | 32,400 | predictor, cross-colour | 29 ms | 3.5 ms | 8× |
 
 Roughly an order of magnitude slower than libwebp, scaling linearly. Published
-unedited; it is a measurement, never a proof, and it will change as the decoder
-grows.
+unedited; it is a measurement, never a proof.
+
+## Resource characteristics
+
+An entropy image may name up to 65,536 prefix code groups, each needing five
+codes read from the stream. This decoder reads and stores all of them; libwebp
+compacts sparse indices to save memory but reads the same bits. A stream can
+therefore make the decoder allocate in proportion to the groups it declares —
+bounded by what the stream pays for in bits, and the same property the reference
+has, but worth stating.
 
 ## Known divergences from libwebp
 
