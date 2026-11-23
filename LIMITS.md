@@ -73,6 +73,24 @@ theorem statements, which are narrower than their plain-English summaries):
   the wrapper around it is not verified.
 - The operating system and allocator.
 
+## Known divergences from libwebp
+
+Places where this decoder deliberately behaves differently from the reference.
+Each is a refusal where libwebp accepts, never the other way round.
+
+- **An out-of-range symbol in a simple prefix code.** The symbol is read as 8
+  bits, so up to 255, against alphabets as small as 24. libwebp tolerates it: the
+  value is written into a scratch buffer shared by all five codes of a group and
+  sized by the largest, then the code is built over only the current alphabet, so
+  the symbol is silently dropped. That write stays in bounds only because of that
+  non-local sizing invariant. This decoder refuses the stream instead. No valid
+  encoder emits such a symbol.
+- **Extended containers (`VP8X`)**, as described above.
+
+If a file in libwebp's conformance corpus ever trips one of these, that is
+evidence to revisit the decision, and the note in the relevant source file says
+what to change.
+
 ## What it does not do
 
 - It does not protect code that consumes the decoded pixels.

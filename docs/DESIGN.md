@@ -184,19 +184,27 @@ rest. The Lean side keeps the boundary narrow: `getInfo` packs its result into
 one integer, so the glue needs no `lean_ctor_get` calls and no knowledge of field
 layout.
 
-## Open question: a normal code naming exactly one symbol
+## Settled: a code naming exactly one symbol
 
-`PrefixCode.build` refuses a length assignment that names exactly one symbol,
-because its Kraft sum is not saturated and the code is therefore incomplete. VP8L
-has a separate "simple code" form in the bitstream for one- and two-symbol
-alphabets, which is where `PrefixCode.single` comes from, so the strict reading is
-that a *normal* assignment should never describe a single symbol.
+Initially `PrefixCode.build` refused a length assignment naming exactly one
+symbol, on the grounds that its Kraft sum is not saturated. That was wrong, and
+the reference source settles it rather than conformance testing having to:
 
-libwebp may be more permissive here. Rather than guess at the reference's
-behaviour, this stays strict and is listed as a question to settle with evidence
-during conformance testing: if real lossless files in libwebp's corpus carry such
-an assignment, the rule changes and this note records why. Guessing in either
-direction would produce a decoder that is wrong without anyone noticing.
+`BuildHuffmanTable` in `src/utils/huffman_utils.c` carries an explicit branch,
+"Special case code with only one value", which emits `code.bits = 0` -- a
+**zero-bit** code -- whenever exactly one symbol is coded, whatever length that
+symbol was declared with. Refusing it would have rejected real files.
+
+The same function shows where completeness *is* required: after walking the
+tree it checks `num_nodes != 2 * offset[MAX_ALLOWED_CODE_LENGTH] - 1`, i.e. that
+the binary tree is full. That is the Kraft equality in another form, and it is
+applied only once there are at least two leaves. `build` now matches: empty is
+refused, exactly one symbol becomes `.single`, two or more must be complete.
+
+Worth noting as method. The question was answerable in two minutes by reading a
+reference implementation already checked out for conformance testing. Deferring
+it to "we will find out when tests run" would have been slower and would have
+produced a decoder that was wrong in the meantime.
 
 ## Arithmetic that would be a bug in C
 
