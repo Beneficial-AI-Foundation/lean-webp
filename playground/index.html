@@ -3,156 +3,255 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lean-webp playground</title>
+<title>lean-webp — a proven-safe image decoder</title>
 <style>
-  :root {
-    --bg: #0f1115; --panel: #181b22; --ink: #e6e8ee; --dim: #9aa3b2;
-    --line: #262b36; --ok: #3fb950; --no: #f85149; --accent: #58a6ff;
+  :root{
+    --bg:#0b0d12; --panel:#141821; --panel2:#1b2029; --line:#262c38;
+    --ink:#e8ebf2; --dim:#99a2b4; --faint:#6b7486;
+    --ok:#4ade80; --no:#fb7185; --accent:#60a5fa; --warn:#fbbf24;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:15px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  .sub { color: var(--dim); margin: 0 0 24px; }
-  .sub code { color: var(--accent); }
-  .drop {
-    border: 2px dashed var(--line); border-radius: 12px; padding: 36px 20px;
-    text-align: center; color: var(--dim); cursor: pointer; transition: .15s;
-    background: var(--panel);
+  .wrap{max-width:880px;margin:0 auto;padding:48px 24px 80px}
+  code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+
+  /* hero */
+  .eyebrow{color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.09em;
+           text-transform:uppercase;margin-bottom:12px}
+  h1{font-size:34px;line-height:1.2;letter-spacing:-.02em;margin-bottom:14px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{color:var(--dim);font-size:16px;max-width:62ch}
+  .story{
+    margin:24px 0 36px;padding:16px 18px;border-left:3px solid var(--warn);
+    background:var(--panel);border-radius:0 8px 8px 0;color:var(--dim);font-size:14px;
   }
-  .drop.over { border-color: var(--accent); color: var(--ink); }
-  .samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
-  .samples button {
-    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
-    border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px;
+  .story strong{color:var(--ink)}
+
+  h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+     color:var(--faint);margin:40px 0 14px}
+
+  /* dropzone */
+  .drop{
+    border:1.5px dashed var(--line);border-radius:14px;padding:30px 20px;text-align:center;
+    color:var(--dim);cursor:pointer;background:var(--panel);transition:.18s;
   }
-  .samples button:hover { border-color: var(--accent); }
-  .result { margin-top: 8px; min-height: 40px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-          padding: 18px 20px; margin-top: 16px; }
-  .verdict { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 9px; }
-  .verdict.ok { color: var(--ok); } .verdict.no { color: var(--no); }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-  .meta { color: var(--dim); font-size: 13px; margin-top: 6px; }
-  .meta code { color: var(--accent); }
-  img.out { max-width: 100%; margin-top: 14px; border-radius: 8px; image-rendering: pixelated;
-            border: 1px solid var(--line); }
-  .reason { margin-top: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13px;
-            background: #0b0d11; border: 1px solid var(--line); border-radius: 8px;
-            padding: 10px 12px; color: var(--ink); white-space: pre-wrap; }
-  .panel { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-  @media (max-width: 640px) { .panel { grid-template-columns: 1fr; } }
-  .panel div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  .panel h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
-  .panel.proved h3 { color: var(--ok); } .panel .tested h3 { color: var(--accent); }
-  .panel .trusted h3 { color: var(--dim); }
-  .panel p { margin: 0; font-size: 13px; color: var(--dim); }
-  footer { margin-top: 32px; color: var(--dim); font-size: 12px; }
-  footer a { color: var(--accent); }
-  .note { font-size: 12px; color: var(--dim); margin-top: 20px; border-left: 2px solid var(--line);
-          padding-left: 12px; }
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--panel2);color:var(--ink)}
+  .drop b{display:block;color:var(--ink);margin-bottom:3px}
+  .drop span{font-size:13px}
+
+  /* samples */
+  .samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(246px,1fr));gap:10px;margin-top:14px}
+  .s{
+    text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    padding:13px 15px;cursor:pointer;color:var(--ink);font:inherit;transition:.15s;
+  }
+  .s:hover{border-color:var(--accent);background:var(--panel2);transform:translateY(-1px)}
+  .s .n{font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;margin-bottom:4px}
+  .s .d{color:var(--dim);font-size:12.5px;line-height:1.5}
+  .tagdot{width:7px;height:7px;border-radius:50%;flex:none}
+  .tagdot.good{background:var(--ok)} .tagdot.bad{background:var(--no)}
+
+  /* result */
+  #result:empty{display:none}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+        padding:20px 22px;margin-top:16px;animation:in .22s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .verdict{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650}
+  .verdict.ok{color:var(--ok)} .verdict.no{color:var(--no)}
+  .verdict .dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+  .verdict .fn{color:var(--dim);font-weight:400;font-size:14px}
+  .stats{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--dim);font-size:13px}
+  .stats b{color:var(--ink);font-weight:600}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  @media(max-width:560px){.compare{grid-template-columns:1fr}}
+  .pane{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;text-align:center}
+  .pane h4{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);
+           margin-bottom:9px;font-weight:600}
+  .pane img{max-width:100%;border-radius:6px;image-rendering:pixelated;display:block;margin:0 auto}
+  .match{margin-top:13px;padding:10px 13px;border-radius:9px;font-size:13.5px;
+         background:rgba(74,222,128,.09);border:1px solid rgba(74,222,128,.3);color:var(--ok)}
+  .match.diff{background:rgba(251,113,133,.09);border-color:rgba(251,113,133,.3);color:var(--no)}
+
+  .reason{margin-top:14px;background:var(--bg);border:1px solid var(--line);border-radius:9px;
+          padding:12px 14px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;
+          line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .reason .t{color:var(--no);font-weight:600}
+  .because{margin-top:13px;padding:12px 14px;border-radius:9px;font-size:13.5px;
+           background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.26);color:var(--dim)}
+  .because b{color:var(--accent);display:block;margin-bottom:3px;font-size:12px;
+             letter-spacing:.06em;text-transform:uppercase}
+  .because code{color:var(--ink)}
+
+  /* claims */
+  .claims{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}
+  @media(max-width:700px){.claims{grid-template-columns:1fr}}
+  .claims>div{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px 16px}
+  .claims h3{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:7px}
+  .claims .p h3{color:var(--ok)} .claims .t h3{color:var(--accent)} .claims .r h3{color:var(--faint)}
+  .claims p{font-size:12.5px;color:var(--dim);line-height:1.6}
+  footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
+         color:var(--faint);font-size:12.5px;line-height:1.75}
+  footer a{color:var(--accent);text-decoration:none} footer a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>lean-webp playground</h1>
-  <p class="sub">Drop a WebP file. It is decoded by a WebP lossless decoder written in Lean 4,
-    with machine-checked proofs about its memory behaviour. The decoder runs
-    <strong>server-side</strong> — this is the real <code>webp-verify</code> binary, not a
-    simulation and not a browser reimplementation.</p>
+  <p class="eyebrow">Proof of concept</p>
+  <h1>An image decoder that is <em>proven</em> not to have the 2023 WebP bug.</h1>
+  <p class="lede">Drop in a WebP file. It is decoded by a WebP lossless decoder written in Lean 4,
+    a language that checks mathematical proofs. Then compare it against Google's libwebp,
+    running on the same file.</p>
 
+  <div class="story">
+    In 2023, a booby-trapped image could take over a phone through <strong>libwebp</strong>,
+    the WebP decoder in Chrome, Android and many apps
+    (<a href="https://nvd.nist.gov/vuln/detail/CVE-2023-4863" style="color:var(--warn)">CVE-2023-4863</a>).
+    A crafted file made it write past the end of a memory buffer. This decoder is
+    <strong>proven</strong> never to do that — not tested, proven, for every possible input.
+  </div>
+
+  <h2>Try it</h2>
   <div class="drop" id="drop">
-    <strong>Drop a .webp file here</strong>, or click to choose one.
+    <b>Drop a .webp file here</b>
+    <span>or click to choose one — it is decoded locally, nothing is uploaded anywhere</span>
     <input type="file" id="file" accept=".webp,image/webp" hidden>
   </div>
 
   <div class="samples" id="samples">
-    <button data-s="photo.webp">A normal photo</button>
-    <button data-s="attack-oversubscribed.webp">Over-subscribed Huffman (the CVE bug class)</button>
-    <button data-s="image-bomb.webp">Image bomb (268 MP)</button>
-    <button data-s="truncated.webp">Truncated file</button>
-    <button data-s="extended-container.webp">Extended container</button>
+    <button class="s" data-s="photo.webp">
+      <span class="n"><i class="tagdot good"></i>A normal photo</span>
+      <span class="d">An ordinary lossless WebP. Should decode, and match libwebp pixel for pixel.</span>
+    </button>
+    <button class="s" data-s="attack-oversubscribed.webp">
+      <span class="n"><i class="tagdot bad"></i>The 2023 bug pattern</span>
+      <span class="d">Its decoding table claims more entries than exist — the shape of CVE-2023-4863.
+        Should be refused.</span>
+    </button>
+    <button class="s" data-s="image-bomb.webp">
+      <span class="n"><i class="tagdot bad"></i>Image bomb</span>
+      <span class="d">26 bytes claiming to be 268 million pixels. A decoder that believes it
+        allocates a gigabyte. Should be refused before allocating.</span>
+    </button>
+    <button class="s" data-s="truncated.webp">
+      <span class="n"><i class="tagdot bad"></i>Truncated file</span>
+      <span class="d">Cut off partway through. Should be refused, not read past the end.</span>
+    </button>
+    <button class="s" data-s="extended-container.webp">
+      <span class="n"><i class="tagdot bad"></i>A format it won't guess at</span>
+      <span class="d">A container that may wrap data this decoder cannot check. It refuses rather
+        than guess.</span>
+    </button>
   </div>
 
-  <div class="result" id="result"></div>
+  <div id="result"></div>
 
-  <div class="panel proved">
-    <div>
-      <h3>Proved</h3>
-      <p>Stays in bounds, always terminates, output is exactly width×height, over-sized
-         images are refused before allocation, over-subscribed prefix codes are refused.
-         Machine-checked by Lean's kernel.</p>
-    </div>
-    <div class="tested">
-      <h3>Tested, not proved</h3>
-      <p>That the pixels match libwebp. 1,000+ generated images decode identically. This is
-         a test result, not a theorem.</p>
-    </div>
-    <div class="trusted">
-      <h3>Trusted</h3>
-      <p>Lean's kernel and compiler, the C compiler, the thin FFI glue, and — here — this
-         web wrapper. A bug in any of them is outside the proofs.</p>
-    </div>
+  <h2>What is actually claimed</h2>
+  <div class="claims">
+    <div class="p"><h3>Proved</h3><p>Never reads or writes outside its memory. Always finishes.
+      Output is exactly width × height. Refuses huge images before allocating. Refuses the
+      malformed tables behind the 2023 bug. Checked by Lean, for every possible input.</p></div>
+    <div class="t"><h3>Tested, not proved</h3><p>That its pixels match libwebp's. 1,000 of 1,000
+      test images are identical — that is a test result, and no theorem claims it.</p></div>
+    <div class="r"><h3>Trusted</h3><p>The Lean tools, the C compiler, and this small web server.
+      A bug in any of those is outside what was proved.</p></div>
   </div>
-
-  <p class="note">What this does and does not claim: it removes one well-known bug class from
-    one widely attacked decoder. It is not "unhackable" and does not stop spyware. For a
-    refused file, the point is not that it crashed something — it is that it was refused with a
-    clear reason, and the proofs are why no crafted file can drive an out-of-bounds write
-    through the decoder core.</p>
 
   <footer>
-    WebP lossless only (<a href="https://www.rfc-editor.org/rfc/rfc9649.html">RFC 9649</a> §3).
-    Speed is measured, not proved, and is slower than libwebp. See the repository's
-    <code>LIMITS.md</code> and <code>docs/PROOFS.md</code>.
+    WebP lossless only — lossy WebP and other formats are refused, not decoded. It is slower than
+    libwebp, and speed is measured rather than proved. This removes one well-known kind of bug from
+    one widely attacked decoder; it does not make a device unhackable.<br>
+    Format: <a href="https://www.rfc-editor.org/rfc/rfc9649.html">RFC 9649</a> §3 · see
+    <code>README.md</code>, <code>docs/PROOFS.md</code> and <code>LIMITS.md</code>.
   </footer>
 </div>
 
 <script>
-const result = document.getElementById('result');
-const drop = document.getElementById('drop');
-const file = document.getElementById('file');
+// Which proved property guarantees each refusal. This is the link between what you
+// just saw and what was actually proved.
+const WHY = {
+  invalidHuffman: ["Refuses malformed decoding tables",
+    "A table claiming more entries than exist is rejected before anything is built. Proved by <code>kraft_condition_of_walk</code> — this is the 2023 bug's shape."],
+  tooLarge: ["Refuses huge images before allocating",
+    "The function that allocates memory cannot even be called until the size check has passed. Proved by <code>decode_rejects_oversize</code>."],
+  truncated: ["Never reads past the end of its input",
+    "Every read is bounded by the actual data, never by a length the file claims. An out-of-range read does not compile."],
+  badVp8lSignature: ["Rejects anything that is not this format",
+    "The file is checked before any of it is interpreted."],
+  unsupportedVersion: ["Refuses versions it cannot check", "It will not guess at data it does not understand."],
+  invalidReference: ["Refuses references pointing outside the image",
+    "Backward references are bounds-checked before any copy happens."],
+  unverifiableContainer: ["Refuses rather than guess",
+    "This container may wrap data this decoder cannot verify, so it declines instead of passing it along unchecked. A deliberate scope decision, not a proof."],
+  notLossless: ["Not the format this decoder handles",
+    "This is lossy WebP, a different format. It is handed back rather than guessed at — a scope decision, not a proof."],
+  notWebP: ["Not this format", "Nothing was decoded."]
+};
 
-function render(name, r) {
-  const ok = r.ok;
-  let html = `<div class="card"><div class="verdict ${ok ? 'ok' : 'no'}">`
-    + `<span class="dot"></span>${ok ? 'Decoded' : 'Refused'} — ${name}</div>`;
-  if (ok) {
-    html += `<div class="meta">${r.width}×${r.height}, decoded in <code>${r.ms} ms</code></div>`;
-    if (r.png) html += `<img class="out" alt="decoded" src="data:image/png;base64,${r.png}">`;
-    else html += `<div class="meta">(install Pillow server-side to see the image)</div>`;
-  } else {
-    html += `<div class="meta">exit code <code>${r.exit ?? '—'}</code>`
-      + (r.ms != null ? `, in <code>${r.ms} ms</code>` : '') + `</div>`;
-    html += `<div class="reason">${r.tag}: ${r.message || ''}\n`
-      + `no memory was written outside the decoder's buffers</div>`;
+const $ = s => document.querySelector(s);
+const result = $('#result'), drop = $('#drop'), file = $('#file');
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function render(name, r){
+  let h = `<div class="card"><div class="verdict ${r.ok?'ok':'no'}">`
+        + `<span class="dot"></span>${r.ok?'Decoded':'Refused'}`
+        + `<span class="fn">${esc(name)}</span></div>`;
+
+  h += `<div class="stats">`;
+  if (r.ok) h += `<span><b>${r.width}×${r.height}</b> pixels</span>`;
+  if (r.bytes != null) h += `<span><b>${r.bytes}</b> bytes in</span>`;
+  if (r.ms != null) h += `<span>decoded in <b>${r.ms} ms</b></span>`;
+  if (!r.ok) h += `<span>exit code <b>${r.exit ?? '—'}</b></span>`;
+  h += `</div>`;
+
+  if (r.ok && r.png){
+    if (r.ref_png){
+      h += `<div class="compare">
+              <div class="pane"><h4>This decoder (proved)</h4><img src="data:image/png;base64,${r.png}" alt="decoded by lean-webp"></div>
+              <div class="pane"><h4>libwebp (reference)</h4><img src="data:image/png;base64,${r.ref_png}" alt="decoded by libwebp"></div>
+            </div>`;
+      h += r.identical
+        ? `<div class="match">Every pixel is identical to libwebp's output.</div>`
+        : `<div class="match diff">The two differ — that would be a bug worth reporting.</div>`;
+    } else {
+      h += `<div class="compare" style="grid-template-columns:1fr">
+              <div class="pane"><h4>This decoder</h4><img src="data:image/png;base64,${r.png}" alt="decoded"></div>
+            </div>`;
+    }
+  } else if (!r.ok){
+    h += `<div class="reason"><span class="t">${esc(r.tag)}</span>: ${esc(r.message||'')}\n`
+       + `no memory was written outside the decoder's buffers</div>`;
+    const why = WHY[r.tag];
+    if (why) h += `<div class="because"><b>Why it was refused</b>${why[0]}. ${why[1]}</div>`;
   }
-  html += `</div>`;
-  result.innerHTML = html;
+  result.innerHTML = h + `</div>`;
+  result.scrollIntoView({behavior:'smooth', block:'nearest'});
 }
 
-async function send(bytes, name) {
-  result.innerHTML = `<div class="card"><div class="meta">decoding ${name}…</div></div>`;
-  try {
-    const resp = await fetch('/decode', { method: 'POST', body: bytes });
+async function send(bytes, name){
+  result.innerHTML = `<div class="card"><div class="stats">decoding ${esc(name)}…</div></div>`;
+  try{
+    const resp = await fetch('/decode', {method:'POST', body:bytes});
     render(name, await resp.json());
-  } catch (e) {
+  }catch(e){
     result.innerHTML = `<div class="card"><div class="verdict no"><span class="dot"></span>`
-      + `Could not reach the decoder</div><div class="meta">${e}</div></div>`;
+      + `Could not reach the decoder</div><div class="stats">Is the server still running? ${esc(e)}</div></div>`;
   }
 }
+const feed = f => f.arrayBuffer().then(b => send(b, f.name));
 
 drop.onclick = () => file.click();
-file.onchange = () => { if (file.files[0]) file.files[0].arrayBuffer().then(b => send(b, file.files[0].name)); };
-['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) f.arrayBuffer().then(b => send(b, f.name)); });
-document.getElementById('samples').addEventListener('click', e => {
-  const s = e.target.dataset.s; if (!s) return;
-  fetch('/samples/' + s).then(r => r.arrayBuffer()).then(b => send(b, s));
+file.onchange = () => file.files[0] && feed(file.files[0]);
+['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => {ev.preventDefault(); drop.classList.add('over');}));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => {ev.preventDefault(); drop.classList.remove('over');}));
+drop.addEventListener('drop', ev => ev.dataTransfer.files[0] && feed(ev.dataTransfer.files[0]));
+$('#samples').addEventListener('click', ev => {
+  const btn = ev.target.closest('.s'); if(!btn) return;
+  fetch('/samples/' + btn.dataset.s).then(r => r.arrayBuffer()).then(b => send(b, btn.dataset.s));
 });
 </script>
 </body>

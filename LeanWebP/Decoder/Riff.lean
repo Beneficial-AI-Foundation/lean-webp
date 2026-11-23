@@ -48,15 +48,14 @@ structure Chunk (b : ByteArray) where
 
 /-- Byte offsets of the fixed container fields (RFC 9649, container section). -/
 def riffTagOffset  : Nat := 0
-def riffSizeOffset : Nat := 4
 def webpTagOffset  : Nat := 8
 def firstChunkOffset : Nat := 12
 
 /-- Find the VP8L payload in a simple-format WebP file.
 
-v1 handles the simple lossless layout: `RIFF....WEBPVP8L`. Lossy `VP8 ` and the
+This handles the simple lossless layout: `RIFF....WEBPVP8L`. Lossy `VP8 ` and the
 extended `VP8X` container are recognised and refused with a reason rather than
-misparsed. Extended containers holding a still lossless image are a known v1 gap;
+misparsed. Extended containers holding a still lossless image are a known gap;
 see LIMITS.md. -/
 def parse (b : ByteArray) : Except DecodeError (Chunk b) := do
   let some riffTag := tagAt b riffTagOffset | throw .truncated

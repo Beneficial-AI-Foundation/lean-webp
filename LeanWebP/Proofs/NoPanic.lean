@@ -55,8 +55,8 @@ for this property:
         (decodeSymbol tbl r).symbol < n
 
 Note on CVE-2023-4863: libwebp's bug was a *second-level lookup table* sized by a
-counting pass that disagreed with the filling pass (see docs/PROOFS.md). v1 of
-this decoder uses a counts/offsets canonical decoder with no lookup table at all,
+counting pass that disagreed with the filling pass (see docs/PROOFS.md). This
+decoder uses a counts/offsets canonical decoder with no lookup table at all,
 so that specific defect has no counterpart here -- not because it was proved
 impossible, but because the structure it lived in does not exist. If the
 two-level table is added later for speed, its size theorem becomes the direct

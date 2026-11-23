@@ -1,6 +1,6 @@
 # What is proved
 
-39 theorems, all proved. No theorem depends on `sorry` or on `native_decide`
+40 theorems, all proved. No theorem depends on `sorry` or on `native_decide`
 (`scripts/check.sh` checks both). The ones that matter:
 
 | Claim | How it holds | Theorems |

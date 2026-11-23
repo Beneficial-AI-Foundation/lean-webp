@@ -77,22 +77,6 @@ theorem kraftFrom_done {n : Nat} (lengths : Vector Nat n) (len : Nat)
   rw [kraftFrom]
   simp [h]
 
-/-- Every length is representable. -/
-def lengthsInRange {n : Nat} (lengths : Vector Nat n) : Prop :=
-  ∀ len ∈ lengths.toList, len ≤ maxCodeLength
-
-/-- A complete canonical prefix code: lengths in range, and the code space
-claimed exactly once over.
-
-Over-subscription is the CVE-2023-4863 bug class; under-subscription leaves
-undefined bit patterns. Both are refused. -/
-def validLengths {n : Nat} (lengths : Vector Nat n) : Prop :=
-  lengthsInRange lengths ∧ kraftFrom lengths 1 = 2 ^ maxCodeLength
-
-/-- The format also permits a degenerate single-symbol code, which claims no bits
-at all; `Decoder/PrefixCode.lean` handles it as a separate constructor. -/
-def validSingleton : Prop := True
-
 /-! ### The per-symbol formulation, for comparison
 
 The same condition written as a sum over symbols rather than over length classes.

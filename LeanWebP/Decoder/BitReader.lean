@@ -95,39 +95,5 @@ def readBits (r : BitReader b) : (n : Nat) → Except ClosedError (UInt32 × Bit
       let (rest, r₂) ← r₁.readBits n
       return (bit.toUInt32 ||| (rest <<< 1), r₂)
 
-/-- Reading a bit advances the position by exactly one. -/
-theorem readBit_pos {r r' : BitReader b} {v : UInt8} (h : r.readBit = .ok (v, r')) :
-    r'.pos = r.pos + 1 := by
-  unfold readBit at h
-  split at h
-  · simp only [Except.ok.injEq, Prod.mk.injEq] at h
-    rw [← h.2]
-  · simp at h
-
-/-- The window itself never moves. -/
-theorem readBit_window {r r' : BitReader b} {v : UInt8} (h : r.readBit = .ok (v, r')) :
-    r'.start = r.start ∧ r'.limit = r.limit := by
-  unfold readBit at h
-  split at h
-  · simp only [Except.ok.injEq, Prod.mk.injEq] at h
-    rw [← h.2]
-    exact ⟨rfl, rfl⟩
-  · simp at h
-
-/-- Reading a bit strictly decreases the measure. This is what lets loops that
-consume the stream be written as total functions: `termination_by` on
-`bitsRemaining`. -/
-theorem readBit_decreases {r r' : BitReader b} {v : UInt8} (h : r.readBit = .ok (v, r')) :
-    r'.bitsRemaining < r.bitsRemaining := by
-  have hpos := readBit_pos h
-  have hwin := readBit_window h
-  have hlt : r.pos < (r.limit - r.start) * 8 := by
-    unfold readBit at h
-    split at h
-    · assumption
-    · simp at h
-  simp only [bitsRemaining, hwin.1, hwin.2, hpos]
-  omega
-
 end BitReader
 end LeanWebP

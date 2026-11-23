@@ -17,14 +17,6 @@ namespace LeanWebP.Proofs
 
 open LeanWebP
 
-/-- The gate itself: an over-limit header is refused with the right error.
-Already proved in `Decoder/Limits.lean`; re-exported here so property 4 can be
-read in one place. -/
-theorem checkSize_rejects (hdr : Header) (cfg : Config)
-    (h : cfg.maxPixels < hdr.pixelCount) :
-    hdr.checkSize cfg = .error (.tooLarge hdr.pixelCount) :=
-  Header.checkSize_rejects_oversize hdr cfg h
-
 /-- End to end: if the header parses and declares more pixels than the limit,
 `decode` returns `tooLarge` and nothing else.
 

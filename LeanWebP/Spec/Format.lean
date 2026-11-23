@@ -32,36 +32,12 @@ def maxDimension : Nat := 2 ^ dimensionBits   -- 16384
 /-- Only version 0 is defined. Anything else must be refused. -/
 def supportedVersion : Nat := 0
 
-/-- The four transforms, each permitted at most once per stream, applied in the
-reverse of the order they are read. -/
-inductive Transform where
-  | predictor
-  | colorTransform
-  | subtractGreen
-  | colorIndexing
-  deriving Repr, DecidableEq, Inhabited
-
-/-- Wire encoding of the transform type field (2 bits). -/
-def Transform.code : Transform → Nat
-  | predictor      => 0
-  | colorTransform => 1
-  | subtractGreen  => 2
-  | colorIndexing  => 3
-
-/-- A transform list is well-formed when no transform repeats. -/
-def validTransforms (ts : List Transform) : Prop := ts.Nodup
-
-/-- Number of prefix codes in one meta prefix code group: green+length+cache,
-red, blue, alpha, distance. -/
-def codesPerGroup : Nat := 5
-
 /-- Literal, length and distance alphabet sizes (RFC 9649 §3). -/
 def numLiteralCodes  : Nat := 256
 def numLengthCodes   : Nat := 24
 def numDistanceCodes : Nat := 40
 
 /-- The colour cache is 1..11 bits when present. -/
-def minCacheBits : Nat := 1
 def maxCacheBits : Nat := 11
 
 /-- Backward-reference distances below this are remapped through the 120-entry
@@ -94,9 +70,6 @@ def codeToPlane : Array Nat :=
 /-- The map has exactly the number of entries the format defines. Guards against
 a transcription that drops or duplicates a row. -/
 theorem codeToPlane_size : codeToPlane.size = distanceMapSize := by decide
-
-/-- Shortest and longest backward-reference copy lengths. -/
-def minCopyLength : Nat := 1
 
 /-! ### The code-length code
 

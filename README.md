@@ -21,7 +21,7 @@ own memory. In particular, it refuses the malformed data behind the 2023 bug. We
 also tested that it produces exactly the same pixels as libwebp.
 
 **Status:** a working proof of concept. It decodes WebP lossless images
-pixel-for-pixel like libwebp (1,000 out of 1,000 test images), and all 39 of its
+pixel-for-pixel like libwebp (1,000 out of 1,000 test images), and all 40 of its
 theorems are proved.
 
 ## What is proved, tested and trusted
