@@ -57,9 +57,6 @@ inductive DecodeError where
   | invalidHuffman (why : String)
   /-- A transform or backward reference points outside the image. -/
   | invalidReference (why : String)
-  /-- Scaffolding while the decoder is built. Must not exist at release;
-  `scripts/check-gates.sh --release` fails if it is still reachable. -/
-  | notImplemented (what : String)
   deriving Repr, DecidableEq, Inhabited
 
 namespace DecodeError
@@ -75,7 +72,6 @@ def disposition : DecodeError → Disposition
   | tooLarge _             => .rejected
   | invalidHuffman _       => .rejected
   | invalidReference _     => .rejected
-  | notImplemented _       => .rejected
 
 /-- Short machine-readable tag. -/
 def tag : DecodeError → String
@@ -88,7 +84,6 @@ def tag : DecodeError → String
   | tooLarge _              => "tooLarge"
   | invalidHuffman _        => "invalidHuffman"
   | invalidReference _      => "invalidReference"
-  | notImplemented _        => "notImplemented"
 
 /-- Human-readable explanation. -/
 def message : DecodeError → String
@@ -102,7 +97,6 @@ def message : DecodeError → String
   | tooLarge n               => s!"declared image is {n} pixels, above the configured limit"
   | invalidHuffman why       => s!"invalid prefix code: {why}"
   | invalidReference why     => s!"invalid backward reference: {why}"
-  | notImplemented what      => s!"not implemented yet: {what}"
 
 /-- Process exit code: 3 when another decoder should be tried, 2 when the bytes
 are refused outright. -/
@@ -131,7 +125,6 @@ def unsupportedVersion (v : Nat)    : ClosedError := ⟨.unsupportedVersion v, r
 def tooLarge (pixels : Nat)         : ClosedError := ⟨.tooLarge pixels, rfl⟩
 def invalidHuffman (why : String)   : ClosedError := ⟨.invalidHuffman why, rfl⟩
 def invalidReference (why : String) : ClosedError := ⟨.invalidReference why, rfl⟩
-def notImplemented (what : String)  : ClosedError := ⟨.notImplemented what, rfl⟩
 
 /-- Widen to a plain error at the top level, where routable errors are also
 possible. -/

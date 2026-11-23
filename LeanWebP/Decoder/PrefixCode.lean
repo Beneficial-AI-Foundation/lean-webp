@@ -5,7 +5,7 @@ Canonical prefix (Huffman) codes: validation and decoding.
 table, whose size was computed by a counting pass that diverged from the filling
 pass. v1 here uses the counts/offsets canonical decoder instead -- no lookup
 table at all -- so there is no second size to disagree with. It is slower per
-symbol; `docs/DESIGN.md` records the trade-off. (The brief called this file
+symbol; `LIMITS.md` records the speed cost. (The brief called this file
 `HuffmanTable.lean`; it is named for what it contains, since it contains no
 table.)
 

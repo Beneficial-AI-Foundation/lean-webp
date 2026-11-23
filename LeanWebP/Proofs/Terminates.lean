@@ -21,7 +21,7 @@ non-obvious cases are named here so a reviewer knows where to look:
 - **Chunk/transform scanning**: remaining bytes in the window.
 
 If any of these is later written as a `partial def` to get it past the elaborator,
-this property is void, `scripts/check-gates.sh` fails, and `docs/PROOFS.md` must
+this property is void, `scripts/check.sh` fails, and `docs/PROOFS.md` must
 say so.
 -/
 import LeanWebP.Decoder.Decode

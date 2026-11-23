@@ -75,9 +75,8 @@ pixel rather than as a raw distance, so that neighbours in the row above are
 cheap. Each entry packs a row offset in the high nibble and a column offset in
 the low nibble, read as `8 - nibble` so it can point left *or right*.
 
-Transcribed from libwebp 1.3.2 `src/dec/vp8l_dec.c`. Checked against that source
-by `scripts/check-constants.sh`, because a silent transcription error here would
-produce a decoder that is correct on most images and wrong on a few. -/
+Transcribed from libwebp 1.3.2 `src/dec/vp8l_dec.c`. A wrong entry would show up as
+a pixel mismatch in `scripts/check-conformance.py`. -/
 def codeToPlane : Array Nat :=
   #[0x18, 0x07, 0x17, 0x19, 0x28, 0x06, 0x27, 0x29, 0x16, 0x1a,
     0x26, 0x2a, 0x38, 0x05, 0x37, 0x39, 0x15, 0x1b, 0x36, 0x3a,

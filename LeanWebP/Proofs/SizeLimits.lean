@@ -54,8 +54,7 @@ theorem decode_rejects_oversize {cfg : Config} {b : ByteArray} {hdr : Header}
 
 /-- The limit is a bound on pixels, and the default is 64 MP. A buffer of that
 many 32-bit pixels is 256 MB, which is the number the configuration is really
-choosing; `docs/DESIGN.md` explains why callers processing untrusted uploads
-should set it far lower. -/
+choosing. Callers decoding untrusted uploads may well want it lower. -/
 example : ({} : Config).maxPixels = 64 * 1024 * 1024 := rfl
 
 end LeanWebP.Proofs

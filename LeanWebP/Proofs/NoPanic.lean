@@ -13,7 +13,7 @@ Three mechanisms, none of which is a theorem in this file:
 1. **Types.** Buffers are `Vector α n` indexed by `Fin n`; `ByteArray` reads go
    through `uget`/`b[i]'h` with the obligation discharged at the call site. An
    out-of-range access is not expressible, so there is nothing to prove.
-2. **`scripts/check-gates.sh`.** Rejects `partial def`, `panic!`, `unsafe`,
+2. **`scripts/check.sh`.** Rejects `partial def`, `panic!`, `unsafe`,
    `native_decide`, `@[extern]` and failing accessors anywhere in
    `LeanWebP/Decoder/` and `LeanWebP/Spec/`. Run in CI on every push.
 3. **`#print axioms`.** Each top-level theorem must depend on no `sorryAx` and no
@@ -55,7 +55,7 @@ for this property:
         (decodeSymbol tbl r).symbol < n
 
 Note on CVE-2023-4863: libwebp's bug was a *second-level lookup table* sized by a
-counting pass that disagreed with the filling pass (see docs/DESIGN.md). v1 of
+counting pass that disagreed with the filling pass (see docs/PROOFS.md). v1 of
 this decoder uses a counts/offsets canonical decoder with no lookup table at all,
 so that specific defect has no counterpart here -- not because it was proved
 impossible, but because the structure it lived in does not exist. If the

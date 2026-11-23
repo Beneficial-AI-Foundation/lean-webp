@@ -5,7 +5,7 @@ The decoder runs SERVER-SIDE: this wraps the real `webp-verify` binary. It is no
 a WebAssembly build and not a simulation — an uploaded file is handed to the same
 binary a reviewer runs locally, and what the page shows is that binary's verdict.
 
-The wrapper itself is unproved, untrusted glue, exactly like `ffi/`. Pillow is
+The wrapper itself is unproved, untrusted glue. Pillow is
 used only to turn the decoder's RGBA output into a PNG the browser can display;
 the pixels are the decoder's, not Pillow's.
 
