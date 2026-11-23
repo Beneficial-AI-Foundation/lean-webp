@@ -46,7 +46,9 @@ theorem statements, which are narrower than their plain-English summaries):
 - Lean's kernel and standard library.
 - The Lean compiler and the C compiler it emits through.
 - The thin C FFI layer in `ffi/`, which is deliberately minimal and unproved.
-- The WebAssembly toolchain, if the browser build is used.
+- The playground's HTTP wrapper, which shells out to the same `webp-verify`
+  binary a reviewer can run locally. The decoder it calls is the verified one;
+  the wrapper around it is not verified.
 - The operating system and allocator.
 
 ## What it does not do

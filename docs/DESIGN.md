@@ -93,3 +93,41 @@ have caught libwebp's bug"; a Lean program written with two independent size
 computations could have the same logic error. The claim is that carrying the size
 in the type removes the opportunity, and that the proof obligation shows up at
 compile time rather than in a fuzzer.
+
+## Playground: why it is server-backed, not WebAssembly
+
+The sprint plan called for a time-boxed day-1 spike on compiling Lean to
+WebAssembly, with a server-backed demo as the committed fallback. The spike
+ended early, on evidence rather than on a failed build:
+
+1. **The toolchain ships no runtime sources.** `leanprover/lean4:v4.36.0`
+   contains `src/lean` (the stdlib in Lean) and headers, and no `src/runtime`
+   C++ at all. There is nothing locally to cross-compile.
+2. **The generated C genuinely needs that runtime.** This project's emitted C
+   already references 57 distinct `lean_*` symbols — allocator, reference
+   counting, string primitives, IO, task manager. A stub runtime is not an
+   option; the decoder's semantics depend on it.
+3. **Upstream's own WebAssembly build is broken.** The lean4 RFC to re-enable
+   the WebAssembly CI job reports that the runtime does not compile and that
+   Lake builds Leanc, whose CMake does not generate for Emscripten. The one
+   working third-party example relies on a prebuilt single-threaded wasm64 Lean
+   runtime rather than producing one.
+
+So a browser build means cloning lean4 and building its runtime and stdlib under
+Emscripten — a research task with an uncertain outcome, not a day-1 spike. The
+partial emsdk download was removed rather than carried as dead weight.
+
+**Decision:** the playground is a static page that posts the uploaded file to the
+real `webp-verify` binary and renders the decoded image or the refusal reason.
+The verified decoder does the decoding. It runs on a server, and the page says so
+in plain words — a simulated decoder in the browser would be worse than an honest
+server-side one.
+
+The HTTP wrapper is deliberately thin and is *not* part of the trusted base
+claim: it shells out to the same binary a reviewer can run locally, and it is
+labelled as untrusted infrastructure alongside `ffi/`.
+
+To revisit after the sprint: build the Lean runtime and stdlib for wasm32 under
+Emscripten, then link this project's generated C against them. Track the upstream
+RFC first — doing it before upstream's own CI job is green means maintaining a
+fork of the runtime build.

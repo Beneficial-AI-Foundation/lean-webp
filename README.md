@@ -53,6 +53,7 @@ attacked decoder. It does not stop spyware.
 | `ffi/` | Thin C API, unproved and trusted. |
 | `Cli/` | `webp-verify`. |
 | `tests/`, `bench/` | Conformance, differential, fuzzing, attack corpus, benchmarks. |
+| `playground/` | Static page plus a thin HTTP wrapper around `webp-verify`. |
 | `docs/` | `PROOFS.md`, `DESIGN.md`, demo script. |
 
 ## Reference
