@@ -22,24 +22,33 @@ def usage : String := String.intercalate "\n"
 
 def version : String := "webp-verify 0.1.0 (lean-webp, WebP lossless only)"
 
-/-- Decoding is not wired up yet: the bitstream reader lands on days 2-6.
-Returning `.unsupported` keeps the CLI honest in the meantime rather than
-pretending to decode. -/
-def notYetImplemented : DecodeError :=
-  .unsupported "decoder core not implemented yet (sprint day 1 skeleton)"
-
 def reportError (e : DecodeError) : IO UInt32 := do
   IO.println s!"REJECT  {e.tag}: {e.message}"
   IO.println "        no memory was written outside the decoder's buffers"
   return e.exitCode
 
+def showInfo (hdr : Header) : IO UInt32 := do
+  let alpha := if hdr.hasAlphaHint then "yes" else "no"
+  IO.println s!"format: VP8L lossless  size: {hdr.width}x{hdr.height}  alpha: {alpha}"
+  return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["version"] | ["--version"] => IO.println version; return 0
-  | ["info", path] | ["decode", path] =>
+  | ["info", path] =>
       if !(← System.FilePath.pathExists path) then
         IO.eprintln s!"webp-verify: cannot read {path}"
         return 1
-      let _bytes ← IO.FS.readBinFile path
-      reportError notYetImplemented
+      match inspect (← IO.FS.readBinFile path) with
+      | .ok hdr => showInfo hdr
+      | .error e => reportError e
+  | ["decode", path] =>
+      if !(← System.FilePath.pathExists path) then
+        IO.eprintln s!"webp-verify: cannot read {path}"
+        return 1
+      match decode {} (← IO.FS.readBinFile path) with
+      | .ok img =>
+          IO.println s!"OK      decoded {img.width}x{img.height} (lossless)"
+          return 0
+      | .error e => reportError e
   | _ => IO.print usage; return 1

@@ -32,18 +32,26 @@ if hits=$(grep -rnE "$PARTIAL_ACCESSORS" "${CORE[@]}" --include='*.lean' 2>/dev/
   echo "$hits" | sed 's/^/        /'
 fi
 
-echo "gate: no sorry in the decoder core"
-if hits=$(grep -rn 'sorry' "${CORE[@]}" --include='*.lean' 2>/dev/null); then
-  report "sorry in decoder core:"; echo "$hits" | sed 's/^/        /'
+# `sorry` is counted from Lean's own warnings, not by grepping for the word --
+# the word appears in prose in several of these files, and only the elaborator
+# knows which declarations are actually incomplete.
+echo "gate: sorry accounting (from the Lean build)"
+BUILD_LOG=$(lake build 2>&1)
+if ! grep -q "Build completed" <<<"$BUILD_LOG"; then
+  report "lake build did not complete; gates cannot be trusted"
+  echo "$BUILD_LOG" | tail -20 | sed 's/^/        /'
+  echo "GATES FAILED"
+  exit 1
 fi
-
-echo "gate: sorry budget in LeanWebP/Proofs"
-PROOF_SORRIES=0
-if [[ -d LeanWebP/Proofs ]]; then
-  PROOF_SORRIES=$(grep -rc 'sorry' LeanWebP/Proofs --include='*.lean' 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
+SORRY_DECLS=$(grep -oE "[^ ]+\.lean:[0-9]+:[0-9]+: declaration uses .sorry." <<<"$BUILD_LOG" || true)
+CORE_SORRIES=$(grep -cE "LeanWebP/(Decoder|Spec)/" <<<"$SORRY_DECLS" || true)
+PROOF_SORRIES=$(grep -cE "LeanWebP/Proofs/" <<<"$SORRY_DECLS" || true)
+if [[ "${CORE_SORRIES:-0}" -gt 0 ]]; then
+  report "sorry in the decoder core:"
+  grep -E "LeanWebP/(Decoder|Spec)/" <<<"$SORRY_DECLS" | sed 's/^/        /'
 fi
-echo "        $PROOF_SORRIES remaining"
-if [[ $RELEASE -eq 1 && $PROOF_SORRIES -gt 0 ]]; then
+echo "        ${PROOF_SORRIES:-0} incomplete declarations in LeanWebP/Proofs"
+if [[ $RELEASE -eq 1 && "${PROOF_SORRIES:-0}" -gt 0 ]]; then
   report "release requires zero sorry in LeanWebP/Proofs"
 fi
 
