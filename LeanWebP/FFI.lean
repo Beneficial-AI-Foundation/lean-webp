@@ -45,4 +45,17 @@ could drift. -/
 def mayFallBack (status : UInt64) : UInt8 :=
   if status == statusOf .notLossless then 1 else 0
 
+/-- Run the whole decoder on arbitrary bytes and discard the result.
+
+For the fuzz harness only (`fuzz/fuzz_decode.c`). It exercises the entire
+pipeline -- container, header, transforms, prefix codes, pixels -- at the default
+limit, and returns 0 on a successful decode and 1 on a refusal. Both are normal;
+the fuzzer is looking for neither, but for a crash, a hang, or runaway memory,
+none of which a return value can express. -/
+@[export lean_webp_fuzz_decode]
+def fuzzDecode (bytes : ByteArray) : UInt8 :=
+  match decode {} bytes with
+  | .ok _ => 0
+  | .error _ => 1
+
 end LeanWebP.FFI
