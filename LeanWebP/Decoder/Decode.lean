@@ -102,13 +102,13 @@ The list is accumulated in reverse reading order, which is the order the
 transforms must be undone in. -/
 def readTransformList {b : ByteArray} (width height : Nat) (r : BitReader b)
     (fuel seen : Nat) (acc : List Transform) :
-    Except ClosedError (List Transform × BitReader b) :=
+    Except ClosedError (List Transform × Nat × BitReader b) :=
   match fuel with
   | 0 => throw (ClosedError.invalidReference "more than four transforms declared")
   | fuel + 1 => do
       let (present, r) ← r.readBits 1
       if present != 1 then
-        return (acc, r)
+        return (acc, width, r)
       else do
         let (kindBits, r) ← r.readBits 2
         let kind := kindBits.toNat
@@ -131,15 +131,35 @@ def readTransformList {b : ByteArray} (width height : Nat) (r : BitReader b)
               if kind == 0 then Transform.predictor bits tilesAcross tiles.toArray
               else Transform.crossColor bits tilesAcross tiles.toArray
             readTransformList width height r fuel seen (transform :: acc)
-          else
-            throw (ClosedError.notImplemented s!"{transformName kindBits} transform")
+          else do
+            -- Colour indexing. Fewer colours means more indices packed per
+            -- pixel, which narrows the stored image; this transform restores the
+            -- declared width, and any transform read after it works on the
+            -- narrowed one.
+            let (countBits, r) ← r.readBits 8
+            let numColors := countBits.toNat + 1
+            let bits :=
+              if numColors > 16 then 0
+              else if numColors > 4 then 1
+              else if numColors > 2 then 2
+              else 3
+            let paletteBits := 8 / 2 ^ bits
+            let (stored, r) ← decodeImageStream numColors 1 false r
+            let palette := Transforms.buildPalette paletteBits stored.toArray
+            readTransformList (Transforms.subSampleSize width bits) height r fuel seen
+              (Transform.colorIndexing bits paletteBits width palette :: acc)
 
 /-- Read the VP8L stream: transforms, then the image, then undo the transforms. -/
 def decodeStream {b : ByteArray} (width height : Nat) (hw : 0 < width)
     (r : BitReader b) : Except ClosedError (Vector UInt32 (width * height)) := do
-  let (transforms, r) ← readTransformList width height r 4 0 []
-  let (pixels, _) ← decodeImageStream width height true r
-  Transforms.applyAll width hw transforms pixels
+  let (transforms, decodedWidth, r) ← readTransformList width height r 4 0 []
+  let (pixels, _) ← decodeImageStream decodedWidth height true r
+  let final ← Transforms.applyAll transforms { width := decodedWidth, pixels := pixels }
+  if h : final.width = width then
+    return cast (by rw [h]) final.pixels
+  else
+    throw (ClosedError.invalidReference
+      "the transform chain did not restore the declared image width")
 
 /-- Decode the entropy-coded body into pixels.
 

@@ -75,32 +75,32 @@ theorem statements, which are narrower than their plain-English summaries):
 
 ## Measured, as of the current commit
 
-Agreement, from `scripts/check-conformance.py` over 200 generated images encoded
-with `cwebp -lossless` at effort settings 0–9:
+Agreement, from `scripts/check-conformance.py` over generated images encoded with
+`cwebp -lossless` at effort settings 0–9:
 
-| Outcome | Count |
-|---|---|
-| Decoded pixel-identically to libwebp | 36 |
-| Refused: colour-indexing transform not implemented | 113 |
-| Refused: subtract-green transform not implemented | 47 |
-| Refused: predictor transform not implemented | 4 |
-| **Wrong pixels** | **0** |
+| Run | Matched libwebp exactly | Refused | Wrong pixels |
+|---|---|---|---|
+| 600 images, up to 64×64 | 600 | 0 | **0** |
+| 120 images, up to 200×200 | 116 | 4 (meta prefix codes) | **0** |
 
-Every image this decoder accepted matched libwebp exactly. Everything it could
-not handle was refused with the reason named, never decoded approximately. The
-transform mix above reflects the generator's bias toward small palettes;
-photographic input would lean more heavily on the predictor transform.
+All four inverse transforms are implemented. The remaining refusals are **meta
+prefix codes** (the entropy image), which appear on larger or higher-effort
+images: a gradient image encoded at `-z 0` and `-z 4` decodes identically, while
+the same image at `-z 9` is refused.
 
-Speed, decoding random-noise images, 20 runs each, process start included:
+No image has ever decoded to wrong pixels. Everything this decoder cannot handle
+is refused with the reason named.
 
-| Image | Pixels | This decoder | `dwebp` | Ratio |
-|---|---|---|---|---|
-| 128×128 | 16,384 | 29.5 ms | 2.5 ms | 12× |
-| 256×256 | 65,536 | 80.0 ms | 4.0 ms | 20× |
-| 512×512 | 262,144 | 269.5 ms | 11.0 ms | 24× |
+Speed, 20 runs each, process start included:
 
-Roughly 24× slower than libwebp and scaling linearly. Published unedited; it is a
-measurement, never a proof, and it will change as the decoder grows.
+| Image | Pixels | Transforms | This decoder | `dwebp` | Ratio |
+|---|---|---|---|---|---|
+| Random noise 512×512 | 262,144 | none | 355 ms | 13.0 ms | 27× |
+| Gradient 180×180 | 32,400 | predictor, cross-colour | 29 ms | 3.5 ms | 8× |
+
+Roughly an order of magnitude slower than libwebp, scaling linearly. Published
+unedited; it is a measurement, never a proof, and it will change as the decoder
+grows.
 
 ## Known divergences from libwebp
 

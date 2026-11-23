@@ -9,10 +9,11 @@ old, complex C. [CVE-2023-4863](https://nvd.nist.gov/vuln/detail/CVE-2023-4863)
 was a heap out-of-bounds write in libwebp's lossless prefix-code table builder,
 exploited in the wild. This decoder is built so that bug class cannot be written.
 
-> **Status: it decodes, within a narrow scope.** Lossless files that use no
-> transform decode **pixel-identically to libwebp**. Files that use a transform —
-> which is most real images — are refused with the transform named, rather than
-> decoded wrongly. Inverse transforms are the next piece of work. See
+> **Status: decoding works, with one feature outstanding.** All four inverse
+> transforms are implemented, and 600 of 600 generated images up to 64×64 decode
+> **pixel-identically to libwebp**. Files using meta prefix codes — which appear
+> on larger or higher-effort images — are refused with the reason named rather
+> than decoded wrongly. No image has decoded to wrong pixels. See
 > [LIMITS.md](LIMITS.md) for the measured numbers.
 
 ## Build

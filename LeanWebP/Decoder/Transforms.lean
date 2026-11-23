@@ -22,6 +22,10 @@ inductive Transform where
   /-- Red and blue were decorrelated from green. The sub-resolution image gives
   the three multipliers per tile, packed into one pixel. -/
   | crossColor (bits tilesPerRow : Nat) (multipliers : Array UInt32)
+  /-- Pixels were replaced by palette indices, several packed per pixel when the
+  palette is small. `outWidth` is the width this transform restores. -/
+  | colorIndexing (bits paletteBits outWidth : Nat)
+      (palette : Vector UInt32 (2 ^ paletteBits))
 
 namespace Transforms
 
@@ -256,21 +260,108 @@ private def crossColorLoop {n : Nat} (width bits tilesPerRow : Nat) (hw : 0 < wi
 termination_by n - pos
 decreasing_by all_goals omega
 
-/-- Undo one transform over a whole image. -/
-def apply {n : Nat} (width : Nat) (hw : 0 < width) (t : Transform)
-    (pixels : Vector UInt32 n) : Except ClosedError (Vector UInt32 n) :=
-  match t with
-  | .subtractGreen => .ok (pixels.map addGreenToBlueAndRed)
-  | .predictor bits tilesPerRow modes =>
-      predictorLoop width bits tilesPerRow hw modes pixels 0 0 0 (by omega) (.inl rfl)
-  | .crossColor bits tilesPerRow codes =>
-      crossColorLoop width bits tilesPerRow hw codes pixels 0 0 0
+/-! ### Colour indexing -/
+
+/-- Expand the stored palette.
+
+Entries are stored as per-channel differences from the previous entry, so the
+real palette is their running sum. Entries beyond the stored count stay zero,
+which is the black tail the reference pads with -- not a fallback. -/
+private def expandPalette {k : Nat} (raw : Array UInt32) (out : Vector UInt32 k)
+    (i : Nat) (prev : UInt32) : Vector UInt32 k :=
+  if h : i < k then
+    match raw[i]? with
+    | none => out
+    | some v =>
+        let cur := if i == 0 then v else addPixels v prev
+        expandPalette raw (out.set i cur h) (i + 1) cur
+  else
+    out
+termination_by k - i
+decreasing_by omega
+
+/-- Build the real palette from the stored differences. -/
+def buildPalette (paletteBits : Nat) (raw : Array UInt32) : Vector UInt32 (2 ^ paletteBits) :=
+  expandPalette raw (Vector.replicate (2 ^ paletteBits) 0) 0 0
+
+/-- Undo the colour indexing transform, expanding packed indices back to pixels.
+
+The palette index is taken modulo the palette size, which is exactly the mask the
+reference applies, and makes the lookup in range **by construction**: the palette
+is a `Vector` of `2 ^ paletteBits` entries and `Nat.mod_lt` supplies the bound. The
+source pixel's index is bounds-checked instead, since relating it to the
+subsampled width would need the subsample arithmetic. -/
+private def colorIndexLoop {height : Nat} (outWidth srcWidth bitsPerPixel paletteBits : Nat)
+    (hp : 0 < 2 ^ paletteBits) (palette : Vector UInt32 (2 ^ paletteBits))
+    (src : Vector UInt32 (srcWidth * height)) (dst : Vector UInt32 (outWidth * height))
+    (pos x row : Nat) : Except ClosedError (Vector UInt32 (outWidth * height)) :=
+  if hn : pos < outWidth * height then
+    let perSource := if bitsPerPixel == 0 then 1 else 8 / bitsPerPixel
+    let srcIndex := row * srcWidth + x / perSource
+    match src[srcIndex]? with
+    | none =>
+        .error (ClosedError.invalidReference
+          "palette index reads past the end of the indexed image")
+    | some packed =>
+        let green := ((packed >>> 8) &&& 0xff).toNat
+        let shifted := green / 2 ^ (bitsPerPixel * (x % perSource))
+        let index := shifted % 2 ^ paletteBits
+        let colour := palette[index]'(Nat.mod_lt _ hp)
+        let updated := dst.set pos colour hn
+        if x + 1 < outWidth then
+          colorIndexLoop outWidth srcWidth bitsPerPixel paletteBits hp palette src
+            updated (pos + 1) (x + 1) row
+        else
+          colorIndexLoop outWidth srcWidth bitsPerPixel paletteBits hp palette src
+            updated (pos + 1) 0 (row + 1)
+  else
+    .ok dst
+termination_by outWidth * height - pos
+decreasing_by all_goals omega
+
+/-- One step of the transform chain.
+
+Colour indexing changes the image width, so the chain cannot be a map over a
+single size; each stage carries its own width with the height fixed. -/
+structure Stage (height : Nat) where
+  width : Nat
+  pixels : Vector UInt32 (width * height)
+
+/-- Undo one transform. -/
+def apply {height : Nat} (t : Transform) (st : Stage height) :
+    Except ClosedError (Stage height) :=
+  if hw : 0 < st.width then
+    match t with
+    | .subtractGreen =>
+        .ok { st with pixels := st.pixels.map addGreenToBlueAndRed }
+    | .predictor bits tilesPerRow modes => do
+        let px ← predictorLoop st.width bits tilesPerRow hw modes st.pixels 0 0 0
+          (by omega) (.inl rfl)
+        return { st with pixels := px }
+    | .crossColor bits tilesPerRow codes => do
+        let px ← crossColorLoop st.width bits tilesPerRow hw codes st.pixels 0 0 0
+        return { st with pixels := px }
+    | .colorIndexing bits paletteBits outWidth palette =>
+        if hsrc : subSampleSize outWidth bits = st.width then
+          let bitsPerPixel := 8 / 2 ^ bits
+          let dst : Vector UInt32 (outWidth * height) :=
+            Vector.replicate (outWidth * height) 0
+          let src : Vector UInt32 (st.width * height) := st.pixels
+          match colorIndexLoop outWidth st.width bitsPerPixel paletteBits
+                  (Nat.two_pow_pos paletteBits) palette src dst 0 0 0 with
+          | .error e => .error e
+          | .ok px => .ok { width := outWidth, pixels := px }
+        else
+          .error (ClosedError.invalidReference
+            "indexed image width does not match the declared palette sampling")
+  else
+    .error (ClosedError.invalidReference "image width is zero")
 
 /-- Undo a list of transforms. The list is built in reverse reading order while
 parsing, which is the order they must be undone in, so this is a plain fold. -/
-def applyAll {n : Nat} (width : Nat) (hw : 0 < width) (ts : List Transform)
-    (pixels : Vector UInt32 n) : Except ClosedError (Vector UInt32 n) :=
-  ts.foldlM (fun px t => apply width hw t px) pixels
+def applyAll {height : Nat} (ts : List Transform) (st : Stage height) :
+    Except ClosedError (Stage height) :=
+  ts.foldlM (fun s t => apply t s) st
 
 end Transforms
 end LeanWebP
