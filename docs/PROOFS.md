@@ -53,6 +53,8 @@ Three mechanisms, in `LeanWebP/Proofs/NoPanic.lean`:
 | `Proofs.decodeSymbol_in_alphabet` | **Proved**, by the return type. A decoded symbol is a `Fin n`, so the value that goes on to index a colour cache, distance table or pixel buffer is in range by construction at every use — not at the points someone remembered to check. |
 | `Proofs.single_consumes_nothing` | **Proved**. A single-symbol code reads no bits, which is a termination hazard for any loop whose measure is only the bit position. |
 | `Proofs.build_rejects_oversubscribed` | Statement only. `kraftWalk` refuses the moment the running total exceeds the available space. |
+| `ColorCache.hashKey_lt` | **Proved**. A 32-bit hash shifted right by `32 - bits` always names a slot that exists, so the cache has no bounds check. In C this would be an out-of-bounds *read*, which is quieter than a write and just as wrong. |
+| `classifyGreen` totality | **Proved** by construction. Cache references sit at the top of the green alphabet, whose size *is* `280 + 2^bits`, so a green symbol's own `Fin` bound already implies its cache index is in range. The classifier extracts that proof instead of re-checking. |
 | `Proofs.decode_index_in_range` | Statement only. That canonical decoding never reaches its index-out-of-range branch. Until proved, that branch is a live runtime check returning `invalidHuffman`, so a failure refuses a file rather than corrupting memory — but it would be refusing a file it should decode, which conformance testing catches. |
 
 **On CVE-2023-4863, stated carefully.** libwebp's bug was a second-level lookup

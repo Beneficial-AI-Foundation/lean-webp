@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REF = ROOT / "tools" / "libwebp-1.3.2-src" / "src" / "dec" / "vp8l_dec.c"
 CONSTS = ROOT / "tools" / "libwebp-1.3.2-src" / "src" / "webp" / "format_constants.h"
 SPEC = ROOT / "LeanWebP" / "Spec" / "Format.lean"
+CACHE_REF = ROOT / "tools" / "libwebp-1.3.2-src" / "src" / "utils" / "color_cache_utils.h"
+CACHE_SPEC = ROOT / "LeanWebP" / "Decoder" / "ColorCache.lean"
 
 
 def c_array(text, name):
@@ -97,6 +99,18 @@ def main():
             r"def offset : RepeatCode → Nat\n((?:\s*\|[^\n]*\n)+)", spec)[0])]
     compare("RepeatCode.extraBits", extra, c_array(ref, "kCodeLengthExtraBits"))
     compare("RepeatCode.offset", offsets, c_array(ref, "kCodeLengthRepeatOffsets"))
+
+    # The colour cache hash multiplier lives with the cache, not the format spec.
+    if CACHE_REF.exists():
+        cache_ref = CACHE_REF.read_text()
+        cache_spec = CACHE_SPEC.read_text()
+        theirs = re.search(r"kHashMul\s*=\s*(0x[0-9a-fA-F]+)", cache_ref)
+        ours = re.search(r"def hashMul\s*:\s*UInt32\s*:=\s*(0x[0-9a-fA-F]+)", cache_spec)
+        compare("hashMul",
+                int(ours.group(1), 16) if ours else None,
+                int(theirs.group(1), 16) if theirs else None)
+    else:
+        failures.append("colour cache reference header not found")
 
     if failures:
         print("\nCONSTANT MISMATCH", file=sys.stderr)
