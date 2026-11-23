@@ -220,3 +220,28 @@ wrong behaviour is a wrong *symbol* rather than a wrong *address*: the decoded
 value is a `Fin n` either way, so a logic error here corrupts the image, not the
 heap. That distinction is the point of the whole design, and it is worth stating
 plainly rather than claiming the arithmetic cannot be wrong.
+
+The sharper instance is `Lz77.planeCodeToDistance`. The reference computes a
+column offset as `8 - (dist_code & 0xf)`, which is **negative** whenever that
+nibble exceeds 8 -- that is how a backward reference names a pixel above and to
+the *right*. Translated naively as `rowOffset * xsize + (8 - colNibble)`, `Nat`
+truncates the inner term to zero and the distance comes out wrong for a third of
+the map. Written as `rowOffset * xsize + 8 - colNibble` it is faithful: where the
+true value is at least 1 it computes it exactly, and where the true value is zero
+or negative it gives 0 while the reference gives a negative, after which both
+clamp to 1. The two agree everywhere, but only because of the clamp, and only in
+that associativity. Both branches are covered by unit checks.
+
+## Format constants are checked against the reference, not trusted
+
+Several constants -- the 120-entry short-distance map, the code-length order, the
+repeat parameters, the alphabet sizes -- are transcribed from libwebp. A silent
+transcription error in any of them yields a decoder that is correct on most
+images and wrong on a few, which is the worst failure mode available: conformance
+testing might not sample the affected case, and the bug looks like a corrupt
+file rather than a corrupt decoder.
+
+`scripts/check-constants.py` parses both the reference source and
+`LeanWebP/Spec/Format.lean` and compares twelve constant groups. It runs in CI
+and is negative-tested: changing one byte of the 120-entry table makes it fail
+and print both sequences.
