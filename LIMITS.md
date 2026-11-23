@@ -63,6 +63,11 @@ theorem statements, which are narrower than their plain-English summaries):
   test result, not a theorem.
 - Refusal of the attack corpus.
 - Absence of crashes under fuzzing.
+- The planted-bug check (`scripts/check-mutations.sh`): seven deliberate defects,
+  each caught. Three fail the build (the safety-relevant ones — over-subscription,
+  size limit, cache-hash bound); four are caught by tests (output-correctness
+  defects). See `docs/PROOFS.md` for the table and a note on how sample size
+  affects what the conformance suite catches.
 
 **Trusted** (not verified; a bug here defeats the proofs):
 
