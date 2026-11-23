@@ -96,6 +96,19 @@ attacked decoder. It does not stop spyware.
 | `playground/` | Static page plus a thin HTTP wrapper around `webp-verify`. |
 | `docs/` | `PROOFS.md`, `DESIGN.md`, demo script. |
 
+## Playground
+
+A server-backed page where you can drop a WebP file and watch the real verified
+decoder's verdict — the decoded image, or the refusal and its reason.
+
+```bash
+python3 playground/server.py      # open http://localhost:8017/
+```
+
+The decoder runs server-side: the page calls the same `webp-verify` binary you can
+run locally, not a browser reimplementation and not a simulation. See
+[playground/](playground/) and the 2-minute [demo script](docs/demo-script.md).
+
 ## Reference
 
 WebP is specified in [RFC 9649](https://www.rfc-editor.org/rfc/rfc9649.html)

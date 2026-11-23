@@ -5,3 +5,4 @@
 __pycache__/
 *.pyc
 /tests/fuzz/findings/
+/playground/__pycache__/

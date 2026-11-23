@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lean-webp playground</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #181b22; --ink: #e6e8ee; --dim: #9aa3b2;
+    --line: #262b36; --ok: #3fb950; --no: #f85149; --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  .sub code { color: var(--accent); }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 12px; padding: 36px 20px;
+    text-align: center; color: var(--dim); cursor: pointer; transition: .15s;
+    background: var(--panel);
+  }
+  .drop.over { border-color: var(--accent); color: var(--ink); }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+  .samples button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px;
+  }
+  .samples button:hover { border-color: var(--accent); }
+  .result { margin-top: 8px; min-height: 40px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+          padding: 18px 20px; margin-top: 16px; }
+  .verdict { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 9px; }
+  .verdict.ok { color: var(--ok); } .verdict.no { color: var(--no); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .meta { color: var(--dim); font-size: 13px; margin-top: 6px; }
+  .meta code { color: var(--accent); }
+  img.out { max-width: 100%; margin-top: 14px; border-radius: 8px; image-rendering: pixelated;
+            border: 1px solid var(--line); }
+  .reason { margin-top: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+            background: #0b0d11; border: 1px solid var(--line); border-radius: 8px;
+            padding: 10px 12px; color: var(--ink); white-space: pre-wrap; }
+  .panel { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .panel { grid-template-columns: 1fr; } }
+  .panel div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .panel h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .panel.proved h3 { color: var(--ok); } .panel .tested h3 { color: var(--accent); }
+  .panel .trusted h3 { color: var(--dim); }
+  .panel p { margin: 0; font-size: 13px; color: var(--dim); }
+  footer { margin-top: 32px; color: var(--dim); font-size: 12px; }
+  footer a { color: var(--accent); }
+  .note { font-size: 12px; color: var(--dim); margin-top: 20px; border-left: 2px solid var(--line);
+          padding-left: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>lean-webp playground</h1>
+  <p class="sub">Drop a WebP file. It is decoded by a WebP lossless decoder written in Lean 4,
+    with machine-checked proofs about its memory behaviour. The decoder runs
+    <strong>server-side</strong> — this is the real <code>webp-verify</code> binary, not a
+    simulation and not a browser reimplementation.</p>
+
+  <div class="drop" id="drop">
+    <strong>Drop a .webp file here</strong>, or click to choose one.
+    <input type="file" id="file" accept=".webp,image/webp" hidden>
+  </div>
+
+  <div class="samples" id="samples">
+    <button data-s="photo.webp">A normal photo</button>
+    <button data-s="attack-oversubscribed.webp">Over-subscribed Huffman (the CVE bug class)</button>
+    <button data-s="image-bomb.webp">Image bomb (268 MP)</button>
+    <button data-s="truncated.webp">Truncated file</button>
+    <button data-s="extended-container.webp">Extended container</button>
+  </div>
+
+  <div class="result" id="result"></div>
+
+  <div class="panel proved">
+    <div>
+      <h3>Proved</h3>
+      <p>Stays in bounds, always terminates, output is exactly width×height, over-sized
+         images are refused before allocation, over-subscribed prefix codes are refused.
+         Machine-checked by Lean's kernel.</p>
+    </div>
+    <div class="tested">
+      <h3>Tested, not proved</h3>
+      <p>That the pixels match libwebp. 1,000+ generated images decode identically. This is
+         a test result, not a theorem.</p>
+    </div>
+    <div class="trusted">
+      <h3>Trusted</h3>
+      <p>Lean's kernel and compiler, the C compiler, the thin FFI glue, and — here — this
+         web wrapper. A bug in any of them is outside the proofs.</p>
+    </div>
+  </div>
+
+  <p class="note">What this does and does not claim: it removes one well-known bug class from
+    one widely attacked decoder. It is not "unhackable" and does not stop spyware. For a
+    refused file, the point is not that it crashed something — it is that it was refused with a
+    clear reason, and the proofs are why no crafted file can drive an out-of-bounds write
+    through the decoder core.</p>
+
+  <footer>
+    WebP lossless only (<a href="https://www.rfc-editor.org/rfc/rfc9649.html">RFC 9649</a> §3).
+    Speed is measured, not proved, and is slower than libwebp. See the repository's
+    <code>LIMITS.md</code> and <code>docs/PROOFS.md</code>.
+  </footer>
+</div>
+
+<script>
+const result = document.getElementById('result');
+const drop = document.getElementById('drop');
+const file = document.getElementById('file');
+
+function render(name, r) {
+  const ok = r.ok;
+  let html = `<div class="card"><div class="verdict ${ok ? 'ok' : 'no'}">`
+    + `<span class="dot"></span>${ok ? 'Decoded' : 'Refused'} — ${name}</div>`;
+  if (ok) {
+    html += `<div class="meta">${r.width}×${r.height}, decoded in <code>${r.ms} ms</code></div>`;
+    if (r.png) html += `<img class="out" alt="decoded" src="data:image/png;base64,${r.png}">`;
+    else html += `<div class="meta">(install Pillow server-side to see the image)</div>`;
+  } else {
+    html += `<div class="meta">exit code <code>${r.exit ?? '—'}</code>`
+      + (r.ms != null ? `, in <code>${r.ms} ms</code>` : '') + `</div>`;
+    html += `<div class="reason">${r.tag}: ${r.message || ''}\n`
+      + `no memory was written outside the decoder's buffers</div>`;
+  }
+  html += `</div>`;
+  result.innerHTML = html;
+}
+
+async function send(bytes, name) {
+  result.innerHTML = `<div class="card"><div class="meta">decoding ${name}…</div></div>`;
+  try {
+    const resp = await fetch('/decode', { method: 'POST', body: bytes });
+    render(name, await resp.json());
+  } catch (e) {
+    result.innerHTML = `<div class="card"><div class="verdict no"><span class="dot"></span>`
+      + `Could not reach the decoder</div><div class="meta">${e}</div></div>`;
+  }
+}
+
+drop.onclick = () => file.click();
+file.onchange = () => { if (file.files[0]) file.files[0].arrayBuffer().then(b => send(b, file.files[0].name)); };
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) f.arrayBuffer().then(b => send(b, f.name)); });
+document.getElementById('samples').addEventListener('click', e => {
+  const s = e.target.dataset.s; if (!s) return;
+  fetch('/samples/' + s).then(r => r.arrayBuffer()).then(b => send(b, s));
+});
+</script>
+</body>
+</html>
