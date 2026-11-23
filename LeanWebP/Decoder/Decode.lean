@@ -10,6 +10,7 @@ would not typecheck.
 import LeanWebP.Decoder.Limits
 import LeanWebP.Decoder.Riff
 import LeanWebP.Decoder.Pixels
+import LeanWebP.Decoder.Transforms
 import LeanWebP.Spec.Image
 
 namespace LeanWebP
@@ -47,49 +48,98 @@ def transformName (code : UInt32) : String :=
   else if code == 2 then "subtract-green"
   else "colour-indexing"
 
-/-- Read the transform list. v1 refuses any transform rather than skipping it:
-the inverse transforms are not implemented, and decoding the pixels without them
-would produce a plausible but wrong image. -/
-def readTransforms {b : ByteArray} (r : BitReader b) : Except ClosedError (BitReader b) := do
-  let (present, r) ← r.readBits 1
-  if present == 1 then do
-    let (kind, _) ← r.readBits 2
-    throw (ClosedError.notImplemented s!"{transformName kind} transform")
-  else
-    return r
+/-- Read the image body: optional meta prefix codes, then one prefix code group,
+then the pixels.
 
-/-- Decode the image body once the colour cache size is known.
-
-`cacheSize` is a runtime value that indexes the cache's type; that is fine, and it
-is what makes a cache reference unrepresentable when the stream declares no
-cache. -/
-def decodeWithCache {b : ByteArray} (width height : Nat) (cacheSize : Nat)
-    (cache : ColorCache cacheSize) (r : BitReader b) :
-    Except ClosedError (Vector UInt32 (width * height)) := do
-  let (useMeta, r) ← r.readBits 1
-  if useMeta == 1 then
-    throw (ClosedError.notImplemented "meta prefix codes (entropy image)")
+Meta prefix codes may only be declared at the top level; a sub-resolution image
+does not read that bit at all, which is why `allowMeta` exists rather than the
+bit simply being refused. -/
+def decodeBodyWithCache {b : ByteArray} (width height : Nat) (allowMeta : Bool)
+    (cacheSize : Nat) (cache : ColorCache cacheSize) (r : BitReader b) :
+    Except ClosedError (Vector UInt32 (width * height) × BitReader b) := do
+  let r ←
+    if allowMeta then do
+      let (useMeta, r) ← r.readBits 1
+      if useMeta == 1 then
+        throw (ClosedError.notImplemented "meta prefix codes (entropy image)")
+      else
+        pure r
+    else
+      pure r
   let (codes, r) ← Pixels.readGroupCodes cacheSize r
-  let (pixels, _) ← Pixels.decodePixels width codes r
-    (Vector.replicate (width * height) 0) cache 0
-  return pixels
+  Pixels.decodePixels width codes r (Vector.replicate (width * height) 0) cache 0
 
-/-- Read the VP8L stream: transforms, colour cache, prefix codes, then pixels. -/
-def decodeStream {b : ByteArray} (width height : Nat) (r : BitReader b) :
-    Except ClosedError (Vector UInt32 (width * height)) := do
-  let r ← readTransforms r
+/-- Read an image stream: the colour cache declaration, then the body.
+
+Used both for the image itself and for the sub-resolution images that the
+predictor and colour transforms carry. Transforms are read by the caller, since
+only the top level may declare any. -/
+def decodeImageStream {b : ByteArray} (width height : Nat) (allowMeta : Bool)
+    (r : BitReader b) :
+    Except ClosedError (Vector UInt32 (width * height) × BitReader b) := do
   let (useCache, r) ← r.readBits 1
   if useCache == 1 then do
     let (raw, r) ← r.readBits 4
     let bits := raw.toNat
     if hb : 1 ≤ bits ∧ bits ≤ maxCacheBits then
-      decodeWithCache width height (2 ^ bits)
+      decodeBodyWithCache width height allowMeta (2 ^ bits)
         (ColorCache.empty bits (Nat.le_trans hb.2 (by decide))) r
     else
       throw (ClosedError.invalidHuffman
         s!"colour cache of {bits} bits is outside the permitted 1..{maxCacheBits}")
   else
-    decodeWithCache width height 0 ColorCache.absent r
+    decodeBodyWithCache width height allowMeta 0 ColorCache.absent r
+
+/-- Read the transform list.
+
+At most four transforms may appear and each type at most once, so the loop is
+bounded by four with a seen-set rather than needing a measure over the bitstream.
+Transforms whose inverse is not implemented are refused by name rather than
+skipped: decoding the pixels without undoing a transform would produce a
+plausible but wrong image, which is worse than a refusal.
+
+The list is accumulated in reverse reading order, which is the order the
+transforms must be undone in. -/
+def readTransformList {b : ByteArray} (width height : Nat) (r : BitReader b)
+    (fuel seen : Nat) (acc : List Transform) :
+    Except ClosedError (List Transform × BitReader b) :=
+  match fuel with
+  | 0 => throw (ClosedError.invalidReference "more than four transforms declared")
+  | fuel + 1 => do
+      let (present, r) ← r.readBits 1
+      if present != 1 then
+        return (acc, r)
+      else do
+        let (kindBits, r) ← r.readBits 2
+        let kind := kindBits.toNat
+        if (seen >>> kind) &&& 1 == 1 then
+          throw (ClosedError.invalidReference
+            s!"{transformName kindBits} transform declared twice")
+        else
+          let seen := seen ||| (1 <<< kind)
+          if kind == 2 then
+            readTransformList width height r fuel seen (.subtractGreen :: acc)
+          else if kind == 0 || kind == 1 then do
+            -- Predictor and colour transforms both carry a sub-resolution image,
+            -- one entry per tile, read as a nested image stream.
+            let (sizeBits, r) ← r.readBits 3
+            let bits := sizeBits.toNat + 2
+            let tilesAcross := Transforms.subSampleSize width bits
+            let tilesDown := Transforms.subSampleSize height bits
+            let (tiles, r) ← decodeImageStream tilesAcross tilesDown false r
+            let transform :=
+              if kind == 0 then Transform.predictor bits tilesAcross tiles.toArray
+              else Transform.crossColor bits tilesAcross tiles.toArray
+            readTransformList width height r fuel seen (transform :: acc)
+          else
+            throw (ClosedError.notImplemented s!"{transformName kindBits} transform")
+
+/-- Read the VP8L stream: transforms, then the image, then undo the transforms. -/
+def decodeStream {b : ByteArray} (width height : Nat) (hw : 0 < width)
+    (r : BitReader b) : Except ClosedError (Vector UInt32 (width * height)) := do
+  let (transforms, r) ← readTransformList width height r 4 0 []
+  let (pixels, _) ← decodeImageStream width height true r
+  Transforms.applyAll width hw transforms pixels
 
 /-- Decode the entropy-coded body into pixels.
 
@@ -101,8 +151,14 @@ def decodeBody (cfg : Config) (hdr : Header)
   -- The VP8L header is a signature byte plus exactly 32 bits, so the rest of the
   -- bitstream starts byte-aligned at offset 5.
   if hlen : 5 ≤ c.length then
-    let pixels ← decodeStream hdr.width hdr.height (BitReader.ofChunk c 5 hlen)
-    return { width := hdr.width, height := hdr.height, pixels := pixels }
+    -- The width is `value + 1` by construction in `parseHeader`, so this check
+    -- cannot fail; it stands in for `Proofs.parseHeader_dimensions`, which is
+    -- stated but not yet proved. When that closes, the proof replaces the check.
+    if hw : 0 < hdr.width then
+      let pixels ← decodeStream hdr.width hdr.height hw (BitReader.ofChunk c 5 hlen)
+      return { width := hdr.width, height := hdr.height, pixels := pixels }
+    else
+      throw (ClosedError.invalidReference "image width is zero")
   else
     throw ClosedError.truncated
 
