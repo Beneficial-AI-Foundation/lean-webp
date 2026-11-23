@@ -15,6 +15,14 @@ negative-tested: planting a `sorry` makes it fail.
 Read the next two sections before quoting that. One of them records a change to
 the specification that was made in order to close the last proof.
 
+**And one thing the number does not say.** "Every theorem is proved" is not "every
+property is established". Property 5 — that decoding inverts encoding — has *no
+theorem at all*, because `LeanWebP/Encoder.lean` does not exist yet; a property
+with no statement cannot have an unproved one. Property 2 (termination) is carried
+by Lean accepting the definitions, and its theorem is trivially true and says so.
+Property 1 rests substantially on `scripts/check-gates.sh`, which is a grep, not a
+proof. The 44 figure counts theorems, and theorems are not the whole claim.
+
 ## Check it yourself
 
 ```bash
