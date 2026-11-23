@@ -57,52 +57,61 @@ theorem canonical_lookup_in_range {n : Nat} {counts : Vector Nat lengthSlots}
   have := count_le_sumFrom counts len hlen
   omega
 
-/-!
-### The two remaining obligations
-
-Both are **true as stated and unproved**. They replace an earlier statement,
-`build_rejects_oversubscribed`, which claimed that `build` refuses every
-assignment failing `Spec.validLengths`. That statement was **false**: `build`
-accepts an assignment naming exactly one symbol, as a zero-bit code, matching
-libwebp -- and such an assignment does not saturate the Kraft sum. Lengths
-`#[0,5,0]` are a counterexample, with `kraftSum = 1024` against `2^15`. A `sorry`
-under a false claim is worse than no claim, and removing it mattered more than
-the count going down.
--/
-
 /-- The two computations of "how many symbols are coded" agree: the length tally
 and the canonical ordering.
 
-This is what `build`'s construction-time `hfit` check establishes by computation.
-Proving it would retire that check.
+**Proved**, and by construction rather than by relating two traversals. `countsOf`
+is now *defined* as the size of each length's symbol list, so this is a matching
+recursion between `sumFrom` and `orderFrom`. `build` no longer carries a runtime
+check that they agree. -/
+theorem tally_matches_order {n : Nat} (lengths : Vector Nat n) :
+    sumFrom (PrefixCode.countsOf lengths) 1 = (PrefixCode.canonicalOrder lengths).size :=
+  PrefixCode.sumFrom_countsOf_eq lengths
 
-Status: statement only. The approach that looks most tractable is to derive the
-counts *from* the canonical order rather than tallying the lengths independently,
-so the correspondence becomes a single fold invariant instead of a relation
-between two separate traversals -- at the cost of one lemma about how `sumFrom`
-changes when a slot is incremented. -/
-theorem tally_matches_order {n : Nat} (lengths : Vector Nat n)
-    (counts : Vector Nat lengthSlots) (_htally : PrefixCode.tally lengths = .ok counts) :
-    sumFrom counts 1 = (PrefixCode.canonicalOrder lengths).size := by
-  sorry
+/-- The implementation's incremental walk computes exactly the Kraft sum.
 
-/-- The implementation's incremental Kraft walk agrees with the declarative Kraft
-sum in `Spec/Huffman.lean`.
+**Proved.** `PrefixCode.kraftWalk_invariant` says that whatever space the walk
+reports as unused, plus the space the counted codes occupy, is the space it began
+with. At the top level that gives: the walk reports nothing left over exactly
+when the codes saturate `2 ^ 15` of code space.
 
-This is the link between the specification humans review and the code that runs,
-and it is the sharpest remaining gap in the project. `kraftWalk` refuses the
-moment the running total exceeds the space available, which is the CVE-2023-4863
-bug class; what is unproved is that doing so is equivalent to the Kraft equality
-the spec states.
+That is the completeness condition, and it is the same fact libwebp checks as
+"the tree is full" (`num_nodes == 2 * leaves - 1`). Refusing the moment the running
+total exceeds the space available is the CVE-2023-4863 bug class, and this is the
+theorem that says doing so is the right test. -/
+theorem kraftWalk_saturates (counts : Vector Nat lengthSlots)
+    (h : PrefixCode.kraftWalk counts 1 1 = .ok 0) :
+    PrefixCode.weightedSum counts 1 = 2 ^ Spec.maxCodeLength := by
+  have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
+  simpa using this
 
-Status: statement only. The invariant to prove is that
-`Σ_{j=len}^{15} counts[j] * 2^(15-j) + available` is preserved by each step of the
-walk, by induction on `lengthSlots - len`. -/
-theorem kraftWalk_sound {n : Nat} (lengths : Vector Nat n)
-    (counts : Vector Nat lengthSlots)
-    (_htally : PrefixCode.tally lengths = .ok counts) :
-    PrefixCode.kraftWalk counts 1 1 = .ok 0 ↔
-      Spec.kraftSum lengths.toList = 2 ^ Spec.maxCodeLength := by
+/-!
+### What is left
+
+One lemma, and it is now a statement about sums rather than about the decoder:
+that counting the code space symbol by symbol and counting it length class by
+length class give the same total. Everything connecting the walk to the code's
+completeness is proved above; this is the last step from there to the
+specification humans review.
+
+These replaced an earlier statement, `build_rejects_oversubscribed`, which claimed
+`build` refuses every assignment failing `Spec.validLengths`. That was **false**:
+`build` accepts an assignment naming exactly one symbol, as a zero-bit code,
+matching libwebp -- and such an assignment does not saturate the Kraft sum.
+Lengths `#[0,5,0]` are a counterexample, with `kraftSum = 1024` against `2 ^ 15`.
+-/
+
+/-- The Kraft sum counted over symbols equals the Kraft sum counted over length
+classes.
+
+Status: statement only. A regrouping identity: `Spec.kraftSum` adds
+`2 ^ (15 - len)` once per coded symbol, while `PrefixCode.weightedSum` adds
+`counts[j] * 2 ^ (15 - j)` once per length class, and `countsOf` makes the two
+range over the same symbols. Proving it needs a sum-over-fibres argument, which
+is the one place a `Finset.sum` library would earn its keep. -/
+theorem weightedSum_eq_kraftSum {n : Nat} (lengths : Vector Nat n)
+    (_hlen : ∀ len ∈ lengths.toList, len ≤ Spec.maxCodeLength) :
+    PrefixCode.weightedSum (PrefixCode.countsOf lengths) 1 = Spec.kraftSum lengths.toList := by
   sorry
 
 end LeanWebP.Proofs

@@ -49,6 +49,11 @@ theorem count_le_sumFrom (counts : Vector Nat lengthSlots) (len : Nat)
   rw [sumFrom_step counts len h]
   omega
 
+theorem sumFrom_done (counts : Vector Nat lengthSlots) (len : Nat)
+    (h : ¬ len < lengthSlots) : sumFrom counts len = 0 := by
+  rw [sumFrom]
+  simp [h]
+
 /-- A decoder for one prefix code over an alphabet of `n` symbols. -/
 inductive PrefixCode (n : Nat) where
   /-- A code with a single symbol consumes no bits. VP8L encodes this case
@@ -66,17 +71,35 @@ inductive PrefixCode (n : Nat) where
 
 namespace PrefixCode
 
-/-- Tally how many symbols take each code length, refusing any length beyond the
-format's maximum. -/
-def tally {n : Nat} (lengths : Vector Nat n) :
-    Except ClosedError (Vector Nat lengthSlots) :=
-  lengths.foldlM (fun counts len =>
-    if h : len < lengthSlots then
-      pure (counts.set len (counts[len]'h + 1) h)
-    else
-      throw (ClosedError.invalidHuffman
-        s!"code length {len} exceeds the maximum of {Spec.maxCodeLength}"))
-    (Vector.replicate lengthSlots 0)
+/-- The Kraft sum of a tally, counted from length `len` upward: a symbol coded at
+length `j` contributes `2 ^ (maxCodeLength - j)` of the code space. -/
+def weightedSum (counts : Vector Nat lengthSlots) (len : Nat) : Nat :=
+  if h : len < lengthSlots then
+    counts[len]'h * 2 ^ (Spec.maxCodeLength - len) + weightedSum counts (len + 1)
+  else
+    0
+termination_by lengthSlots - len
+decreasing_by omega
+
+theorem weightedSum_step (counts : Vector Nat lengthSlots) (len : Nat)
+    (h : len < lengthSlots) :
+    weightedSum counts len
+      = counts[len]'h * 2 ^ (Spec.maxCodeLength - len) + weightedSum counts (len + 1) := by
+  rw [weightedSum]
+  simp [h]
+
+theorem weightedSum_done (counts : Vector Nat lengthSlots) (len : Nat)
+    (h : ¬ len < lengthSlots) : weightedSum counts len = 0 := by
+  rw [weightedSum]
+  simp [h]
+
+/-- Refuse any code length beyond the format's maximum. -/
+def checkLengths {n : Nat} (lengths : Vector Nat n) : Except ClosedError Unit :=
+  if lengths.toArray.any (fun len => len > Spec.maxCodeLength) then
+    throw (ClosedError.invalidHuffman
+      s!"a code length exceeds the maximum of {Spec.maxCodeLength}")
+  else
+    pure ()
 
 /-- Walk the Kraft sum, refusing an over-subscribed assignment the moment it
 exceeds the available bit space. Returns the unused space: zero means the code is
@@ -99,14 +122,140 @@ def kraftWalk (counts : Vector Nat lengthSlots) (len available : Nat) :
 termination_by lengthSlots - len
 decreasing_by omega
 
+/-- The walk computes exactly the Kraft sum.
+
+Whatever space the walk reports as unused, plus the space the counted codes
+occupy, is the space it started with. Proved by stepping the recursion with a
+fuel bound, as `sumFrom_eq_orderSize` is.
+
+With `len = 1` and `available = 1` this says `weightedSum counts 1 + r = 2 ^ 15`,
+so the walk returns zero exactly when the code saturates its space -- which is the
+completeness condition, and the thing libwebp expresses as "the tree is full". -/
+theorem kraftWalk_invariant (counts : Vector Nat lengthSlots) :
+    ∀ fuel len available r, lengthSlots - len ≤ fuel →
+      kraftWalk counts len available = .ok r →
+      weightedSum counts len + r = available * 2 ^ (lengthSlots - len) := by
+  -- `omega` treats `lengthSlots` as an atom, so its value is supplied as a fact
+  -- rather than by unfolding, which would disturb `counts`'s type.
+  have hls : lengthSlots = 16 := rfl
+  have hmc : Spec.maxCodeLength = 15 := rfl
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro len available r hfuel hwalk
+      have hdone : ¬ len < lengthSlots := by omega
+      rw [weightedSum_done _ _ hdone, kraftWalk] at *
+      simp only [hdone, dif_neg, not_false_eq_true, pure, Except.pure,
+        Except.ok.injEq] at hwalk
+      have hzero : lengthSlots - len = 0 := by omega
+      simp [hzero, ← hwalk]
+  | succ fuel ih =>
+      intro len available r hfuel hwalk
+      by_cases hlen : len < lengthSlots
+      · rw [kraftWalk] at hwalk
+        simp only [hlen, dite_true, reduceDIte] at hwalk
+        by_cases hover : counts[len]'hlen > available * 2
+        · simp only [hover, if_true, reduceIte] at hwalk
+          exact absurd hwalk (by simp)
+        · simp only [hover, if_false, reduceIte] at hwalk
+          have hstep := ih (len + 1) (available * 2 - counts[len]'hlen) r (by omega) hwalk
+          have hexp : lengthSlots - len = (Spec.maxCodeLength - len) + 1 := by omega
+          have hexp2 : lengthSlots - (len + 1) = Spec.maxCodeLength - len := by omega
+          rw [hexp2] at hstep
+          rw [weightedSum_step counts len hlen, hexp, Nat.pow_succ]
+          calc counts[len]'hlen * 2 ^ (Spec.maxCodeLength - len)
+                 + weightedSum counts (len + 1) + r
+              = counts[len]'hlen * 2 ^ (Spec.maxCodeLength - len)
+                 + (weightedSum counts (len + 1) + r) := by omega
+            _ = counts[len]'hlen * 2 ^ (Spec.maxCodeLength - len)
+                 + (available * 2 - counts[len]'hlen)
+                     * 2 ^ (Spec.maxCodeLength - len) := by rw [hstep]
+            _ = (counts[len]'hlen + (available * 2 - counts[len]'hlen))
+                     * 2 ^ (Spec.maxCodeLength - len) := by rw [Nat.add_mul]
+            _ = available * 2 * 2 ^ (Spec.maxCodeLength - len) := by
+                  congr 1
+                  omega
+            _ = available * (2 ^ (Spec.maxCodeLength - len) * 2) := by
+                  rw [Nat.mul_assoc,
+                    Nat.mul_comm 2 (2 ^ (Spec.maxCodeLength - len))]
+      · rw [weightedSum_done _ _ hlen, kraftWalk] at *
+        simp only [hlen, dif_neg, not_false_eq_true, pure, Except.pure,
+          Except.ok.injEq] at hwalk
+        have hzero : lengthSlots - len = 0 := by omega
+        simp [hzero, ← hwalk]
+
 /-- Symbols of exactly length `len`, in increasing symbol order. -/
 def symbolsOfLength {n : Nat} (lengths : Vector Nat n) (len : Nat) : Array (Fin n) :=
   Fin.foldl n (fun acc i => if lengths[i] == len then acc.push i else acc) #[]
 
+/-- How many symbols take each code length.
+
+**Defined as** the size of each length's symbol list rather than tallied by a
+separate pass. An earlier version counted the lengths independently, which left
+`sumFrom counts 1 = (canonicalOrder lengths).size` as a relation between two
+traversals -- provable, but only by induction over both. Defining one from the
+other makes it a matching recursion instead, and `build` no longer needs a
+runtime check that the two agree. -/
+def countsOf {n : Nat} (lengths : Vector Nat n) : Vector Nat lengthSlots :=
+  Vector.ofFn (fun j => (symbolsOfLength lengths j.val).size)
+
+theorem countsOf_get {n : Nat} (lengths : Vector Nat n) (j : Nat) (h : j < lengthSlots) :
+    (countsOf lengths)[j]'h = (symbolsOfLength lengths j).size := by
+  simp [countsOf]
+
+/-- Coded symbols at lengths `len .. maxCodeLength`, in canonical order.
+
+Recursive rather than a fold so that it steps in lockstep with `sumFrom`. -/
+def orderFrom {n : Nat} (lengths : Vector Nat n) (len : Nat) : Array (Fin n) :=
+  if h : len < lengthSlots then
+    symbolsOfLength lengths len ++ orderFrom lengths (len + 1)
+  else
+    #[]
+termination_by lengthSlots - len
+decreasing_by omega
+
+theorem orderFrom_step {n : Nat} (lengths : Vector Nat n) (len : Nat)
+    (h : len < lengthSlots) :
+    orderFrom lengths len = symbolsOfLength lengths len ++ orderFrom lengths (len + 1) := by
+  rw [orderFrom]
+  simp [h]
+
+theorem orderFrom_done {n : Nat} (lengths : Vector Nat n) (len : Nat)
+    (h : ¬ len < lengthSlots) : orderFrom lengths len = #[] := by
+  rw [orderFrom]
+  simp [h]
+
 /-- All coded symbols in canonical order: by length, then by symbol. -/
 def canonicalOrder {n : Nat} (lengths : Vector Nat n) : Array (Fin n) :=
-  (List.range' 1 Spec.maxCodeLength).foldl
-    (fun acc len => acc ++ symbolsOfLength lengths len) #[]
+  orderFrom lengths 1
+
+/-- The tally accounts for exactly the symbols the ordering collects.
+
+Proved by stepping both recursions together. This is what `build` needs to
+construct a `PrefixCode.canonical`, and what used to be a runtime check. -/
+theorem sumFrom_eq_orderSize {n : Nat} (lengths : Vector Nat n) :
+    ∀ fuel len, lengthSlots - len ≤ fuel →
+      sumFrom (countsOf lengths) len = (orderFrom lengths len).size := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro len h
+      have hdone : ¬ len < lengthSlots := by omega
+      rw [sumFrom_done _ _ hdone, orderFrom_done _ _ hdone]
+      simp
+  | succ fuel ih =>
+      intro len h
+      by_cases hlen : len < lengthSlots
+      · rw [sumFrom_step _ len hlen, orderFrom_step _ len hlen,
+            ih (len + 1) (by omega), countsOf_get lengths len hlen]
+        simp
+      · rw [sumFrom_done _ _ hlen, orderFrom_done _ _ hlen]
+        simp
+
+/-- The form `build` uses. -/
+theorem sumFrom_countsOf_eq {n : Nat} (lengths : Vector Nat n) :
+    sumFrom (countsOf lengths) 1 = (canonicalOrder lengths).size :=
+  sumFrom_eq_orderSize lengths lengthSlots 1 (by omega)
 
 /-- Build a decoder from a code length assignment.
 
@@ -119,7 +268,8 @@ coded value with `code.bits = 0`. Its Kraft sum is not saturated, so the
 completeness test is applied only from two symbols upward -- which also matches
 libwebp, whose test is that the tree is full (`num_nodes == 2 * leaves - 1`). -/
 def build {n : Nat} (lengths : Vector Nat n) : Except ClosedError (PrefixCode n) := do
-  let counts ← tally lengths
+  checkLengths lengths
+  let counts := countsOf lengths
   let unused ← kraftWalk counts 1 1
   let symbols := canonicalOrder lengths
   if symbols.isEmpty then
@@ -131,15 +281,11 @@ def build {n : Nat} (lengths : Vector Nat n) : Except ClosedError (PrefixCode n)
   else if unused != 0 then
     throw (ClosedError.invalidHuffman
       "incomplete code: the length assignment does not saturate the code space")
-  else if hfit : sumFrom counts 1 ≤ symbols.size then
-    return .canonical counts symbols hfit
   else
-    -- Cannot fire for a correctly tallied assignment, since both sides count the
-    -- same symbols. It is checked here, once and in O(16), rather than left as a
-    -- bound the per-symbol decoding loop has to defend against; see
-    -- `Proofs.kraftWalk_sound` for the lemma that would retire it.
-    throw (ClosedError.invalidHuffman
-      "symbol count disagrees with the length tally")
+    -- No runtime check: the counts are defined from the ordering, so they
+    -- provably account for exactly its symbols.
+    return .canonical counts symbols
+      (Nat.le_of_eq (sumFrom_countsOf_eq lengths))
 
 /-- One step of canonical decoding, following the counts/offsets method.
 

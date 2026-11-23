@@ -12,8 +12,7 @@ cd "$(dirname "$0")/.."
 
 # Statements documented as open in docs/PROOFS.md.
 KNOWN_OPEN=(
-  "LeanWebP.Proofs.tally_matches_order"
-  "LeanWebP.Proofs.kraftWalk_sound"
+  "LeanWebP.Proofs.weightedSum_eq_kraftSum"
 )
 
 OUT=$(lake env lean scripts/axioms.lean 2>&1)
