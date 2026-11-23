@@ -206,6 +206,46 @@ def copyChecks : List Check :=
       (copyOf [1,2,0,0] 2 1 3) "error invalidReference"
   ]
 
+/-- Render a classified green symbol over a 4-bit cache (alphabet 280 + 16). -/
+def classifyOf (v : Nat) : String :=
+  if h : v < greenAlphabetSize 4 then
+    match classifyGreen (bits := 4) ⟨v, h⟩ with
+    | .literal g => s!"literal {g}"
+    | .lengthCode s _ => s!"length {s}"
+    | .cacheRef k _ => s!"cache {k}"
+  else "outside the alphabet"
+
+/- The hash is a wrapping 32-bit multiply by kHashMul, shifted right by
+32 - bits. Expected values computed independently from the same definition, not
+read off this implementation. -/
+def colorCacheChecks : List Check :=
+  [ expectEq "hash of 0x11223344 at 8 bits" (toString (hashKey 0x11223344 8)) "138"
+  , expectEq "hash of 0xFF000000 at 8 bits" (toString (hashKey 0xFF000000 8)) "67"
+  , expectEq "hash of zero is zero" (toString (hashKey 0x00000000 8)) "0"
+  , expectEq "hash of 0xFFFFFFFF at 11 bits" (toString (hashKey 0xFFFFFFFF 11)) "1806"
+  , expectEq "hash of 0x12345678 at 11 bits" (toString (hashKey 0x12345678 11)) "1119"
+  , expectEq "a one-bit cache still hashes" (toString (hashKey 0x000000FF 1)) "0"
+  , expectEq "an inserted pixel is found at its own key"
+      (let cc := (ColorCache.empty 8).insert (by omega) 0x11223344
+       toString (cc.lookup (hashKey 0x11223344 8) (hashKey_lt 0x11223344 (by omega))))
+      "287454020"
+  , expectEq "an untouched slot reads as zero"
+      (toString ((ColorCache.empty 8).lookup 7 (by omega))) "0"
+  ]
+
+/- Green symbols partition into literals, length codes and cache references. The
+alphabet size is exactly 280 + 2^bits, which is why a cache reference is in range
+by construction rather than by a check. -/
+def greenSymbolChecks : List Check :=
+  [ expectEq "0 is a literal" (classifyOf 0) "literal 0"
+  , expectEq "255 is the last literal" (classifyOf 255) "literal 255"
+  , expectEq "256 is the first length code" (classifyOf 256) "length 0"
+  , expectEq "279 is the last length code" (classifyOf 279) "length 23"
+  , expectEq "280 is the first cache slot" (classifyOf 280) "cache 0"
+  , expectEq "295 is the last cache slot at 4 bits" (classifyOf 295) "cache 15"
+  , expectEq "296 is outside a 4-bit alphabet" (classifyOf 296) "outside the alphabet"
+  ]
+
 /-- Render a header inspection. -/
 def inspectOf (b : ByteArray) : String :=
   match inspect b with
@@ -240,7 +280,8 @@ def fileChecks : IO (List Check) := do
 
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
-                ++ prefixValueChecks ++ distanceChecks ++ copyChecks ++ (← fileChecks)
+                ++ prefixValueChecks ++ distanceChecks ++ copyChecks
+                ++ colorCacheChecks ++ greenSymbolChecks ++ (← fileChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"

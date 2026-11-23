@@ -15,6 +15,7 @@ import LeanWebP.Decoder.BitReader
 import LeanWebP.Decoder.PrefixCode
 import LeanWebP.Decoder.CodeLengths
 import LeanWebP.Decoder.Lz77
+import LeanWebP.Decoder.ColorCache
 import LeanWebP.Decoder.Decode
 import LeanWebP.Proofs
 import LeanWebP.FFI
