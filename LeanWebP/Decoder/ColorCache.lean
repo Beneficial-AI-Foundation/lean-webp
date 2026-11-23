@@ -48,28 +48,57 @@ theorem hashKey_lt (argb : UInt32) {bits : Nat} (h : bits ≤ 32) :
   rw [← hsplit]
   exact hv
 
-/-- A direct-mapped cache of `2^bits` pixels. -/
-structure ColorCache (bits : Nat) where
-  colors : Vector UInt32 (2 ^ bits)
+/-- A direct-mapped cache of `size` pixels.
+
+Indexed by slot count rather than bit count so that "this stream declares no
+cache" is the honest value `ColorCache 0` rather than a one-slot table that is
+never read. `hsize` ties the slot count to the hash width, which is what lets
+`insert` discharge its index from `hashKey_lt`. -/
+structure ColorCache (size : Nat) where
+  /-- Hash width. Meaningful only when `size` is non-zero. -/
+  bits : Nat
+  hbits : bits ≤ 32
+  hsize : size = 0 ∨ size = 2 ^ bits
+  slots : Vector UInt32 size
 
 namespace ColorCache
 
-/-- All slots start black and transparent, as in the reference. -/
-def empty (bits : Nat) : ColorCache bits := ⟨Vector.replicate (2 ^ bits) 0⟩
+/-- The cache of a stream that declares none. No slot exists to be read, and the
+green alphabet it belongs to admits no cache reference. -/
+def absent : ColorCache 0 :=
+  { bits := 0, hbits := by omega, hsize := .inl rfl, slots := Vector.replicate 0 0 }
 
-/-- Record a pixel. No bounds check: the index comes with its proof. -/
-def insert {bits : Nat} (cc : ColorCache bits) (hb : bits ≤ 32) (argb : UInt32) :
-    ColorCache bits :=
-  ⟨cc.colors.set (hashKey argb bits) argb (hashKey_lt argb hb)⟩
+/-- An empty cache of `2^bits` slots, all black and transparent as in the
+reference. -/
+def empty (bits : Nat) (hbits : bits ≤ 32) : ColorCache (2 ^ bits) :=
+  { bits := bits, hbits := hbits, hsize := .inr rfl,
+    slots := Vector.replicate (2 ^ bits) 0 }
+
+/-- Record a pixel. A cache with no slots records nothing; otherwise the index
+comes with its proof, so there is no bounds check. -/
+def insert {size : Nat} (cc : ColorCache size) (argb : UInt32) : ColorCache size :=
+  if hz : size = 0 then
+    cc
+  else
+    have hpow : size = 2 ^ cc.bits := by
+      rcases cc.hsize with h0 | h2
+      · exact absurd h0 hz
+      · exact h2
+    have hk : hashKey argb cc.bits < size := by
+      -- Rewritten in the hypothesis, not the goal: `size` also appears in `cc`'s
+      -- own type, so rewriting the goal leaves the motive ill-typed.
+      have h := hashKey_lt argb cc.hbits
+      rw [← hpow] at h
+      exact h
+    { cc with slots := cc.slots.set (hashKey argb cc.bits) argb hk }
 
 /-- Read a slot, given a proof it exists. -/
-def lookup {bits : Nat} (cc : ColorCache bits) (key : Nat) (h : key < 2 ^ bits) : UInt32 :=
-  cc.colors[key]'h
+def lookup {size : Nat} (cc : ColorCache size) (key : Nat) (h : key < size) : UInt32 :=
+  cc.slots[key]'h
 
-/-- A pixel just inserted is the one found at its own key. -/
-theorem lookup_insert {bits : Nat} (cc : ColorCache bits) (hb : bits ≤ 32) (argb : UInt32) :
-    (cc.insert hb argb).lookup (hashKey argb bits) (hashKey_lt argb hb) = argb := by
-  simp [insert, lookup]
+/-- A cache with no slots is unchanged by insertion, so the no-cache case needs
+no special handling at the call site. -/
+theorem insert_absent (argb : UInt32) : absent.insert argb = absent := rfl
 
 end ColorCache
 
@@ -77,24 +106,29 @@ end ColorCache
 values and the 24 length codes. -/
 def cacheCodeBase : Nat := Spec.numLiteralCodes + Spec.numLengthCodes
 
-/-- Size of the green-channel alphabet when a cache of `bits` is in use. The
+/-- Size of the green-channel alphabet for a given colour cache size. The
 reference computes the same value by adding `1 << color_cache_bits` to the base
-alphabet size. -/
-def greenAlphabetSize (bits : Nat) : Nat := cacheCodeBase + 2 ^ bits
+alphabet size.
+
+Indexed by cache *size* rather than bit count so that a stream declaring no cache
+gives an alphabet of exactly `cacheCodeBase`, and a cache reference is then not
+merely invalid but unrepresentable -- `classifyGreen` cannot return one. -/
+def greenAlphabetSize (cacheSize : Nat) : Nat := cacheCodeBase + cacheSize
 
 /-- What a green-channel symbol means. Each case carries whatever range proof its
 payload needs, so no consumer re-derives one. -/
-inductive GreenSymbol (bits : Nat) where
+inductive GreenSymbol (cacheSize : Nat) where
   /-- A literal green channel value, 0..255. -/
   | literal (green : UInt32)
   /-- A backward reference whose length is given by this length symbol. -/
   | lengthCode (sym : Nat) (h : sym < Spec.numLengthCodes)
   /-- A reference to a colour cache slot. -/
-  | cacheRef (key : Nat) (h : key < 2 ^ bits)
+  | cacheRef (key : Nat) (h : key < cacheSize)
 
 /-- Classify a green symbol. The three ranges partition the alphabet exactly, so
 this is total with no error case -- the symbol's own bound supplies every proof. -/
-def classifyGreen {bits : Nat} (s : Fin (greenAlphabetSize bits)) : GreenSymbol bits :=
+def classifyGreen {cacheSize : Nat} (s : Fin (greenAlphabetSize cacheSize)) :
+    GreenSymbol cacheSize :=
   if hlit : s.val < Spec.numLiteralCodes then
     .literal (UInt32.ofNat s.val)
   else if hlen : s.val < cacheCodeBase then

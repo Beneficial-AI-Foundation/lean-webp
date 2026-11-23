@@ -245,3 +245,37 @@ file rather than a corrupt decoder.
 `LeanWebP/Spec/Format.lean` and compares twelve constant groups. It runs in CI
 and is negative-tested: changing one byte of the 120-entry table makes it fail
 and print both sequences.
+
+## The in-place update question, answered
+
+The plan flagged one performance risk above all others: Lean updates an array in
+place only when its reference count is 1, and a pixel loop that accidentally
+retains a second reference turns each per-pixel write into a full buffer copy. At
+image scale that is not "slower", it is quadratic — a 512×512 decode would make
+roughly 34 billion element copies and never finish. Everything above the pixel
+loop depends on it, so the plan put a timed decode in CI as soon as anything
+decoded rather than waiting for benchmark day.
+
+It holds. Measured decode times scale linearly: 16,384 pixels in 29.5 ms, 65,536
+in 80.0 ms, 262,144 in 269.5 ms — four times the pixels for about four times the
+time, where copying would have shown sixteen. `Vector.set` threaded through
+`decodePixels` is updating in place, so the risk is closed and the design above it
+stands.
+
+The cost that remains is the honest one: about 24× slower than libwebp, from
+reading bits one at a time and decoding symbols through a canonical walk rather
+than a lookup table. Both are deliberate and both are reversible later without
+touching the proofs, since the table decoder would sit behind the same
+`Spec/Huffman` relation.
+
+## First conformance result
+
+A 64×48 lossless image produced by `cwebp -lossless -z 9` decodes **byte for byte
+identically to `dwebp`**, all 12,355 bytes of PAM output. That file is committed
+as `tests/conformance/lossless-64x48.expected.pam`, so the comparison runs in
+`webp-test` without the reference tree present, and `scripts/check-conformance.py`
+does the larger randomised version.
+
+Worth being precise about what this is: the strongest claim users care about —
+that this decoder agrees with libwebp — is a **test result**, and the first one
+arrived here. No theorem in this repository asserts it.

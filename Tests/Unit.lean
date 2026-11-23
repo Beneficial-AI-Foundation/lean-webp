@@ -206,10 +206,10 @@ def copyChecks : List Check :=
       (copyOf [1,2,0,0] 2 1 3) "error invalidReference"
   ]
 
-/-- Render a classified green symbol over a 4-bit cache (alphabet 280 + 16). -/
+/-- Render a classified green symbol over a 16-slot cache (alphabet 280 + 16). -/
 def classifyOf (v : Nat) : String :=
-  if h : v < greenAlphabetSize 4 then
-    match classifyGreen (bits := 4) ⟨v, h⟩ with
+  if h : v < greenAlphabetSize 16 then
+    match classifyGreen (cacheSize := 16) ⟨v, h⟩ with
     | .literal g => s!"literal {g}"
     | .lengthCode s _ => s!"length {s}"
     | .cacheRef k _ => s!"cache {k}"
@@ -226,11 +226,13 @@ def colorCacheChecks : List Check :=
   , expectEq "hash of 0x12345678 at 11 bits" (toString (hashKey 0x12345678 11)) "1119"
   , expectEq "a one-bit cache still hashes" (toString (hashKey 0x000000FF 1)) "0"
   , expectEq "an inserted pixel is found at its own key"
-      (let cc := (ColorCache.empty 8).insert (by omega) 0x11223344
+      (let cc := (ColorCache.empty 8 (by omega)).insert 0x11223344
        toString (cc.lookup (hashKey 0x11223344 8) (hashKey_lt 0x11223344 (by omega))))
       "287454020"
+  , expectEq "a cache with no slots records nothing"
+      (toString (ColorCache.absent.insert 0x11223344).slots.toArray.toList) "[]"
   , expectEq "an untouched slot reads as zero"
-      (toString ((ColorCache.empty 8).lookup 7 (by omega))) "0"
+      (toString ((ColorCache.empty 8 (by omega)).lookup 7 (by omega))) "0"
   ]
 
 /- Green symbols partition into literals, length codes and cache references. The
@@ -242,8 +244,8 @@ def greenSymbolChecks : List Check :=
   , expectEq "256 is the first length code" (classifyOf 256) "length 0"
   , expectEq "279 is the last length code" (classifyOf 279) "length 23"
   , expectEq "280 is the first cache slot" (classifyOf 280) "cache 0"
-  , expectEq "295 is the last cache slot at 4 bits" (classifyOf 295) "cache 15"
-  , expectEq "296 is outside a 4-bit alphabet" (classifyOf 296) "outside the alphabet"
+  , expectEq "295 is the last cache slot of 16" (classifyOf 295) "cache 15"
+  , expectEq "296 is outside a 16-slot alphabet" (classifyOf 296) "outside the alphabet"
   ]
 
 /-- Render a header inspection. -/
@@ -258,6 +260,34 @@ def decodeOf (b : ByteArray) : String :=
   | .ok img => s!"decoded {img.width}x{img.height}"
   | .error e => s!"{e.tag} ({reprStr e.disposition})"
 
+/-- Serialise an image as PAM, matching `dwebp -pam` so output can be compared
+byte for byte. Mirrors `Cli/Main.lean`; kept here so the test does not depend on
+the CLI. -/
+def toPam (img : Image) : ByteArray := Id.run do
+  let header := s!"P7\nWIDTH {img.width}\nHEIGHT {img.height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n"
+  let mut out := header.toUTF8
+  for argb in img.pixels.toArray do
+    out := out
+      |>.push (((argb >>> 16) &&& 0xFF).toUInt8)
+      |>.push (((argb >>> 8) &&& 0xFF).toUInt8)
+      |>.push ((argb &&& 0xFF).toUInt8)
+      |>.push (((argb >>> 24) &&& 0xFF).toUInt8)
+  return out
+
+/-- Compare a decode against libwebp's committed output. -/
+def conformanceCheck (webp expected : ByteArray) : String :=
+  match decode {} webp with
+  | .error e => s!"refused: {e.tag}"
+  | .ok img =>
+      let ours := toPam img
+      if ours == expected then "identical to libwebp"
+      else
+        let n := min ours.size expected.size
+        let firstDiff := (List.range n).find? (fun i => ours[i]! != expected[i]!)
+        match firstDiff with
+        | some i => s!"differs at byte {i}: ours {ours[i]!}, libwebp {expected[i]!}"
+        | none => s!"length differs: ours {ours.size}, libwebp {expected.size}"
+
 def fileChecks : IO (List Check) := do
   let dir : System.FilePath := "tests/ffi/samples"
   let lossless  ← IO.FS.readBinFile (dir / "lossless-64x48.webp")
@@ -265,7 +295,11 @@ def fileChecks : IO (List Check) := do
   let lossy     ← IO.FS.readBinFile (dir / "lossy-vp8.webp")
   let notWebP   ← IO.FS.readBinFile (dir / "not-a-webp.webp")
   let truncated ← IO.FS.readBinFile (dir / "truncated.webp")
+  let expected ← IO.FS.readBinFile ("tests/conformance" / "lossless-64x48.expected.pam")
   return [
+      expectEq "a real lossless file decodes exactly as libwebp does"
+        (conformanceCheck lossless expected) "identical to libwebp"
+    ,
       expectEq "libwebp's lossless sample reports its dimensions"
         (inspectOf lossless) "64x48"
     , expectEq "an oversized declaration is refused before allocation"

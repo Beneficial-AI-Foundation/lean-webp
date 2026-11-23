@@ -9,6 +9,7 @@ would not typecheck.
 -/
 import LeanWebP.Decoder.Limits
 import LeanWebP.Decoder.Riff
+import LeanWebP.Decoder.Pixels
 import LeanWebP.Spec.Image
 
 namespace LeanWebP
@@ -39,16 +40,71 @@ def parseHeader (b : ByteArray) (c : Riff.Chunk b) : Except ClosedError Header :
       hasAlphaHint := ((bits >>> 28) &&& 1) == 1
     }
 
+/-- Human name for a transform type, for the refusal message. -/
+def transformName (code : UInt32) : String :=
+  if code == 0 then "predictor"
+  else if code == 1 then "colour"
+  else if code == 2 then "subtract-green"
+  else "colour-indexing"
+
+/-- Read the transform list. v1 refuses any transform rather than skipping it:
+the inverse transforms are not implemented, and decoding the pixels without them
+would produce a plausible but wrong image. -/
+def readTransforms {b : ByteArray} (r : BitReader b) : Except ClosedError (BitReader b) := do
+  let (present, r) ← r.readBits 1
+  if present == 1 then do
+    let (kind, _) ← r.readBits 2
+    throw (ClosedError.notImplemented s!"{transformName kind} transform")
+  else
+    return r
+
+/-- Decode the image body once the colour cache size is known.
+
+`cacheSize` is a runtime value that indexes the cache's type; that is fine, and it
+is what makes a cache reference unrepresentable when the stream declares no
+cache. -/
+def decodeWithCache {b : ByteArray} (width height : Nat) (cacheSize : Nat)
+    (cache : ColorCache cacheSize) (r : BitReader b) :
+    Except ClosedError (Vector UInt32 (width * height)) := do
+  let (useMeta, r) ← r.readBits 1
+  if useMeta == 1 then
+    throw (ClosedError.notImplemented "meta prefix codes (entropy image)")
+  let (codes, r) ← Pixels.readGroupCodes cacheSize r
+  let (pixels, _) ← Pixels.decodePixels width codes r
+    (Vector.replicate (width * height) 0) cache 0
+  return pixels
+
+/-- Read the VP8L stream: transforms, colour cache, prefix codes, then pixels. -/
+def decodeStream {b : ByteArray} (width height : Nat) (r : BitReader b) :
+    Except ClosedError (Vector UInt32 (width * height)) := do
+  let r ← readTransforms r
+  let (useCache, r) ← r.readBits 1
+  if useCache == 1 then do
+    let (raw, r) ← r.readBits 4
+    let bits := raw.toNat
+    if hb : 1 ≤ bits ∧ bits ≤ maxCacheBits then
+      decodeWithCache width height (2 ^ bits)
+        (ColorCache.empty bits (Nat.le_trans hb.2 (by decide))) r
+    else
+      throw (ClosedError.invalidHuffman
+        s!"colour cache of {bits} bits is outside the permitted 1..{maxCacheBits}")
+  else
+    decodeWithCache width height 0 ColorCache.absent r
+
 /-- Decode the entropy-coded body into pixels.
 
 Takes the size bound as an argument: this is where allocation happens, and it
-cannot be called without the check having passed.
-
-Days 3-6: bit reader, prefix codes, LZ77, colour cache, transforms. -/
+cannot be called without the check having passed. -/
 def decodeBody (cfg : Config) (hdr : Header)
     (_hsize : hdr.pixelCount ≤ cfg.maxPixels)
-    (b : ByteArray) (_c : Riff.Chunk b) : Except ClosedError Image :=
-  .error (ClosedError.notImplemented "VP8L entropy decoding")
+    (b : ByteArray) (c : Riff.Chunk b) : Except ClosedError Image := do
+  -- The VP8L header is a signature byte plus exactly 32 bits, so the rest of the
+  -- bitstream starts byte-aligned at offset 5.
+  if hlen : 5 ≤ c.length then
+    let pixels ← decodeStream hdr.width hdr.height (BitReader.ofChunk c 5 hlen)
+    return { width := hdr.width, height := hdr.height, pixels := pixels }
+  else
+    throw ClosedError.truncated
 
 /-- Read the header only. Used by `webp-verify info`, and by callers that want
 dimensions before deciding whether to decode. -/
