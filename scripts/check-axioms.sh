@@ -10,9 +10,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-# Statements documented as open in docs/PROOFS.md. Currently none: every theorem
-# the project claims is proved.
-KNOWN_OPEN=()
+# Statements documented as open in docs/PROOFS.md.
+KNOWN_OPEN=(
+  "LeanWebP.Proofs.decode_encode"
+)
 
 OUT=$(lake env lean scripts/axioms.lean 2>&1)
 # Match Lean's own diagnostic format, not the word "error" -- several theorem

@@ -19,4 +19,5 @@ import LeanWebP.Decoder.ColorCache
 import LeanWebP.Decoder.Pixels
 import LeanWebP.Decoder.Decode
 import LeanWebP.Proofs
+import LeanWebP.Encoder
 import LeanWebP.FFI

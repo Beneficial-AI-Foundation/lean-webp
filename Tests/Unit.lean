@@ -282,6 +282,47 @@ def predictorChecks : List Check :=
       (toString (Transforms.predict 15 11 22 33 44)) "4278190080"
   ]
 
+/-- Build a test image from a pixel function. -/
+def mkImage (w h : Nat) (f : Nat → UInt32) : Image :=
+  { width := w, height := h, pixels := Vector.ofFn (fun i : Fin (w * h) => f i.val) }
+
+/-- Encode an image, decode it back, and report whether the pixels survived. -/
+def roundTrip (img : Image) : String :=
+  match decode {} (Encoder.encode img) with
+  | .error e => s!"refused: {e.tag}"
+  | .ok out =>
+      if out.width != img.width || out.height != img.height then
+        s!"size changed: {out.width}x{out.height}"
+      else if out.pixels.toArray == img.pixels.toArray then
+        "round-tripped"
+      else
+        let n := img.pixels.toArray.size
+        match (List.range n).find? (fun i => out.pixels.toArray[i]! != img.pixels.toArray[i]!) with
+        | some i => s!"pixel {i}: encoded {img.pixels.toArray[i]!}, decoded {out.pixels.toArray[i]!}"
+        | none => "differs, but no differing pixel found"
+
+/- The encoder emits a deliberately small subset -- no transforms, no colour
+cache, fixed 8-bit codes -- and the decoder must invert it exactly. These images
+exercise the awkward shapes: a single pixel, a non-square image, an image whose
+pixel count is not a multiple of 8 bits, and full-range channel values. -/
+def encoderChecks : List Check :=
+  [ expectEq "a single black pixel round-trips"
+      (roundTrip (mkImage 1 1 (fun _ => 0xFF000000))) "round-tripped"
+  , expectEq "a single white pixel round-trips"
+      (roundTrip (mkImage 1 1 (fun _ => 0xFFFFFFFF))) "round-tripped"
+  , expectEq "every channel at a distinct value round-trips"
+      (roundTrip (mkImage 1 1 (fun _ => 0x11223344))) "round-tripped"
+  , expectEq "a 3x2 image round-trips"
+      (roundTrip (mkImage 3 2 (fun i => UInt32.ofNat (i * 0x01010101 + 0xFF000000)))) "round-tripped"
+  , expectEq "a 17x5 image round-trips"
+      (roundTrip (mkImage 17 5 (fun i => UInt32.ofNat (0xFF000000 + i * 7919 % 0x1000000))))
+      "round-tripped"
+  , expectEq "transparent pixels round-trip"
+      (roundTrip (mkImage 4 4 (fun i => UInt32.ofNat (i * 0x10000001)))) "round-tripped"
+  , expectEq "a 16x16 gradient round-trips"
+      (roundTrip (mkImage 16 16 (fun i => UInt32.ofNat (0xFF000000 + i * 0x010101)))) "round-tripped"
+  ]
+
 /-- Render a header inspection. -/
 def inspectOf (b : ByteArray) : String :=
   match inspect b with
@@ -350,7 +391,7 @@ def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks
-                ++ (← fileChecks)
+                ++ encoderChecks ++ (← fileChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"
