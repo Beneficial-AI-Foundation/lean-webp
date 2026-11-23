@@ -7,3 +7,4 @@ import LeanWebP.Proofs.OutputSize
 import LeanWebP.Proofs.SizeLimits
 import LeanWebP.Proofs.RoundTrip
 import LeanWebP.Proofs.FailClosed
+import LeanWebP.Proofs.PrefixCodes

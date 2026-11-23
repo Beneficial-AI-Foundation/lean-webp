@@ -11,6 +11,8 @@ import LeanWebP.Spec.Huffman
 import LeanWebP.Spec.Format
 import LeanWebP.Decoder.Limits
 import LeanWebP.Decoder.Riff
+import LeanWebP.Decoder.BitReader
+import LeanWebP.Decoder.PrefixCode
 import LeanWebP.Decoder.Decode
 import LeanWebP.Proofs
 import LeanWebP.FFI
