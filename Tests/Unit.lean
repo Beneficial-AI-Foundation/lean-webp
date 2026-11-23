@@ -248,6 +248,40 @@ def greenSymbolChecks : List Check :=
   , expectEq "296 is outside a 16-slot alphabet" (classifyOf 296) "outside the alphabet"
   ]
 
+/- Predictor arithmetic. Every expected value below was computed from a model of
+the reference's exact C semantics -- including truncating division and signed
+absolute differences -- not read off this implementation. -/
+def predictorChecks : List Check :=
+  [ expectEq "average2 works lane-wise"
+      (toString (Transforms.average2 0xFF102030 0x01203040)) "2149066808"
+  , expectEq "addPixels wraps each channel independently"
+      (toString (Transforms.addPixels 0xFFFFFFFF 0x01010101)) "0"
+  , expectEq "clampedAddSubtractFull clamps"
+      (toString (Transforms.clampedAddSubtractFull 0xFF102030 0xFF203040 0xFF805060))
+      "4278190096"
+    -- The halving division must truncate toward zero. With Lean's own `/` on
+    -- Int, which floors, this value would be 134744072 instead.
+  , expectEq "clampedAddSubtractHalf truncates toward zero"
+      (toString (Transforms.clampedAddSubtractHalf 0x0A0A0A0A 0x0A0A0A0A 0x0D0D0D0D))
+      "151587081"
+  , expectEq "select takes the second when the gradient favours it"
+      (toString (Transforms.select 0x10101010 0x20202020 0x10101010)) "538976288"
+  , expectEq "select takes the first when the gradient favours it"
+      (toString (Transforms.select 0x80808080 0x20202020 0x21212121)) "2155905152"
+    -- One channel favours b by 10 and another favours a by 50, so the signed sum
+    -- is negative and `a` wins. If the per-channel differences were computed in
+    -- Nat, each would truncate at zero, the sum would be 10, and `b` would win.
+  , expectEq "select sums signed differences, not truncated ones"
+      (toString (Transforms.select 6553600 171048960 3276800)) "6553600"
+  , expectEq "predictor 0 is opaque black" (toString (Transforms.predict 0 1 2 3 4)) "4278190080"
+  , expectEq "predictor 1 is the pixel to the left" (toString (Transforms.predict 1 11 22 33 44)) "11"
+  , expectEq "predictor 2 is the pixel above" (toString (Transforms.predict 2 11 22 33 44)) "22"
+  , expectEq "predictor 3 is above-right" (toString (Transforms.predict 3 11 22 33 44)) "44"
+  , expectEq "predictor 4 is above-left" (toString (Transforms.predict 4 11 22 33 44)) "33"
+  , expectEq "the sentinel modes fall back to black"
+      (toString (Transforms.predict 15 11 22 33 44)) "4278190080"
+  ]
+
 /-- Render a header inspection. -/
 def inspectOf (b : ByteArray) : String :=
   match inspect b with
@@ -315,7 +349,8 @@ def fileChecks : IO (List Check) := do
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
-                ++ colorCacheChecks ++ greenSymbolChecks ++ (← fileChecks)
+                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks
+                ++ (← fileChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"
