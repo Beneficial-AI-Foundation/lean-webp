@@ -1,0 +1,6 @@
+/.lake/
+/build/
+/tools/
+/playground/build/
+__pycache__/
+*.pyc

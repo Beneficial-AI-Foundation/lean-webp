@@ -1,0 +1,22 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and check proofs
+        uses: leanprover/lean-action@v1
+        with:
+          build-args: "--log-level=warning"
+
+      - name: Source gates
+        run: ./scripts/check-gates.sh
+
+      # Release mode additionally requires zero `sorry` in LeanWebP/Proofs.
+      # Enabled by the release workflow, not here, while the sprint is in progress.
