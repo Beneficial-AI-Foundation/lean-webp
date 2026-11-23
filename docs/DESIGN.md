@@ -279,3 +279,23 @@ does the larger randomised version.
 Worth being precise about what this is: the strongest claim users care about —
 that this decoder agrees with libwebp — is a **test result**, and the first one
 arrived here. No theorem in this repository asserts it.
+
+## Where "no Mathlib" costs something
+
+The project deliberately depends only on core Lean and `Std`, so that `lake build`
+works offline and the trusted base stays small. That has held up well: every proof
+in the decoder, including the Kraft walk invariant and the canonical decoder's
+index bound, needed nothing beyond `omega`, `simp` and hand-written induction.
+
+The exception is `Proofs.weightedSum_eq_kraftSum`, the last open statement. It is
+a sum-over-fibres identity — swapping the order of a double summation — and that is
+exactly what `Finset.sum` and its regrouping lemmas are for. Without them the
+argument has to be rebuilt from `List.foldl` induction, and worse, the two halves
+of the proof want `countsOf` defined two different ways: one from the symbol
+ordering (which `tally_matches_order` needs) and one as a fold over the lengths
+(which the regrouping needs). Proving those agree is the same fibre argument.
+
+`docs/PROOFS.md` lists the options. The point worth recording here is that the
+dependency decision was right for nine tenths of the work and has a measurable
+cost in the last tenth, and that the cost showed up in exactly one place rather
+than everywhere.

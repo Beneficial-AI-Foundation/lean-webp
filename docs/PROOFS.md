@@ -6,9 +6,14 @@ Where a plain-English promise is weaker or narrower in Lean than it sounds in
 English, that is said here explicitly. This file is where the project is held to
 its claims; `README.md` and `LIMITS.md` must not claim more than it does.
 
-**Status:** 24 theorems, of which **22 are proved** and 2 are open and named
+**Status:** 32 theorems, of which **31 are proved** and one is open and named
 below. No proved theorem depends on `sorryAx` or on `Lean.ofReduceBool`
 (`native_decide`); `scripts/check-axioms.sh` enforces that.
+
+The one open statement is no longer a property of the decoder. It is a regrouping
+identity about sums: that counting code space symbol by symbol and counting it
+length class by length class give the same total. Everything connecting the
+implementation's Kraft walk to the completeness of a code is proved.
 
 ## Check it yourself
 
@@ -53,8 +58,10 @@ Three mechanisms, in `LeanWebP/Proofs/NoPanic.lean`:
 | `Proofs.parseHeader_dimensions` | **Proved**, structurally. `Header` carries the 14-bit bounds as fields, discharged from the mask at construction, so no `parseHeader` result can exist without them — which also let the runtime width check in `decodeBody` be deleted. |
 | `Proofs.decodeSymbol_in_alphabet` | **Proved**, by the return type. A decoded symbol is a `Fin n`, so the value that goes on to index a colour cache, distance table or pixel buffer is in range by construction at every use — not at the points someone remembered to check. |
 | `Proofs.single_consumes_nothing` | **Proved**. A single-symbol code reads no bits, which is a termination hazard for any loop whose measure is only the bit position. |
-| `Proofs.tally_matches_order` | **Open.** The length tally and the canonical ordering count the same symbols. |
-| `Proofs.kraftWalk_sound` | **Open.** The incremental Kraft walk agrees with the declarative Kraft sum in `Spec/Huffman.lean`. |
+| `Proofs.tally_matches_order` | **Proved**, by construction. `countsOf` is now *defined* as the size of each length's symbol list, so the tally and the ordering step in lockstep. The runtime check that they agreed is gone from `build`. |
+| `PrefixCode.kraftWalk_invariant` | **Proved.** Whatever space the walk reports unused, plus the space the counted codes occupy, is the space it started with. |
+| `Proofs.kraftWalk_saturates` | **Proved.** Therefore the walk reports nothing left over exactly when the codes saturate `2^15` — the completeness condition, and the same fact libwebp checks as "the tree is full". Refusing the moment the running total is exceeded is the CVE-2023-4863 bug class; this is the theorem saying that is the right test. |
+| `Proofs.weightedSum_eq_kraftSum` | **Open**, and the last one. See below. |
 | `ColorCache.hashKey_lt` | **Proved**. A 32-bit hash shifted right by `32 - bits` always names a slot that exists, so the cache has no bounds check. In C this would be an out-of-bounds *read*, which is quieter than a write and just as wrong. |
 | `classifyGreen` totality | **Proved** by construction. Cache references sit at the top of the green alphabet, whose size *is* `280 + 2^bits`, so a green symbol's own `Fin` bound already implies its cache index is in range. The classifier extracts that proof instead of re-checking. |
 | `Proofs.canonical_lookup_in_range` | **Proved.** Canonical decoding's symbol lookup is in range: the loop carries `index + sumFrom counts len ≤ symbols.size` and a match consumes fewer than `counts[len]` of the remainder. The per-symbol index error branch is **gone**; what remains is one O(16) check at construction. |
@@ -195,8 +202,10 @@ assumptions this project introduces.
 | `Proofs.single_consumes_nothing` | `propext`, `Classical.choice`, `Quot.sound` |
 | `Proofs.decode_total` | `propext`, `Classical.choice`, `Quot.sound` |
 | `hashKey_lt` | `propext`, `Classical.choice`, `Quot.sound` |
-| `Proofs.tally_matches_order` | **`sorryAx`** — open |
-| `Proofs.kraftWalk_sound` | **`sorryAx`** — open |
+| `PrefixCode.kraftWalk_invariant` | `propext`, `Quot.sound` |
+| `PrefixCode.sumFrom_countsOf_eq`, `Proofs.tally_matches_order` | `propext`, `Quot.sound` |
+| `Proofs.kraftWalk_saturates` | `propext`, `Quot.sound` |
+| `Proofs.weightedSum_eq_kraftSum` | **`sorryAx`** — open |
 
 ## A statement that was false
 
@@ -206,9 +215,39 @@ assignment failing `Spec.validLengths`. It was **false**, and it carried a
 code, matching libwebp — and such an assignment does not saturate the Kraft sum.
 Lengths `#[0,5,0]` are a counterexample: `kraftSum = 1024` against `2^15`.
 
-It has been replaced by the two open statements above, which are true. Removing a
-`sorry` from under a false claim mattered more than the count going down — and the
-count did not go down, which is the honest way to report it.
+It was replaced by two true statements; both have since been proved, along with
+the Kraft walk invariant they rest on.
+
+## The one remaining gap, precisely
+
+The chain this project claims is: RFC 9649 → (human review) → `Spec/Huffman.lean`
+→ (proof) → the decoder. Every link is now proved **except one**, and it is worth
+naming exactly which.
+
+`Spec.kraftSum` adds `2 ^ (15 - len)` once per coded symbol. `weightedSum` adds
+`counts[j] * 2 ^ (15 - j)` once per length class. `countsOf` makes the two range
+over the same symbols, so they are equal — but proving it is a sum-over-fibres
+argument, swapping the order of a double summation.
+
+That is where this project's "no Mathlib" decision costs something, and it is the
+first place it has. `Finset.sum` and its regrouping lemmas exist precisely for
+this; without them the argument has to be rebuilt from `List.foldl` induction, and
+the two definitions of `countsOf` that each half of the proof wants — one from the
+symbol ordering, one as a fold over the lengths — are not the same definition.
+Proving *they* agree is the same fibre argument again.
+
+Options, honestly stated:
+
+1. **Add Mathlib** for `Finset.sum`, accepting a much slower build and a larger
+   trusted-base footnote. The decoder would not change.
+2. **State the specification by length class**, with a declarative
+   `countOf lens j = (lens.filter (· == j)).length`. The remaining lemma becomes
+   "`symbolsOfLength` and `List.filter` count the same elements", which is local
+   and tractable. This is defensible — "there are `counts[j]` codes of length `j`
+   and they exactly fill the code space" is a faithful reading of a complete
+   prefix code — but choosing a specification because it is easier to prove needs
+   saying out loud, which is why it is written here rather than done quietly.
+3. **Leave it**, with the gap documented as it is now.
 
 ## Planted-bug results
 

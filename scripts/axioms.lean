@@ -35,6 +35,14 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Spec.codeToPlane_size
 #print axioms LeanWebP.sumFrom_step
 #print axioms LeanWebP.count_le_sumFrom
--- the two open ones, for contrast
+#print axioms LeanWebP.PrefixCode.weightedSum_step
+#print axioms LeanWebP.PrefixCode.weightedSum_done
+#print axioms LeanWebP.PrefixCode.kraftWalk_invariant
+#print axioms LeanWebP.PrefixCode.countsOf_get
+#print axioms LeanWebP.PrefixCode.orderFrom_step
+#print axioms LeanWebP.PrefixCode.sumFrom_countsOf_eq
 #print axioms LeanWebP.Proofs.tally_matches_order
-#print axioms LeanWebP.Proofs.kraftWalk_sound
+#print axioms LeanWebP.Proofs.kraftWalk_saturates
+#print axioms LeanWebP.sumFrom_done
+-- the one open statement, for contrast
+#print axioms LeanWebP.Proofs.weightedSum_eq_kraftSum
