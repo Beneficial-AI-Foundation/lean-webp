@@ -6,3 +6,4 @@ import LeanWebP.Proofs.Terminates
 import LeanWebP.Proofs.OutputSize
 import LeanWebP.Proofs.SizeLimits
 import LeanWebP.Proofs.RoundTrip
+import LeanWebP.Proofs.FailClosed

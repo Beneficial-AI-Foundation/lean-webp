@@ -60,16 +60,22 @@ misparsed. Extended containers holding a still lossless image are a known v1 gap
 see LIMITS.md. -/
 def parse (b : ByteArray) : Except DecodeError (Chunk b) := do
   let some riffTag := tagAt b riffTagOffset | throw .truncated
-  if riffTag != ccRIFF then throw .badSignature
+  if riffTag != ccRIFF then throw .notWebP
   let some webpTag := tagAt b webpTagOffset | throw .truncated
-  if webpTag != ccWEBP then throw .badSignature
+  if webpTag != ccWEBP then throw .notWebP
   let some chunkTag := tagAt b firstChunkOffset | throw .truncated
   if chunkTag == ccVP8 then
-    throw (.unsupported "lossy VP8 bitstream")
+    -- Decided without reading a single VP8L payload byte, so the caller's other
+    -- decoders may safely have this.
+    throw (.notLossless "lossy VP8 bitstream")
   if chunkTag == ccVP8X then
-    throw (.unsupported "extended container (VP8X)")
+    -- An extended container may itself wrap a VP8L chunk. Routing it onward
+    -- would hand a possibly-crafted lossless stream to the decoder we are
+    -- standing in front of, so it is refused instead. See LIMITS.md: this is why
+    -- VP8X parsing is a safety concern here and not merely a conformance gap.
+    throw (.unverifiableContainer "extended container (VP8X)")
   if chunkTag != ccVP8L then
-    throw .badSignature
+    throw .notWebP
   let some rawLen := readU32LE b (firstChunkOffset + 4) | throw .truncated
   let payloadOffset := firstChunkOffset + 8
   let payloadLength := rawLen.toNat

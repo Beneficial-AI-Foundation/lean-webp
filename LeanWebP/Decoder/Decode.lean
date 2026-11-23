@@ -21,18 +21,18 @@ The header is exactly 8 + 32 bits: a signature byte, then 14-bit `width - 1`,
 14-bit `height - 1`, a 1-bit alpha hint and a 3-bit version, LSB first
 (RFC 9649 §3). Because those 32 bits are byte-aligned and fixed-width, no general
 bit reader is needed here. -/
-def parseHeader (b : ByteArray) (c : Riff.Chunk b) : Except DecodeError Header := do
+def parseHeader (b : ByteArray) (c : Riff.Chunk b) : Except ClosedError Header := do
   if hlen : c.length < 5 then
-    throw .truncated
+    throw ClosedError.truncated
   else
     have hsig : c.offset < b.size := by have := c.inRange; omega
     let sig := b[c.offset]'hsig
     if sig != vp8lSignature then
-      throw .badSignature
-    let some bits := Riff.readU32LE b (c.offset + 1) | throw .truncated
+      throw ClosedError.badVp8lSignature
+    let some bits := Riff.readU32LE b (c.offset + 1) | throw ClosedError.truncated
     let version := ((bits >>> 29) &&& 7).toNat
     if version != supportedVersion then
-      throw (.unsupported s!"VP8L version {version}, only version 0 is defined")
+      throw (ClosedError.unsupportedVersion version)
     return {
       width  := (bits &&& 0x3FFF).toNat + 1
       height := ((bits >>> 14) &&& 0x3FFF).toNat + 1
@@ -47,20 +47,22 @@ cannot be called without the check having passed.
 Days 3-6: bit reader, prefix codes, LZ77, colour cache, transforms. -/
 def decodeBody (cfg : Config) (hdr : Header)
     (_hsize : hdr.pixelCount ≤ cfg.maxPixels)
-    (b : ByteArray) (_c : Riff.Chunk b) : Except DecodeError Image :=
-  .error (.unsupported "VP8L entropy decoding is not implemented yet")
+    (b : ByteArray) (_c : Riff.Chunk b) : Except ClosedError Image :=
+  .error (ClosedError.notImplemented "VP8L entropy decoding")
 
 /-- Read the header only. Used by `webp-verify info`, and by callers that want
 dimensions before deciding whether to decode. -/
 def inspect (b : ByteArray) : Except DecodeError Header := do
   let c ← Riff.parse b
-  parseHeader b c
+  (parseHeader b c).mapError ClosedError.toError
 
 /-- Decode a WebP lossless file. -/
 def decode (cfg : Config) (b : ByteArray) : Except DecodeError Image := do
+  -- `Riff.parse` is the only step that may produce a routable error; everything
+  -- after it is `ClosedError` by type, and is widened here.
   let c ← Riff.parse b
-  let hdr ← parseHeader b c
-  let ⟨hsize⟩ ← hdr.checkSize cfg
-  decodeBody cfg hdr hsize b c
+  let hdr ← (parseHeader b c).mapError ClosedError.toError
+  let ⟨hsize⟩ ← (hdr.checkSize cfg).mapError ClosedError.toError
+  (decodeBody cfg hdr hsize b c).mapError ClosedError.toError
 
 end LeanWebP

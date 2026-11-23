@@ -20,11 +20,17 @@ other format — PNG, GIF, JPEG, JBIG2, PDF,
 fonts, video. Files outside the scope are refused with `unsupported`, not decoded.
 
 **Known v1 gap: extended containers.** Only the simple lossless layout
-(`RIFF....WEBPVP8L`) is parsed. A `VP8X` container is refused with `unsupported`
-even when it holds a still lossless image, because such files also carry the
-metadata and animation chunks this version does not parse. That is a real
-conformance gap, not a safety one: these files are refused, never misread. Any
-conformance figure in this repository states whether `VP8X` inputs were excluded.
+(`RIFF....WEBPVP8L`) is parsed. A `VP8X` container is **refused, not routed
+onward**, even when it holds a still lossless image.
+
+That refusal is deliberate and it is a safety decision, not just a scope one.
+Because this library is designed to sit in front of another decoder, saying
+"not mine" about a `VP8X` file would hand a possibly-crafted lossless stream
+straight to the decoder this one exists to protect — a `VP8X` container can wrap
+a `VP8L` chunk. So the gap costs conformance on files that merely carry metadata,
+and closing it properly (parsing `VP8X` and locating an inner `VP8L` chunk) is
+worth more than it first appeared. Any conformance figure in this repository
+states whether `VP8X` inputs were excluded.
 
 ## Proved, tested, trusted
 
@@ -39,6 +45,11 @@ theorem statements, which are narrower than their plain-English summaries):
 4. Oversized images are refused before any pixel buffer is allocated, because the
    allocating function takes the bound as an argument.
 5. Round-trip against the restricted reference encoder in `LeanWebP/Encoder.lean`.
+6. Fail closed: results split three ways, and the "safe to try another decoder"
+   category is structurally limited to conclusions reached before any lossless
+   payload byte was read. This matters because the library is meant to run
+   *beside* libwebp, and an integrator who falls back on every failure would
+   reintroduce exactly the vulnerability it avoids.
 
 **Tested, not proved:**
 
@@ -53,6 +64,10 @@ theorem statements, which are narrower than their plain-English summaries):
 - Lean's kernel and standard library.
 - The Lean compiler and the C compiler it emits through.
 - The thin C FFI layer in `ffi/`, which is deliberately minimal and unproved.
+- `ffi/lean_webp.c`, the C glue. It marshals bytes and unpacks an integer and
+  does no decoding logic; policy decisions such as which statuses permit falling
+  back to another decoder are deferred to the verified core rather than
+  duplicated there. It is still unproved code on the boundary.
 - The playground's HTTP wrapper, which shells out to the same `webp-verify`
   binary a reviewer can run locally. The decoder it calls is the verified one;
   the wrapper around it is not verified.

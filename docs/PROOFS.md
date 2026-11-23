@@ -120,6 +120,39 @@ prose, and the theorem must never be presented as the interoperability claim.
 Agreement with libwebp is established by the conformance and differential suites.
 It is a **test result** and must be described as one every time.
 
+### Property 6 — fail closed
+
+*Not in the original five.* It appeared when the C API was designed as a router
+rather than a standalone decoder, because routing introduces a failure mode the
+standalone decoder did not have: an integrator who writes `if (status != OK)
+fall back to libwebp` has built something strictly **worse** than plain libwebp,
+since a crafted lossless file this decoder refuses would be handed to the decoder
+it was meant to protect.
+
+Results therefore split three ways — decoded, not-lossless, rejected — and the
+claim is that the middle category is exactly the set of conclusions reached
+before any VP8L payload byte was examined.
+
+The invariant is structural, not a theorem about the current code.
+`ClosedError` is a subtype of `DecodeError` whose inhabitants all have
+disposition `rejected`, and it is the error type of everything that runs after a
+VP8L chunk is located. `notWebP` and `notLossless` cannot be constructed at that
+type, so `parseHeader`, `checkSize` and `decodeBody` are structurally unable to
+emit a fall-through-safe error — and cannot become able to as the decoder grows.
+
+| Theorem | State |
+|---|---|
+| `Proofs.disposition_ne_decoded` | **Proved**. No error reports success; guards against a new constructor being misclassified. |
+| `Proofs.closed_errors_are_rejected` | **Proved**, from the subtype. |
+| `Proofs.parseHeader_is_closed` | **Proved**. |
+| `Proofs.decodeBody_is_closed` | **Proved**. |
+| `Proofs.routable_errors` | **Proved**. Enumerates the two routable errors exactly. |
+| `Proofs.vp8x_is_rejected` | **Proved**. |
+| `Proofs.truncated_is_rejected` | **Proved**. Doubt resolves to refusal. |
+
+`LeanWebPMayFallBack` in the C API is answered by this same classification rather
+than by a switch in the glue, so the two cannot drift.
+
 ---
 
 ## Axiom output
