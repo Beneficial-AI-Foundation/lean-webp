@@ -392,10 +392,35 @@ Options, honestly stated:
 
 ## Planted-bug results
 
-Deliberate defects introduced to check that the proofs and tests actually bite.
-Table filled on day 9. A bug caught only by tests and not by a proof is a finding
-worth publishing, not something to hide.
+Deliberate defects, each applied and then classified by what catches it, by
+`scripts/check-mutations.sh` on a clean tree. `proof` means `lake build` fails —
+the kernel rejected the mutated code. `tests` means it built but a check failed.
+The split is the point: it shows which properties are enforced by a theorem and
+which rest on testing.
 
-| Planted bug | Caught by | Notes |
+| Planted bug | Caught by | What it shows |
 |---|---|---|
-| *pending* | | |
+| Skip the over-subscription check in `kraftWalk` | **proof** | `kraftWalk_saturates` / `canonical_lookup_in_range` depend on the refusal; removing it fails the build. This is the CVE-class defence. |
+| Weaken the size limit a millionfold | **proof** | `checkSize_rejects_oversize` breaks. Property 4 is structural. |
+| Off-by-one in the colour-cache hash shift | **proof** | `hashKey_lt` no longer holds — the hash could leave the table, and the kernel says so. |
+| Floor instead of truncate in predictor 13 | tests (unit) | The rounding is tested against a C-semantics model, not proved. |
+| Swap red and blue on decode | tests (unit) | Channel order is tested, not proved. |
+| Off-by-one in the short-distance map base | tests (unit) | The distance arithmetic is tested, not proved. |
+| Read the wrong predictor neighbour (above vs above-right) | tests (conformance) | Which neighbour each predictor reads is tested against libwebp, not proved. **See the sensitivity note.** |
+
+**All seven are caught.** Three by proofs — and those three are exactly the
+memory-safety-relevant ones: the over-subscription refusal, the size gate, and the
+cache-hash bound. The other four are correctness-of-output defects, caught by
+tests, which is consistent with what this project proves (safety and shape) versus
+what it tests (pixel-exact agreement with libwebp).
+
+**Sensitivity note, recorded rather than smoothed over.** The wrong-neighbour
+mutation *escaped* an earlier run of this check that used only 60 conformance
+images: where libwebp picks an above-right predictor, `top` and `topRight` often
+coincide, so reading the wrong one still gives the right pixel much of the time. A
+drastic version (reading garbage) is caught by 200 images; the subtle version
+needs ~120+ to be caught reliably, and misses at some seeds even then. The harness
+now uses 200 images at a fixed seed. The honest reading: the conformance suite's
+ability to catch a subtle wrong-pixel bug is probabilistic and sample-size
+dependent, and a rarely-chosen predictor mode sits near the edge of it. The
+structural properties do not have this weakness; the output-correctness ones do.
