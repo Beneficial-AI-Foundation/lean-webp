@@ -295,7 +295,16 @@ of the proof want `countsOf` defined two different ways: one from the symbol
 ordering (which `tally_matches_order` needs) and one as a fold over the lengths
 (which the regrouping needs). Proving those agree is the same fibre argument.
 
-`docs/PROOFS.md` lists the options. The point worth recording here is that the
-dependency decision was right for nine tenths of the work and has a measurable
-cost in the last tenth, and that the cost showed up in exactly one place rather
-than everywhere.
+`docs/PROOFS.md` lists the options, and the one taken was to restate the
+specification's Kraft condition by length class, which made the last link a
+matching recursion like all the others. The dependency decision therefore held,
+but not for free: it cost a change to the specification, and that change is
+documented as a change rather than presented as though the specification had
+always said that.
+
+The pattern across the whole project is worth naming, because it held four times
+out of four. Every proof that resisted was closed by restructuring the code or the
+definitions so the proof became easy -- `Riff.Chunk` carrying its range, `Header`
+carrying its bounds, `locateHeader` factoring the shared parsing prefix,
+`countsOf` defined from the ordering rather than tallied separately. Not one was
+closed by finding a cleverer tactic.

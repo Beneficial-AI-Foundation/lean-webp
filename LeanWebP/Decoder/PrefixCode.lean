@@ -184,9 +184,72 @@ theorem kraftWalk_invariant (counts : Vector Nat lengthSlots) :
         have hzero : lengthSlots - len = 0 := by omega
         simp [hzero, ← hwalk]
 
+/-- Symbols of exactly length `len` at index `start` or later, appended to `acc`.
+
+Written as an accumulating walk over indices, mirroring `Spec.countFrom`, so that
+"how many symbols take this length" and "which symbols take this length" step
+together and their relationship is a matching recursion rather than an identity
+between two different shapes of traversal. Accumulating with `push` keeps it
+linear; prepending would make collecting a large alphabet quadratic. -/
+def symbolsFrom {n : Nat} (lengths : Vector Nat n) (len start : Nat)
+    (acc : Array (Fin n)) : Array (Fin n) :=
+  if h : start < n then
+    symbolsFrom lengths len (start + 1)
+      (if lengths[start]'h == len then acc.push ⟨start, h⟩ else acc)
+  else
+    acc
+termination_by n - start
+decreasing_by omega
+
+theorem symbolsFrom_step {n : Nat} (lengths : Vector Nat n) (len start : Nat)
+    (acc : Array (Fin n)) (h : start < n) :
+    symbolsFrom lengths len start acc
+      = symbolsFrom lengths len (start + 1)
+          (if lengths[start]'h == len then acc.push ⟨start, h⟩ else acc) := by
+  rw [symbolsFrom]
+  simp [h]
+
+theorem symbolsFrom_done {n : Nat} (lengths : Vector Nat n) (len start : Nat)
+    (acc : Array (Fin n)) (h : ¬ start < n) :
+    symbolsFrom lengths len start acc = acc := by
+  rw [symbolsFrom]
+  simp [h]
+
+/-- Collecting the symbols of a length and counting them agree.
+
+The specification counts; the decoder collects. Proved by stepping both walks
+together, with the accumulator generalised. -/
+theorem symbolsFrom_size {n : Nat} (lengths : Vector Nat n) (len : Nat) :
+    ∀ fuel start (acc : Array (Fin n)), n - start ≤ fuel →
+      (symbolsFrom lengths len start acc).size
+        = acc.size + Spec.countFrom lengths len start := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro start acc h
+      have hdone : ¬ start < n := by omega
+      rw [symbolsFrom_done _ _ _ _ hdone, Spec.countFrom_done _ _ _ hdone]
+      omega
+  | succ fuel ih =>
+      intro start acc h
+      by_cases hstart : start < n
+      · rw [symbolsFrom_step _ _ _ _ hstart, ih (start + 1) _ (by omega),
+            Spec.countFrom_step _ _ _ hstart]
+        by_cases hmatch : lengths[start]'hstart == len
+        · simp [hmatch, Array.size_push]
+          omega
+        · simp [hmatch]
+      · rw [symbolsFrom_done _ _ _ _ hstart, Spec.countFrom_done _ _ _ hstart]
+        omega
+
 /-- Symbols of exactly length `len`, in increasing symbol order. -/
 def symbolsOfLength {n : Nat} (lengths : Vector Nat n) (len : Nat) : Array (Fin n) :=
-  Fin.foldl n (fun acc i => if lengths[i] == len then acc.push i else acc) #[]
+  symbolsFrom lengths len 0 #[]
+
+theorem symbolsOfLength_size {n : Nat} (lengths : Vector Nat n) (len : Nat) :
+    (symbolsOfLength lengths len).size = Spec.countOf lengths len := by
+  have := symbolsFrom_size lengths len n 0 #[] (by omega)
+  simpa [symbolsOfLength, Spec.countOf] using this
 
 /-- How many symbols take each code length.
 
@@ -197,10 +260,10 @@ traversals -- provable, but only by induction over both. Defining one from the
 other makes it a matching recursion instead, and `build` no longer needs a
 runtime check that the two agree. -/
 def countsOf {n : Nat} (lengths : Vector Nat n) : Vector Nat lengthSlots :=
-  Vector.ofFn (fun j => (symbolsOfLength lengths j.val).size)
+  Vector.ofFn (fun j => Spec.countOf lengths j.val)
 
 theorem countsOf_get {n : Nat} (lengths : Vector Nat n) (j : Nat) (h : j < lengthSlots) :
-    (countsOf lengths)[j]'h = (symbolsOfLength lengths j).size := by
+    (countsOf lengths)[j]'h = Spec.countOf lengths j := by
   simp [countsOf]
 
 /-- Coded symbols at lengths `len .. maxCodeLength`, in canonical order.
@@ -247,7 +310,8 @@ theorem sumFrom_eq_orderSize {n : Nat} (lengths : Vector Nat n) :
       intro len h
       by_cases hlen : len < lengthSlots
       · rw [sumFrom_step _ len hlen, orderFrom_step _ len hlen,
-            ih (len + 1) (by omega), countsOf_get lengths len hlen]
+            ih (len + 1) (by omega), countsOf_get lengths len hlen,
+            ← symbolsOfLength_size lengths len]
         simp
       · rw [sumFrom_done _ _ hlen, orderFrom_done _ _ hlen]
         simp
@@ -256,6 +320,38 @@ theorem sumFrom_eq_orderSize {n : Nat} (lengths : Vector Nat n) :
 theorem sumFrom_countsOf_eq {n : Nat} (lengths : Vector Nat n) :
     sumFrom (countsOf lengths) 1 = (canonicalOrder lengths).size :=
   sumFrom_eq_orderSize lengths lengthSlots 1 (by omega)
+
+/-- The decoder's running Kraft total is the specification's.
+
+Both walk the lengths 1 through `maxCodeLength`, weighting each class by
+`2 ^ (maxCodeLength - len)`; `countsOf` is defined from `Spec.countOf`, so the
+two step together. This is the link between `Spec/Huffman.lean` and the code that
+runs. -/
+theorem weightedSum_eq_kraftFrom {n : Nat} (lengths : Vector Nat n) :
+    ∀ fuel len, lengthSlots - len ≤ fuel →
+      weightedSum (countsOf lengths) len = Spec.kraftFrom lengths len := by
+  have hls : lengthSlots = 16 := rfl
+  have hmc : Spec.maxCodeLength = 15 := rfl
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro len h
+      have h1 : ¬ len < lengthSlots := by omega
+      have h2 : ¬ len ≤ Spec.maxCodeLength := by omega
+      rw [weightedSum_done _ _ h1, Spec.kraftFrom_done _ _ h2]
+  | succ fuel ih =>
+      intro len h
+      by_cases hlen : len < lengthSlots
+      · have hle : len ≤ Spec.maxCodeLength := by omega
+        rw [weightedSum_step _ len hlen, Spec.kraftFrom_step _ len hle,
+            ih (len + 1) (by omega), countsOf_get lengths len hlen]
+      · have h2 : ¬ len ≤ Spec.maxCodeLength := by omega
+        rw [weightedSum_done _ _ hlen, Spec.kraftFrom_done _ _ h2]
+
+/-- The form the top-level theorem uses. -/
+theorem weightedSum_eq_kraft {n : Nat} (lengths : Vector Nat n) :
+    weightedSum (countsOf lengths) 1 = Spec.kraftFrom lengths 1 :=
+  weightedSum_eq_kraftFrom lengths lengthSlots 1 (by omega)
 
 /-- Build a decoder from a code length assignment.
 

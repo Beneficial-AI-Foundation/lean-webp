@@ -10,10 +10,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-# Statements documented as open in docs/PROOFS.md.
-KNOWN_OPEN=(
-  "LeanWebP.Proofs.weightedSum_eq_kraftSum"
-)
+# Statements documented as open in docs/PROOFS.md. Currently none: every theorem
+# the project claims is proved.
+KNOWN_OPEN=()
 
 OUT=$(lake env lean scripts/axioms.lean 2>&1)
 # Match Lean's own diagnostic format, not the word "error" -- several theorem
@@ -29,7 +28,9 @@ while IFS= read -r line; do
   [[ "$line" == *"sorryAx"* || "$line" == *"ofReduceBool"* ]] || continue
   name=$(sed "s/^'\([^']*\)'.*/\1/" <<<"$line")
   allowed=0
-  for k in "${KNOWN_OPEN[@]}"; do [[ "$name" == "$k" ]] && allowed=1; done
+  if [[ ${#KNOWN_OPEN[@]} -gt 0 ]]; then
+    for k in "${KNOWN_OPEN[@]}"; do [[ "$name" == "$k" ]] && allowed=1; done
+  fi
   if [[ $allowed -eq 1 ]]; then
     echo "  open    $name"
   else
