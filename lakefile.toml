@@ -3,7 +3,7 @@ version = "0.1.0"
 defaultTargets = ["LeanWebP", "webp-verify", "webp-test"]
 
 # No external dependencies on purpose: core Lean + Std only, so `lake build`
-# works offline and the trusted base stays small. See docs/DESIGN.md.
+# works offline and the trusted base stays small.
 
 [[lean_lib]]
 name = "LeanWebP"

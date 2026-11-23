@@ -48,7 +48,6 @@ def main():
 
     rng = random.Random(args.seed)
     matched = unsupported = 0
-    gaps = {}
     failures = []
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -84,15 +83,10 @@ def main():
                 unsupported += 1
                 continue
             if res.returncode != 0:
-                # `notImplemented` is a declared scope gap, not a wrong answer.
-                # Anything else is the decoder refusing a file it should decode.
-                first = res.stdout.strip().split("\n")[0]
-                tag = first.split()[1].rstrip(":") if len(first.split()) > 1 else "?"
-                if tag == "notImplemented":
-                    reason = first.split("not implemented yet:")[-1].strip()
-                    gaps[reason] = gaps.get(reason, 0) + 1
-                else:
-                    failures.append(f"image {i} ({w}x{h}, -z {z}): {first}")
+                # The decoder is complete, so refusing a file libwebp itself wrote
+                # is a failure, whatever the reason.
+                failures.append(f"image {i} ({w}x{h}, -z {z}): refused: "
+                                f"{res.stdout.strip().splitlines()[0] if res.stdout.strip() else res.returncode}")
                 continue
 
             theirs = tmp / f"theirs{i}.pam"
@@ -111,14 +105,8 @@ def main():
             else:
                 matched += 1
 
-    total = matched + unsupported + sum(gaps.values()) + len(failures)
+    total = matched + unsupported + len(failures)
     print(f"{matched}/{total} matched libwebp exactly")
-    if unsupported:
-        print(f"{unsupported} routed to another decoder (not lossless)")
-    if gaps:
-        print("not implemented yet, so refused rather than guessed:")
-        for reason, count in sorted(gaps.items(), key=lambda kv: -kv[1]):
-            print(f"  {count:4d}  {reason}")
     if failures:
         print(f"\n{len(failures)} FAILURES", file=sys.stderr)
         for f in failures[:20]:

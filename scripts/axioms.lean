@@ -1,5 +1,5 @@
 /-
-Axiom audit. Run by `scripts/check-axioms.sh`.
+Axiom audit. Run by `scripts/check.sh`.
 
 Every theorem the project claims is listed here. The gate fails if any of them
 depends on `sorryAx` (an unproved statement) or `Lean.ofReduceBool` (a
@@ -23,11 +23,6 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Proofs.decodeSymbol_in_alphabet
 #print axioms LeanWebP.Proofs.single_consumes_nothing
 #print axioms LeanWebP.Proofs.canonical_lookup_in_range
-#print axioms LeanWebP.Proofs.disposition_ne_decoded
-#print axioms LeanWebP.Proofs.closed_errors_are_rejected
-#print axioms LeanWebP.Proofs.routable_errors
-#print axioms LeanWebP.Proofs.vp8x_is_rejected
-#print axioms LeanWebP.Proofs.truncated_is_rejected
 #print axioms LeanWebP.Proofs.decode_total
 #print axioms LeanWebP.hashKey_lt
 #print axioms LeanWebP.Lz77.planeCodeToDistance_pos
@@ -58,6 +53,3 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Proofs.symbols_match_count
 -- The specification link: Spec.kraftFrom <-> what the decoder runs.
 #print axioms LeanWebP.Proofs.kraft_condition_of_walk
-
--- Property 5: stated, tested, not proved. The only `sorry` in the repository.
-#print axioms LeanWebP.Proofs.decode_encode

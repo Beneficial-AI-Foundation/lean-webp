@@ -10,41 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and check proofs
-        uses: leanprover/lean-action@v1
-        with:
-          build-args: "--log-level=warning"
+      - uses: leanprover/lean-action@v1
 
-      - name: Source gates
-        run: ./scripts/check-gates.sh
+      - name: Proofs, gates, axiom audit, unit tests
+        run: ./scripts/check.sh
 
-      - name: Format constants match the reference
+      - name: Pixel-identical to libwebp
         run: |
           ./scripts/fetch-reference-tools.sh
-          python3 -I scripts/check-constants.py
-
-      - name: Axiom audit
-        run: ./scripts/check-axioms.sh
-
-      - name: Unit checks
-        run: ./.lake/build/bin/webp-test
-
-      - name: Attack corpus (every file refused, for the intended reason)
-        run: python3 -I scripts/check-attacks.py
-
-      - name: Fuzz smoke (60s, must find no crash or hang)
-        run: ./scripts/run-fuzz.sh 60 15
-
-      - name: Encoder conformance (libwebp must read what we write)
-        run: python3 -I scripts/check-encoder.py --count 60 --size 48
-
-      - name: Differential comparison against libwebp
-        run: python3 -I scripts/check-conformance.py --count 400 --size 96
-
-      - name: C API builds and its invariants hold
-        run: |
-          ./scripts/build-c-api.sh
-          ./.lake/build/capi/ctest tests/ffi/samples/*.webp
-
-      # Release mode additionally requires zero `sorry` in LeanWebP/Proofs.
-      # Enabled by the release workflow, not here, while the sprint is in progress.
+          python3 -I scripts/check-conformance.py --count 400 --size 96

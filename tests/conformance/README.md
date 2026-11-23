@@ -12,4 +12,4 @@ theorem — see `docs/PROOFS.md`. For the larger randomised comparison, run
 
 | Fixture | Source |
 |---|---|
-| `lossless-64x48.expected.pam` | `dwebp` 1.3.2 decoding `tests/ffi/samples/lossless-64x48.webp` |
+| `lossless-64x48.expected.pam` | `dwebp` 1.3.2 decoding `tests/samples/lossless-64x48.webp` |
