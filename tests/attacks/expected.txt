@@ -1,0 +1,11 @@
+oversubscribed-code-length-code.webp	invalidHuffman
+oversubscribed-main-code.webp	invalidHuffman
+empty-main-code.webp	invalidHuffman
+oversized-declaration.webp	tooLarge
+truncated-in-header.webp	truncated
+truncated-mid-stream.webp	truncated
+bad-vp8l-signature.webp	badVp8lSignature
+bad-version.webp	unsupportedVersion
+repeated-transform.webp	invalidReference
+not-a-webp.webp	notWebP
+vp8x-container.webp	unverifiableContainer

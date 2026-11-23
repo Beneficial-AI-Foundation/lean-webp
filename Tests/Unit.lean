@@ -387,11 +387,30 @@ def fileChecks : IO (List Check) := do
         (inspectOf truncated) "truncated (LeanWebP.Disposition.rejected)"
     ]
 
+/-- Every attack file must be refused by the core decoder, not merely by the CLI.
+Reads tests/attacks/expected.txt and checks the tag the decoder reports. -/
+def attackChecks : IO (List Check) := do
+  let dir : System.FilePath := "tests/attacks"
+  let manifest ← IO.FS.readFile (dir / "expected.txt")
+  let mut results : List Check := []
+  for line in manifest.splitOn "\n" do
+    let parts := line.splitOn "\t"
+    match parts with
+    | [name, expected] =>
+        let data ← IO.FS.readBinFile (dir / name)
+        let got :=
+          match decode {} data with
+          | .ok _ => "DECODED"
+          | .error e => e.tag
+        results := results ++ [expectEq s!"attack {name} refused as {expected}" got expected]
+    | _ => pure ()
+  return results
+
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks
-                ++ encoderChecks ++ (← fileChecks)
+                ++ encoderChecks ++ (← fileChecks) ++ (← attackChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"
