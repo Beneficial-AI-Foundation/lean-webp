@@ -3,11 +3,9 @@ Canonical prefix (Huffman) codes: validation and decoding.
 
 **This is the CVE-2023-4863 area.** libwebp's bug lived in its two-level lookup
 table, whose size was computed by a counting pass that diverged from the filling
-pass. v1 here uses the counts/offsets canonical decoder instead -- no lookup
+pass. This decoder uses a counts/offsets canonical decoder instead -- no lookup
 table at all -- so there is no second size to disagree with. It is slower per
-symbol; `LIMITS.md` records the speed cost. (The brief called this file
-`HuffmanTable.lean`; it is named for what it contains, since it contains no
-table.)
+symbol; `LIMITS.md` records the speed cost.
 
 Two safety properties are structural rather than argued:
 

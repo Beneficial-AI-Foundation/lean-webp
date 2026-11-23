@@ -25,6 +25,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent
 VERIFY = REPO / ".lake" / "build" / "bin" / "webp-verify"
+# libwebp's own decoder, used only for the side-by-side comparison. Optional:
+# if it is not built, the page simply shows our result alone.
+DWEBP = REPO / "tools" / "libwebp-1.3.2-src" / "examples" / "dwebp"
 MAX_UPLOAD = 8 * 1024 * 1024    # refuse anything absurd before it reaches the binary
 
 try:
@@ -48,6 +51,33 @@ def read_pam(data: bytes):
     raise ValueError(f"unexpected PAM depth {depth}")
 
 
+def to_png(w: int, h: int, rgba: bytes) -> str:
+    """Base64 PNG for the browser. Pillow encodes; it never decodes WebP."""
+    img = Image.frombytes("RGBA", (w, h), rgba)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def reference_decode(src: Path, tmp: Path):
+    """Decode the same file with libwebp, for the side-by-side comparison.
+
+    Returns (rgba, width, height) or None if libwebp is not built or refuses it.
+    """
+    if not DWEBP.exists():
+        return None
+    out = tmp / "ref.pam"
+    res = subprocess.run([str(DWEBP), "-quiet", "-pam", str(src), "-o", str(out)],
+                         capture_output=True, timeout=30)
+    if res.returncode != 0 or not out.exists():
+        return None
+    try:
+        w, h, rgba = read_pam(out.read_bytes())
+        return rgba, w, h
+    except Exception:
+        return None
+
+
 def decode(data: bytes) -> dict:
     """Run the verified binary on `data` and report what it did."""
     if not VERIFY.exists():
@@ -64,17 +94,19 @@ def decode(data: bytes) -> dict:
         ms = (time.monotonic() - start) * 1000.0
 
         if res.returncode == 0 and out.exists():
-            result = {"ok": True, "ms": round(ms, 1), "exit": 0}
+            result = {"ok": True, "ms": round(ms, 1), "exit": 0,
+                      "bytes": len(data)}
             try:
                 w, h, rgba = read_pam(out.read_bytes())
                 result["width"], result["height"] = w, h
                 if Image is not None:
-                    # Pillow does not read PAM, so the decoder's RGBA is parsed
-                    # here and handed to Pillow only to encode a PNG for display.
-                    img = Image.frombytes("RGBA", (w, h), rgba)
-                    buf = io.BytesIO()
-                    img.save(buf, format="PNG")
-                    result["png"] = base64.b64encode(buf.getvalue()).decode()
+                    result["png"] = to_png(w, h, rgba)
+                    ref = reference_decode(src, tmp)
+                    if ref is not None:
+                        ref_rgba, rw, rh = ref
+                        result["ref_png"] = to_png(rw, rh, ref_rgba)
+                        result["identical"] = (ref_rgba == rgba
+                                               and (rw, rh) == (w, h))
             except Exception as e:
                 # Decoding succeeded; only the display encoding failed.
                 result["render_error"] = str(e)
@@ -90,7 +122,7 @@ def decode(data: bytes) -> dict:
                 tag, message = tag.strip(), message.strip()
                 break
         return {"ok": False, "tag": tag, "message": message,
-                "exit": res.returncode, "ms": round(ms, 1)}
+                "exit": res.returncode, "ms": round(ms, 1), "bytes": len(data)}
 
 
 class Handler(BaseHTTPRequestHandler):

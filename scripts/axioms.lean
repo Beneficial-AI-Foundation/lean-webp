@@ -14,6 +14,7 @@ import LeanWebP
 open LeanWebP LeanWebP.Proofs
 
 #print axioms LeanWebP.Image.pixels_size
+#print axioms LeanWebP.Proofs.image_size
 #print axioms LeanWebP.Proofs.decode_output_size
 #print axioms LeanWebP.Proofs.decode_pixelCount
 #print axioms LeanWebP.Header.checkSize_rejects_oversize

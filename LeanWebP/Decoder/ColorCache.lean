@@ -96,10 +96,6 @@ def insert {size : Nat} (cc : ColorCache size) (argb : UInt32) : ColorCache size
 def lookup {size : Nat} (cc : ColorCache size) (key : Nat) (h : key < size) : UInt32 :=
   cc.slots[key]'h
 
-/-- A cache with no slots is unchanged by insertion, so the no-cache case needs
-no special handling at the call site. -/
-theorem insert_absent (argb : UInt32) : absent.insert argb = absent := rfl
-
 end ColorCache
 
 /-- Where cache references begin in the green alphabet: after the 256 literal
