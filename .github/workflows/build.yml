@@ -32,6 +32,9 @@ jobs:
       - name: Attack corpus (every file refused, for the intended reason)
         run: python3 -I scripts/check-attacks.py
 
+      - name: Fuzz smoke (60s, must find no crash or hang)
+        run: ./scripts/run-fuzz.sh 60 15
+
       - name: Encoder conformance (libwebp must read what we write)
         run: python3 -I scripts/check-encoder.py --count 60 --size 48
 
