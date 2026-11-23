@@ -35,10 +35,26 @@ def parseHeader (b : ByteArray) (c : Riff.Chunk b) : Except ClosedError Header :
     let version := ((bits >>> 29) &&& 7).toNat
     if version != supportedVersion then
       throw (ClosedError.unsupportedVersion version)
+    -- Masking to 14 bits bounds each field at 16383, so each dimension is
+    -- 1 .. 16384 by construction. `maxDimension` is 2^14.
+    have mask_le : ∀ x : UInt32, (x &&& 0x3FFF).toNat ≤ 16383 := by
+      intro x
+      calc (x &&& 0x3FFF).toNat
+          = x.toNat &&& (0x3FFF : UInt32).toNat := by simp
+        _ ≤ (0x3FFF : UInt32).toNat := Nat.and_le_right
+        _ = 16383 := by decide
     return {
       width  := (bits &&& 0x3FFF).toNat + 1
       height := ((bits >>> 14) &&& 0x3FFF).toNat + 1
       hasAlphaHint := ((bits >>> 28) &&& 1) == 1
+      hwidth := by
+        have := mask_le bits
+        simp only [maxDimension, dimensionBits]
+        omega
+      hheight := by
+        have := mask_le (bits >>> 14)
+        simp only [maxDimension, dimensionBits]
+        omega
     }
 
 /-- Human name for a transform type, for the refusal message. -/
@@ -208,29 +224,35 @@ def decodeBody (cfg : Config) (hdr : Header)
   -- The VP8L header is a signature byte plus exactly 32 bits, so the rest of the
   -- bitstream starts byte-aligned at offset 5.
   if hlen : 5 ≤ c.length then
-    -- The width is `value + 1` by construction in `parseHeader`, so this check
-    -- cannot fail; it stands in for `Proofs.parseHeader_dimensions`, which is
-    -- stated but not yet proved. When that closes, the proof replaces the check.
-    if hw : 0 < hdr.width then
-      let pixels ← decodeStream hdr.width hdr.height hw (BitReader.ofChunk c 5 hlen)
-      return { width := hdr.width, height := hdr.height, pixels := pixels }
-    else
-      throw (ClosedError.invalidReference "image width is zero")
+    -- The width is positive by the header's own invariant: no runtime check.
+    let pixels ← decodeStream hdr.width hdr.height hdr.hwidth.1
+      (BitReader.ofChunk c 5 hlen)
+    return { width := hdr.width, height := hdr.height, pixels := pixels }
   else
     throw ClosedError.truncated
 
+/-- Locate the VP8L chunk and parse its header.
+
+This is the prefix `inspect` and `decode` share, factored out so that they
+provably agree on the header rather than merely appearing to. Writing it twice
+made `Proofs.decode_rejects_oversize` a case analysis over two nested
+do-blocks; written once it is a single case split.
+
+`Riff.parse` is also the only step here that may produce a routable error;
+everything after it is `ClosedError` by type and is widened as it passes. -/
+def locateHeader (b : ByteArray) : Except DecodeError (Riff.Chunk b × Header) := do
+  let c ← Riff.parse b
+  let hdr ← (parseHeader b c).mapError ClosedError.toError
+  return (c, hdr)
+
 /-- Read the header only. Used by `webp-verify info`, and by callers that want
 dimensions before deciding whether to decode. -/
-def inspect (b : ByteArray) : Except DecodeError Header := do
-  let c ← Riff.parse b
-  (parseHeader b c).mapError ClosedError.toError
+def inspect (b : ByteArray) : Except DecodeError Header :=
+  (locateHeader b).map Prod.snd
 
 /-- Decode a WebP lossless file. -/
 def decode (cfg : Config) (b : ByteArray) : Except DecodeError Image := do
-  -- `Riff.parse` is the only step that may produce a routable error; everything
-  -- after it is `ClosedError` by type, and is widened here.
-  let c ← Riff.parse b
-  let hdr ← (parseHeader b c).mapError ClosedError.toError
+  let (c, hdr) ← locateHeader b
   let ⟨hsize⟩ ← (hdr.checkSize cfg).mapError ClosedError.toError
   (decodeBody cfg hdr hsize b c).mapError ClosedError.toError
 

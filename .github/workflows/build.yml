@@ -23,6 +23,9 @@ jobs:
           ./scripts/fetch-reference-tools.sh
           python3 -I scripts/check-constants.py
 
+      - name: Axiom audit
+        run: ./scripts/check-axioms.sh
+
       - name: Unit checks
         run: ./.lake/build/bin/webp-test
 
