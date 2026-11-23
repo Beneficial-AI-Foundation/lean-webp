@@ -48,7 +48,8 @@ theorem statements, which are narrower than their plain-English summaries):
 3. The decoded buffer's length equals `width * height`, by construction.
 4. Oversized images are refused before any pixel buffer is allocated, because the
    allocating function takes the bound as an argument.
-5. Round-trip against the restricted reference encoder in `LeanWebP/Encoder.lean`.
+5. Round-trip against the reference encoder in `LeanWebP/Encoder.lean` — **stated
+   and tested, not proved**; this is the repository's only `sorry`.
 6. Fail closed: results split three ways, and the "safe to try another decoder"
    category is structurally limited to conclusions reached before any lossless
    payload byte was read. This matters because the library is meant to run
@@ -115,6 +116,17 @@ compacts sparse indices to save memory but reads the same bits. A stream can
 therefore make the decoder allocate in proportion to the groups it declares —
 bounded by what the stream pays for in bits, and the same property the reference
 has, but worth stating.
+
+## The encoder
+
+`LeanWebP/Encoder.lean` exists for property 5 and for testing. It is **not a
+competitive encoder and does not try to be**: it compresses nothing, emitting a
+fixed 8-bit code per channel per pixel, so its output is larger than the raw
+pixels. It uses no transforms, no colour cache and no backward references.
+
+Its output is held to the format rather than to agreement with this decoder:
+`scripts/check-encoder.py` checks that **libwebp** reads back what it wrote, which
+an encoder and decoder wrong in the same way would fail. 235 generated images pass.
 
 ## Known divergences from libwebp
 

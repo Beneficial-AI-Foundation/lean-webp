@@ -12,12 +12,14 @@ exploited in the wild. This decoder is built so that bug class cannot be written
 > **Status: the decoder is feature-complete for WebP lossless.** All four inverse
 > transforms, the colour cache, backward references and meta prefix codes are
 > implemented, and **1,000 of 1,000** generated images decode pixel-identically to
-> libwebp. No image has ever decoded to wrong pixels. **All 44 theorems are
-> proved — there is no `sorry` in the repository** — and none depends on
-> `native_decide`. One caveat belongs with that figure: the Kraft condition in the
-> specification was restated by length class in order to close the last proof, and
-> [docs/PROOFS.md](docs/PROOFS.md) explains what that does and does not establish.
-> Extended `VP8X` containers are refused — see [LIMITS.md](LIMITS.md).
+> libwebp. No image has ever decoded to wrong pixels. Of 45 theorems, **44 are
+> proved**; the one open statement is property 5, that decoding inverts encoding,
+> which is stated and tested but not proved. Two caveats belong with those
+> figures, both in [docs/PROOFS.md](docs/PROOFS.md): the specification's Kraft
+> condition was restated by length class in order to close another proof, and the
+> count went *up* by one `sorry` when the encoder was written, because the
+> property previously had no statement at all. Extended `VP8X` containers are
+> refused — see [LIMITS.md](LIMITS.md).
 
 ## Build
 
@@ -63,8 +65,9 @@ The CLI is for demonstrations and for the test harnesses, not for production
 pipelines:
 
 ```
-webp-verify decode <in.webp> [-o <out.png>]   decode, or explain the refusal
+webp-verify decode <in.webp> [-o <out.pam>]   decode, or explain the refusal
 webp-verify info   <in.webp>                  report format and dimensions
+webp-verify encode <in.pam>  -o <out.webp>    encode (minimal subset)
 ```
 
 Exit codes: `0` decoded, `1` usage or I/O error, `2` refused — do not pass the

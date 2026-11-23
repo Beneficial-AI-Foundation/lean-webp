@@ -6,22 +6,27 @@ Where a plain-English promise is weaker or narrower in Lean than it sounds in
 English, that is said here explicitly. This file is where the project is held to
 its claims; `README.md` and `LIMITS.md` must not claim more than it does.
 
-**Status: 44 theorems, all proved. No `sorry` anywhere in the repository.**
+**Status: 45 theorems, 44 proved, one open.** The open one is property 5 —
+decoding inverts encoding — which is stated, tested and unproved.
 
-No theorem depends on `sorryAx` or on `Lean.ofReduceBool` (`native_decide`).
-`scripts/check-axioms.sh` enforces that with an empty allowlist, and is
-negative-tested: planting a `sorry` makes it fail.
+No *proved* theorem depends on `sorryAx` or on `Lean.ofReduceBool`
+(`native_decide`). `scripts/check-axioms.sh` enforces that, naming the one open
+statement explicitly, and is negative-tested: planting a `sorry` makes it fail.
 
-Read the next two sections before quoting that. One of them records a change to
-the specification that was made in order to close the last proof.
+**The count got worse on purpose.** It was briefly "44 theorems, all proved, no
+`sorry` anywhere" — but only because property 5 had *no statement*, there being no
+encoder. A property with nothing to prove cannot have an unproved theorem, and
+reporting a clean sweep on that basis was flattering the result. Writing the
+encoder and stating the theorem moved it to 45 with one `sorry`, which is a worse
+headline and a more honest one.
 
-**And one thing the number does not say.** "Every theorem is proved" is not "every
-property is established". Property 5 — that decoding inverts encoding — has *no
-theorem at all*, because `LeanWebP/Encoder.lean` does not exist yet; a property
-with no statement cannot have an unproved one. Property 2 (termination) is carried
-by Lean accepting the definitions, and its theorem is trivially true and says so.
-Property 1 rests substantially on `scripts/check-gates.sh`, which is a grep, not a
-proof. The 44 figure counts theorems, and theorems are not the whole claim.
+**Two further things the number does not say.** Property 2 (termination) is
+carried by Lean accepting the definitions; its theorem is trivially true and says
+so. Property 1 rests substantially on `scripts/check-gates.sh`, which is a grep,
+not a proof. Theorems are not the whole claim.
+
+Read the next two sections as well. One records a change to the *specification*
+made in order to close another proof.
 
 ## Check it yourself
 
@@ -132,16 +137,28 @@ Verified end to end on day 2: a hand-built VP8L header declaring 16384×16384
 
 ### Property 5 — correct decoding
 
-**No statement yet, deliberately.** The theorem needs `LeanWebP/Encoder.lean`,
-which arrives on day 8. Writing it now against a stub encoder would mean
-committing a theorem that is false as stated with a `sorry` parked under it.
-The intended statement is recorded in `LeanWebP/Proofs/RoundTrip.lean`, with two
-conditions on its final form: the encoder's restriction (no transforms, single
-prefix-code group, no colour cache) must appear in the hypothesis rather than in
-prose, and the theorem must never be presented as the interoperability claim.
+**Stated, tested, not proved.** `Proofs.decode_encode` says that for an image the
+format can represent, `decode cfg (Encoder.encode img) = .ok img`. It carries the
+repository's only `sorry`.
 
-Agreement with libwebp is established by the conformance and differential suites.
-It is a **test result** and must be described as one every time.
+It covers only the subset `LeanWebP/Encoder.lean` emits: no transforms, no colour
+cache, no backward references, and a fixed 8-bit code per channel. That
+restriction is in the theorem's hypotheses and its scope, not only in prose.
+
+| Theorem | State |
+|---|---|
+| `Proofs.decode_encode` | **Open.** The file comment lists what proving it needs, in order; step 2 — that the fixed length-8 code decodes to the symbol it encodes — is the interesting and self-contained part. |
+
+**How it is tested instead.** `scripts/check-encoder.py` runs two checks per
+image: that this decoder reads back what the encoder wrote, and that **libwebp**
+does. Only the second holds the encoder to the format — an encoder and decoder
+wrong in the same way would pass the first and fail the second. 235 generated
+images across three size ranges pass both, and the libwebp check runs in CI.
+
+**This is not the interoperability claim.** Round-tripping against our own encoder
+says the decoder inverts that encoder. Agreement with libwebp across real files is
+`scripts/check-conformance.py`, is a test result, and is described as one every
+time it is mentioned.
 
 ### Property 6 — fail closed
 

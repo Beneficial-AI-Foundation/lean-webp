@@ -58,3 +58,6 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Proofs.symbols_match_count
 -- The specification link: Spec.kraftFrom <-> what the decoder runs.
 #print axioms LeanWebP.Proofs.kraft_condition_of_walk
+
+-- Property 5: stated, tested, not proved. The only `sorry` in the repository.
+#print axioms LeanWebP.Proofs.decode_encode
