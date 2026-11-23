@@ -59,3 +59,37 @@ regression to copying shows up as a failing test, not as a mystery on benchmark 
 `DecodeError` enumerates every refusal. The decoder returns `Except DecodeError α`
 and never crashes, never returns a partial image, and never reports success on a
 malformed stream. The CLI maps error constructors to exit codes.
+
+## What CVE-2023-4863 actually was, and why the design answers it
+
+Confirmed by diffing `src/utils/huffman_utils.c` between libwebp 1.3.1 and 1.3.2
+(both trees are built locally by `scripts/fetch-reference-tools.sh`).
+
+`BuildHuffmanTable` is called twice: once with `root_table == NULL` to *count*
+how many table entries the code needs, and once to *fill* them. In 1.3.1 the
+counting pass began with
+
+```c
+if (root_table == NULL) continue;
+```
+
+which skipped the body of the inner loop — and with it the `table += table_size`
+advance and the `NextTableBitSize` recomputation that accumulate the
+**second-level** table sizes. The counting pass therefore returned a total that
+omitted second-level tables, the caller allocated that undercounted buffer, and
+the filling pass wrote the second-level entries through `ReplicateValue` past the
+end of it. The 1.3.2 fix deletes the early `continue` and instead guards each
+individual `root_table` store, so counting and filling walk identical paths.
+
+The bug is a *disagreement between two computations of one size*. That is exactly
+the failure mode this project designs out rather than tests for: the table's
+length is a type index, the builder returns a vector of that length, and there is
+no second, separately-computed size for it to disagree with. A counting pass that
+diverges from the filling pass is not a bug you can write here — it does not
+typecheck.
+
+This is worth stating carefully in the write-up. The claim is not "Lean would
+have caught libwebp's bug"; a Lean program written with two independent size
+computations could have the same logic error. The claim is that carrying the size
+in the type removes the opportunity, and that the proof obligation shows up at
+compile time rather than in a fuzzer.
