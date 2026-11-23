@@ -131,3 +131,55 @@ To revisit after the sprint: build the Lean runtime and stdlib for wasm32 under
 Emscripten, then link this project's generated C against them. Track the upstream
 RFC first — doing it before upstream's own CI job is green means maintaining a
 fork of the runtime build.
+
+## The C API is a router, and that added a sixth property
+
+The library handles lossless WebP only, which means an adopter still needs
+another decoder for lossy VP8. The API is therefore shaped to say "not mine"
+explicitly rather than to impersonate a full WebP decoder: an API that mimics
+`WebPDecodeRGBA` and then fails on most real WebP files looks like a drop-in and
+is not one.
+
+Routing introduces a hazard the standalone decoder did not have. The natural C
+idiom --
+
+```c
+if (status != OK) { fall back to libwebp; }
+```
+
+-- produces something strictly worse than plain libwebp, because the files this
+decoder refuses are precisely the ones that should not reach libwebp. The
+refusal is the product; discarding it on failure discards the whole value.
+
+Three consequences, all of them structural rather than documented:
+
+1. **Three outcomes, not two.** `OK`, `NOT_LOSSLESS` (reached without reading any
+   lossless payload byte, so another decoder may have it) and `REJECTED` (nobody
+   may have it).
+2. **`ClosedError`.** Every function that runs after a VP8L chunk is located has
+   error type `{ e : DecodeError // e.disposition = .rejected }`. The two routable
+   constructors cannot be built at that type, so the body decoder is structurally
+   incapable of emitting a fall-through-safe error, now or after it grows.
+   `Proofs/FailClosed.lean` is property 6.
+3. **`VP8X` is refused, not routed.** An extended container may wrap a `VP8L`
+   chunk, so claiming "not mine" about one would hand a possibly-crafted lossless
+   stream onward. This turns the `VP8X` gap from a conformance nuisance into
+   something worth closing properly.
+
+`LeanWebPMayFallBack` is answered by the Lean core from the same classification
+the proofs reason about, not by a switch in the C glue, so the two cannot drift.
+
+Naming note: the entry points echo libwebp's, but `LeanWebPGetInfo` returns 0 on
+success (following libwebp's own `VP8StatusCode`, where `VP8_STATUS_OK` is 0),
+whereas `WebPGetInfo` returns 1. Truthiness is inverted; the header says so
+loudly, because a mechanical substitution would compile and misbehave.
+
+## Building the C API takes two compilers
+
+`leanc` compiles with `-nostdinc` and supplies no libc headers -- Lean's own
+generated C needs none -- so glue using `<string.h>` cannot be compiled with it.
+`scripts/build-c-api.sh` compiles the glue with the system compiler and links
+through `leanc`, which knows how to pull in the Lean runtime, GMP, libuv and the
+rest. The Lean side keeps the boundary narrow: `getInfo` packs its result into
+one integer, so the glue needs no `lean_ctor_get` calls and no knowledge of field
+layout.

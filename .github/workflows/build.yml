@@ -18,5 +18,10 @@ jobs:
       - name: Source gates
         run: ./scripts/check-gates.sh
 
+      - name: C API builds and its invariants hold
+        run: |
+          ./scripts/build-c-api.sh
+          ./.lake/build/capi/ctest tests/ffi/samples/*.webp
+
       # Release mode additionally requires zero `sorry` in LeanWebP/Proofs.
       # Enabled by the release workflow, not here, while the sprint is in progress.

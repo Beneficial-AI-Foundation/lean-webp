@@ -31,15 +31,15 @@ def pixelCount (hdr : Header) : Nat := hdr.width * hdr.height
 /-- The gate. Returns the bound as a proof when it passes, so the caller can
 hand it to the allocating decoder. -/
 def checkSize (hdr : Header) (cfg : Config) :
-    Except DecodeError (PLift (hdr.pixelCount ≤ cfg.maxPixels)) :=
+    Except ClosedError (PLift (hdr.pixelCount ≤ cfg.maxPixels)) :=
   if h : hdr.pixelCount ≤ cfg.maxPixels then
     .ok ⟨h⟩
   else
-    .error (.tooLarge hdr.pixelCount)
+    .error (ClosedError.tooLarge hdr.pixelCount)
 
 theorem checkSize_rejects_oversize (hdr : Header) (cfg : Config)
     (h : cfg.maxPixels < hdr.pixelCount) :
-    hdr.checkSize cfg = .error (.tooLarge hdr.pixelCount) := by
+    hdr.checkSize cfg = .error (ClosedError.tooLarge hdr.pixelCount) := by
   simp [checkSize, Nat.not_le.mpr h]
 
 end Header

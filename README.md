@@ -25,13 +25,44 @@ lake build
 
 ## Use
 
+The library is a **router, not a replacement**: it decodes lossless WebP and
+tells you when a file is something else, so you keep your existing decoder for
+lossy VP8 and other formats. Intended for pipelines that decode untrusted
+uploads, where each image is decoded once on ingest and the latency budget is
+generous.
+
+```c
+#include "lean_webp.h"
+
+LeanWebPInit();
+int w, h; uint8_t* rgba;
+switch (LeanWebPDecodeRGBA(data, size, &w, &h, &rgba)) {
+  case LEAN_WEBP_OK:           use(rgba, w, h); LeanWebPFree(rgba); break;
+  case LEAN_WEBP_NOT_LOSSLESS: fall_back_to_libwebp(data, size);    break;
+  case LEAN_WEBP_REJECTED:     reject_upload();                     break;
+}
+```
+
+**The three-way split is the whole point.** `if (status != LEAN_WEBP_OK) { use
+libwebp; }` makes your program strictly less safe than plain libwebp, because a
+crafted lossless file this library refuses is exactly the file you do not want
+reaching libwebp. Guard fall-backs with `LeanWebPMayFallBack(status)`.
+[ffi/lean_webp.h](ffi/lean_webp.h) spells this out.
+
+```bash
+./scripts/build-c-api.sh      # static library plus its test program
+```
+
+The CLI is for demonstrations and for the test harnesses, not for production
+pipelines:
+
 ```
 webp-verify decode <in.webp> [-o <out.png>]   decode, or explain the refusal
 webp-verify info   <in.webp>                  report format and dimensions
 ```
 
-Exit codes: `0` decoded, `1` usage or I/O error, `2` refused as invalid or
-malicious, `3` refused as valid but out of scope (lossy, animation).
+Exit codes: `0` decoded, `1` usage or I/O error, `2` refused — do not pass the
+bytes to another decoder, `3` not a lossless WebP — another decoder may have it.
 
 ## What is actually proved
 
@@ -50,7 +81,7 @@ attacked decoder. It does not stop spyware.
 | `LeanWebP/Spec/` | What "correct" means. Small, meant to be read by humans. |
 | `LeanWebP/Decoder/` | The code that runs. Reviewed via the proofs. |
 | `LeanWebP/Proofs/` | One file per property. |
-| `ffi/` | Thin C API, unproved and trusted. |
+| `ffi/` | The C API. Thin, unproved, trusted glue over the verified core. |
 | `Cli/` | `webp-verify`. |
 | `tests/`, `bench/` | Conformance, differential, fuzzing, attack corpus, benchmarks. |
 | `playground/` | Static page plus a thin HTTP wrapper around `webp-verify`. |
