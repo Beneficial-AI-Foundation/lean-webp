@@ -48,47 +48,84 @@ def transformName (code : UInt32) : String :=
   else if code == 2 then "subtract-green"
   else "colour-indexing"
 
-/-- Read the image body: optional meta prefix codes, then one prefix code group,
-then the pixels.
+/-- Read the colour cache declaration and hand its size and storage to `k`.
 
-Meta prefix codes may only be declared at the top level; a sub-resolution image
-does not read that bit at all, which is why `allowMeta` exists rather than the
-bit simply being refused. -/
-def decodeBodyWithCache {b : ByteArray} (width height : Nat) (allowMeta : Bool)
-    (cacheSize : Nat) (cache : ColorCache cacheSize) (r : BitReader b) :
-    Except ClosedError (Vector UInt32 (width * height) × BitReader b) := do
-  let r ←
-    if allowMeta then do
-      let (useMeta, r) ← r.readBits 1
-      if useMeta == 1 then
-        throw (ClosedError.notImplemented "meta prefix codes (entropy image)")
-      else
-        pure r
-    else
-      pure r
-  let (codes, r) ← Pixels.readGroupCodes cacheSize r
-  Pixels.decodePixels width codes r (Vector.replicate (width * height) 0) cache 0
-
-/-- Read an image stream: the colour cache declaration, then the body.
-
-Used both for the image itself and for the sub-resolution images that the
-predictor and colour transforms carry. Transforms are read by the caller, since
-only the top level may declare any. -/
-def decodeImageStream {b : ByteArray} (width height : Nat) (allowMeta : Bool)
-    (r : BitReader b) :
-    Except ClosedError (Vector UInt32 (width * height) × BitReader b) := do
+A continuation rather than a return value because the cache size is a runtime
+number that indexes the cache's type; returning it would need a dependent pair,
+and every caller immediately uses it anyway. -/
+def withColorCache {b : ByteArray} {α : Type} (r : BitReader b)
+    (k : (cacheSize : Nat) → ColorCache cacheSize → BitReader b → Except ClosedError α) :
+    Except ClosedError α := do
   let (useCache, r) ← r.readBits 1
   if useCache == 1 then do
     let (raw, r) ← r.readBits 4
     let bits := raw.toNat
     if hb : 1 ≤ bits ∧ bits ≤ maxCacheBits then
-      decodeBodyWithCache width height allowMeta (2 ^ bits)
-        (ColorCache.empty bits (Nat.le_trans hb.2 (by decide))) r
+      k (2 ^ bits) (ColorCache.empty bits (Nat.le_trans hb.2 (by decide))) r
     else
       throw (ClosedError.invalidHuffman
         s!"colour cache of {bits} bits is outside the permitted 1..{maxCacheBits}")
   else
-    decodeBodyWithCache width height allowMeta 0 ColorCache.absent r
+    k 0 ColorCache.absent r
+
+/-- A selector holding a single group, for streams without meta prefix codes. -/
+def singleGroup {cacheSize : Nat} (g : GroupCodes cacheSize) : CodeSelector cacheSize :=
+  { groups := #[g], entropy := #[], precision := 0, entropyWidth := 0 }
+
+/-- Decode a sub-resolution image stream.
+
+Used for the predictor and colour transform tile images, the colour indexing
+palette, and the entropy image itself. Such a stream may declare a colour cache
+but never transforms or meta prefix codes, which is why this is a separate
+function from the top-level decoder rather than a flag on it -- it also keeps the
+two from being mutually recursive. -/
+def decodeSubImage {b : ByteArray} (width height : Nat) (r : BitReader b) :
+    Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
+  withColorCache r fun cacheSize cache r => do
+    let (codes, r) ← Pixels.readGroupCodes cacheSize r
+    Pixels.decodePixels width (singleGroup codes) r
+      (Vector.replicate (width * height) 0) cache 0
+
+/-- Read `count` prefix code groups, in stream order. -/
+def readGroups {b : ByteArray} (cacheSize count : Nat) (r : BitReader b)
+    (acc : Array (GroupCodes cacheSize)) :
+    Except ClosedError (Array (GroupCodes cacheSize) × BitReader b) :=
+  match count with
+  | 0 => .ok (acc, r)
+  | count + 1 => do
+      let (g, r) ← Pixels.readGroupCodes cacheSize r
+      readGroups cacheSize count r (acc.push g)
+
+/-- Read the top-level image: colour cache, prefix codes, pixels.
+
+When the stream declares meta prefix codes, the image is divided into tiles and an
+entropy image at reduced resolution names a code group per tile. The group index
+is stored in each entropy pixel's red and green bytes.
+
+Unlike the reference this does not compact sparse group indices. libwebp remaps
+them to save memory when they are sparse, and reads and discards the codes of
+unused groups; since every group's codes are read from the stream either way, the
+bits consumed are identical and only storage differs. -/
+def decodeTopImage {b : ByteArray} (width height : Nat) (r : BitReader b) :
+    Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
+  withColorCache r fun cacheSize cache r => do
+    let (useMeta, r) ← r.readBits 1
+    let (sel, r) ←
+      if useMeta == 1 then do
+        let (precisionBits, r) ← r.readBits 3
+        let precision := precisionBits.toNat + 2
+        let tilesAcross := Transforms.subSampleSize width precision
+        let tilesDown := Transforms.subSampleSize height precision
+        let (image, r) ← decodeSubImage tilesAcross tilesDown r
+        let entropy := image.toArray.map (fun px : UInt32 => ((px >>> 8) &&& (0xffff : UInt32)).toNat)
+        let groupCount := entropy.foldl (fun m g => max m (g + 1)) 0
+        let (groups, r) ← readGroups cacheSize groupCount r #[]
+        pure (({ groups, entropy, precision, entropyWidth := tilesAcross } :
+          CodeSelector cacheSize), r)
+      else do
+        let (codes, r) ← Pixels.readGroupCodes cacheSize r
+        pure ((singleGroup codes), r)
+    Pixels.decodePixels width sel r (Vector.replicate (width * height) 0) cache 0
 
 /-- Read the transform list.
 
@@ -126,7 +163,7 @@ def readTransformList {b : ByteArray} (width height : Nat) (r : BitReader b)
             let bits := sizeBits.toNat + 2
             let tilesAcross := Transforms.subSampleSize width bits
             let tilesDown := Transforms.subSampleSize height bits
-            let (tiles, r) ← decodeImageStream tilesAcross tilesDown false r
+            let (tiles, r) ← decodeSubImage tilesAcross tilesDown r
             let transform :=
               if kind == 0 then Transform.predictor bits tilesAcross tiles.toArray
               else Transform.crossColor bits tilesAcross tiles.toArray
@@ -144,7 +181,7 @@ def readTransformList {b : ByteArray} (width height : Nat) (r : BitReader b)
               else if numColors > 2 then 2
               else 3
             let paletteBits := 8 / 2 ^ bits
-            let (stored, r) ← decodeImageStream numColors 1 false r
+            let (stored, r) ← decodeSubImage numColors 1 r
             let palette := Transforms.buildPalette paletteBits stored.toArray
             readTransformList (Transforms.subSampleSize width bits) height r fuel seen
               (Transform.colorIndexing bits paletteBits width palette :: acc)
@@ -153,7 +190,7 @@ def readTransformList {b : ByteArray} (width height : Nat) (r : BitReader b)
 def decodeStream {b : ByteArray} (width height : Nat) (hw : 0 < width)
     (r : BitReader b) : Except ClosedError (Vector UInt32 (width * height)) := do
   let (transforms, decodedWidth, r) ← readTransformList width height r 4 0 []
-  let (pixels, _) ← decodeImageStream decodedWidth height true r
+  let (pixels, _) ← decodeTopImage decodedWidth height r
   let final ← Transforms.applyAll transforms { width := decodedWidth, pixels := pixels }
   if h : final.width = width then
     return cast (by rw [h]) final.pixels

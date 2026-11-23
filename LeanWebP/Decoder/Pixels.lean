@@ -44,6 +44,40 @@ structure GroupCodes (cacheSize : Nat) where
   alpha : PrefixCode numLiteralCodes
   dist  : PrefixCode numDistanceCodes
 
+/-- Which prefix code group applies to which pixel.
+
+A stream may divide the image into tiles and give each its own group of five
+codes, selected through an "entropy image" at reduced resolution. With no meta
+prefix codes the stream has a single group and `precision` is zero. -/
+structure CodeSelector (cacheSize : Nat) where
+  groups : Array (GroupCodes cacheSize)
+  /-- Group index per tile. Empty when one group covers the image. -/
+  entropy : Array Nat
+  /-- Tile size as a bit shift. Zero means no tiling. -/
+  precision : Nat
+  /-- Tiles across the entropy image. -/
+  entropyWidth : Nat
+
+namespace CodeSelector
+
+/-- The group covering pixel `pos`.
+
+`none` means the stream named a group it did not supply, which is a malformed
+stream rather than a decoder limit. The reference asserts this cannot happen;
+here it is a refusal. -/
+def codesFor {cacheSize : Nat} (sel : CodeSelector cacheSize) (width pos : Nat) :
+    Option (GroupCodes cacheSize) :=
+  if sel.precision == 0 then
+    sel.groups[0]?
+  else
+    let tile := (pos / width / 2 ^ sel.precision) * sel.entropyWidth
+                + (pos % width / 2 ^ sel.precision)
+    match sel.entropy[tile]? with
+    | none => none
+    | some group => sel.groups[group]?
+
+end CodeSelector
+
 namespace Pixels
 
 variable {b : ByteArray}
@@ -67,13 +101,18 @@ def insertRun {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n
       insertRun (cache.insert (pixels[start]'hs)) pixels (start + 1) k (by omega)
 
 /-- Decode pixels from `pos` to the end of the image. -/
-def decodePixels {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize)
+def decodePixels {n cacheSize : Nat} (width : Nat) (sel : CodeSelector cacheSize)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cacheSize)
     (pos : Nat) : Except ClosedError (Vector UInt32 n × BitReader b) :=
   if hdone : n ≤ pos then
     .ok (pixels, r)
   else
     have hpos : pos < n := by omega
+    match sel.codesFor width pos with
+    | none =>
+        .error (ClosedError.invalidHuffman
+          "the entropy image names a prefix code group the stream did not supply")
+    | some codes =>
     match hgreen : codes.green.decodeSymbol r with
     | .error e => .error e
     | .ok (greenSym, r₁) =>
@@ -93,11 +132,11 @@ def decodePixels {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize
                           (UInt32.ofNat red.val <<< 16) |||
                           (green <<< 8) |||
                           UInt32.ofNat blue.val
-                        decodePixels width codes r₄ (pixels.set pos argb hpos)
+                        decodePixels width sel r₄ (pixels.set pos argb hpos)
                           (cache.insert argb) (pos + 1)
         | .cacheRef key hkey =>
             let argb := cache.lookup key hkey
-            decodePixels width codes r₁ (pixels.set pos argb hpos)
+            decodePixels width sel r₁ (pixels.set pos argb hpos)
               (cache.insert argb) (pos + 1)
         | .lengthCode sym hsym =>
             have hdistAlphabet : sym < numDistanceCodes :=
@@ -119,7 +158,7 @@ def decodePixels {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize
                               Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
                             let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
-                            decodePixels width codes r₄ copied
+                            decodePixels width sel r₄ copied
                               (insertRun cache copied pos len.val hend) (pos + len.val)
                           else
                             .error (ClosedError.invalidReference
