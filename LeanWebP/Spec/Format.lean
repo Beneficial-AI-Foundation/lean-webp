@@ -71,4 +71,71 @@ def distanceMapSize : Nat := 120
 /-- Shortest and longest backward-reference copy lengths. -/
 def minCopyLength : Nat := 1
 
+/-! ### The code-length code
+
+A prefix code's own code lengths are themselves prefix-coded. All constants below
+were read from libwebp 1.3.2 (`src/dec/vp8l_dec.c`, `src/webp/format_constants.h`)
+rather than recalled, since a single wrong entry would produce a decoder that
+fails only on some inputs. -/
+
+/-- Alphabet of the code-length code: lengths 0..15 plus three repeat codes. -/
+def numCodeLengthCodes : Nat := 19
+
+/-- Order in which the code-length code's own lengths appear in the bitstream.
+The common lengths come first so a short stream can omit the rest. -/
+def codeLengthCodeOrder : Array Nat :=
+  #[17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+/-- Symbols below this are literal code lengths; 16, 17 and 18 are repeat codes. -/
+def codeLengthLiterals : Nat := 16
+
+/-- Length assumed by "repeat the previous length" before any non-zero length has
+been seen. -/
+def defaultCodeLength : Nat := 8
+
+/-- The three repeat codes, named for what they do. Modelled as a type rather
+than as a pair of lookup tables so that the offsets' positivity -- which the
+decoding loop's termination depends on -- is a proved fact rather than an
+assumption about array contents. -/
+inductive RepeatCode where
+  /-- Symbol 16: repeat the previous non-zero length, 3 + read(2) times. -/
+  | previous
+  /-- Symbol 17: repeat zero, 3 + read(3) times. -/
+  | shortZero
+  /-- Symbol 18: repeat zero, 11 + read(7) times. -/
+  | longZero
+  deriving Repr, DecidableEq
+
+namespace RepeatCode
+
+def ofSymbol (code : Nat) : Option RepeatCode :=
+  if code == 16 then some .previous
+  else if code == 17 then some .shortZero
+  else if code == 18 then some .longZero
+  else none
+
+/-- Extra bits read after the symbol (libwebp's `kCodeLengthExtraBits`). -/
+def extraBits : RepeatCode → Nat
+  | previous => 2
+  | shortZero => 3
+  | longZero => 7
+
+/-- Base repeat count (libwebp's `kCodeLengthRepeatOffsets`). -/
+def offset : RepeatCode → Nat
+  | previous => 3
+  | shortZero => 3
+  | longZero => 11
+
+/-- Whether the run repeats the previous length or zero. -/
+def repeatsPrevious : RepeatCode → Bool
+  | previous => true
+  | shortZero => false
+  | longZero => false
+
+/-- Every run is at least three long. The code-length loop's measure depends on
+this: a zero-length run would not advance the output and the loop would not
+terminate. -/
+theorem offset_pos (c : RepeatCode) : 0 < c.offset := by cases c <;> decide
+
+end RepeatCode
 end LeanWebP.Spec

@@ -88,17 +88,21 @@ private def canonicalOrder {n : Nat} (lengths : Vector Nat n) : Array (Fin n) :=
 Refuses, with a reason: a length above 15, an over-subscribed assignment, an
 assignment where no symbol is coded, and an incomplete assignment.
 
-Note on strictness: a normal (non-simple) assignment naming exactly one symbol is
-refused here as incomplete, since its Kraft sum is not saturated. libwebp may
-accept that shape; it is listed as an open question in `docs/DESIGN.md` to be
-settled against the reference during conformance testing rather than guessed at
-now. -/
+An assignment naming exactly one symbol becomes a zero-bit code, matching
+libwebp: `BuildHuffmanTable` in `src/utils/huffman_utils.c` special-cases one
+coded value with `code.bits = 0`. Its Kraft sum is not saturated, so the
+completeness test is applied only from two symbols upward -- which also matches
+libwebp, whose test is that the tree is full (`num_nodes == 2 * leaves - 1`). -/
 def build {n : Nat} (lengths : Vector Nat n) : Except ClosedError (PrefixCode n) := do
   let counts ← tally lengths
   let unused ← kraftWalk counts 1 1
   let symbols := canonicalOrder lengths
   if symbols.isEmpty then
     throw (ClosedError.invalidHuffman "no symbol is assigned a code")
+  else if symbols.size == 1 then
+    match symbols[0]? with
+    | some s => return .single s
+    | none => throw (ClosedError.invalidHuffman "single-symbol code has no symbol")
   else if unused != 0 then
     throw (ClosedError.invalidHuffman
       "incomplete code: the length assignment does not saturate the code space")

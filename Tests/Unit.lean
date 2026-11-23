@@ -76,10 +76,68 @@ def prefixCodeChecks : List Check :=
       (buildOf (vec (n := 3) #[1,1,1])) "error invalidHuffman"
   , expectEq "incomplete lengths are refused"
       (buildOf (vec (n := 2) #[1,2])) "error invalidHuffman"
+  , expectEq "one coded symbol is a zero-bit code, as in libwebp"
+      (buildOf (vec (n := 3) #[0,5,0])) "built single"
   , expectEq "a length above 15 is refused"
       (buildOf (vec (n := 2) #[16,1])) "error invalidHuffman"
   , expectEq "an assignment coding nothing is refused"
       (buildOf (vec (n := 3) #[0,0,0])) "error invalidHuffman"
+  ]
+
+/-- Render what `readPrefixCode` produced, and how many bits it consumed. -/
+def readPrefixCodeOf (numSymbols : Nat) (bs : List UInt8) : String :=
+  let b := bytes bs
+  match CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
+  | .ok (.single s, r) => s!"single {s.val}, {r.pos} bits"
+  | .ok (.canonical _ syms, r) =>
+      s!"canonical {syms.map Fin.val |>.toList}, {r.pos} bits"
+  | .error e => s!"error {e.val.tag}"
+
+/-- Read a prefix code, then decode `count` symbols with it. -/
+def readThenDecode (numSymbols : Nat) (bs : List UInt8) (count : Nat) : String :=
+  let b := bytes bs
+  match CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
+  | .error e => s!"error {e.val.tag}"
+  | .ok (pc, r) =>
+      let rec go (r : BitReader b) (k : Nat) (acc : List Nat) : String :=
+        match k with
+        | 0 => toString acc.reverse
+        | k + 1 =>
+            match pc.decodeSymbol r with
+            | .ok (s, r') => go r' k (s.val :: acc)
+            | .error e => s!"error {e.val.tag}"
+      go r count []
+
+/- Hand-built bitstreams, least-significant-bit first within each byte.
+
+  simple, two symbols, 1-bit first symbol = 1, 8-bit second symbol = 0
+    bits  1 | 1 | 0 | 1 | 00000000                     -> 0x0B 0x00
+  Canonical order sorts by symbol within a length, so symbol 0 takes code 0 and
+  symbol 1 takes code 1 -- the opposite of the order they were read in.
+
+  simple, one symbol, 1-bit symbol = 1
+    bits  1 | 0 | 0 | 1                                -> 0x09
+
+  simple, one symbol, 8-bit symbol = 200, against a 4-symbol alphabet
+    bits  1 | 0 | 1 | 00010011                         -> 0x45 0x06
+
+  normal, 4 code-length codes, lengths 0,0,1,1 for slots 17,18,0,1, no
+  max_symbol, then two length-1 symbols
+    bits  0 | 0000 | 000 000 100 100 | 0 | 1 1         -> 0x00 0x48 0x0C
+-/
+def prefixCodeReadChecks : List Check :=
+  [ expectEq "simple form, two symbols, canonical order by symbol"
+      (readPrefixCodeOf 4 [0x0B, 0x00]) "canonical [0, 1], 12 bits"
+  , expectEq "a code read from the stream then decodes from the same reader"
+      -- The four bits left in byte 0 after the 12-bit code are zeros, and
+      -- symbol 0 holds code 0, so both decoded symbols are 0.
+      (readThenDecode 4 [0x0B, 0x00] 2) "[0, 0]"
+  , expectEq "simple form, one symbol, is a zero-bit code"
+      (readPrefixCodeOf 4 [0x09]) "single 1, 4 bits"
+  , expectEq "simple form refuses a symbol outside the alphabet"
+      (readPrefixCodeOf 4 [0x45, 0x06]) "error invalidHuffman"
+  , expectEq "normal form reads code lengths through the code-length code"
+      (readPrefixCodeOf 2 [0x00, 0x48, 0x0C]) "canonical [0, 1], 20 bits"
   ]
 
 /-- Render a header inspection. -/
@@ -115,7 +173,7 @@ def fileChecks : IO (List Check) := do
     ]
 
 def main : IO UInt32 := do
-  let checks := bitReaderChecks ++ prefixCodeChecks ++ (← fileChecks)
+  let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks ++ (← fileChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"
