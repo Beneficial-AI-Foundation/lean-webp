@@ -1,0 +1,113 @@
+diff --git a/LeanWebP/Decoder/Fast/PreparedKernel.lean b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+index ca2037b..b506ee7 100644
+--- a/LeanWebP/Decoder/Fast/PreparedKernel.lean
++++ b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+@@ -490,11 +490,24 @@ private theorem withSpan_spec {cs lim} {α : Type} (groups : PreparedSelector cs
+     · intro h; exact noneOK h
+     · intro g h; exact someOK _ _ _ h
+ 
++@[inline] private def setPosition {n} (pixels : Vector UInt32 n) (index : USize)
++    (pixel : UInt32) (hi : index.toNat < n) : Vector UInt32 n :=
++  ⟨pixels.toArray.uset index pixel (by simpa using hi), by simp⟩
++
++private theorem setPosition_eq {n} (pixels : Vector UInt32 n) (index : USize)
++    (pixel : UInt32) (hi : index.toNat < n) :
++    setPosition pixels index pixel hi = pixels.set index.toNat pixel hi := rfl
++
++private theorem positionInc (index : USize) (hi : index.toNat + 1 < USize.size) :
++    (index + 1).toNat = index.toNat + 1 := by
++  rw [USize.toNat_add, USize.toNat_one, Nat.mod_eq_of_lt hi]
++
+ /-- At most 56 consumed bits in a live eight-byte reservoir. Refill after
+ 24 bits so all four eight-bit peeks of the next literal fit. -/
+ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+     (base : BitReader b) (room : Fits base) (word : UInt64) (hw : word = gather base room)
+     (al : UInt32) (hal : al.toNat=base.pos%8) (used : UInt32) (hu : used.toNat ≤ 56) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat)
++    (index : USize) (indexEq : index.toNat = pos) (hnsize : n < USize.size)
+     (side : Nat) (hs : side = tileSide groups.precision)
+     (cached : PreparedGroup cs) (stop : Nat) (valid : Holds groups width pos stop cached) :
+     Except ClosedError (Vector UInt32 n × BitReader b) :=
+@@ -509,13 +522,24 @@ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+         (fun k hk stage _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
+           (fun pc t => firstAt base room word k hk pc t) width group (cursor base room k (by omega)) stage pixels cache pos hp
+           (fun rr v c j hj => if hr : Fits rr then
+-              go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j side hs group bound (fun k lo hi => good k (by omega) hi)
++              if hjsize : j < USize.size then
++                go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j
++                  (.ofNat j) (USize.toNat_ofNat_of_lt' hjsize) hnsize side hs group bound
++                  (fun k lo hi => good k (by omega) hi)
++              else MultiLookup.loop width groups rr v c j
+             else MultiLookup.loop width groups rr v c j))
+-        (fun px off bitBound _ => go width groups base room word hw al hal off bitBound
+-          (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) side hs group bound (fun j lo hi => good j (by omega) hi)))
++        (fun px off bitBound _ =>
++          let nextIndex := index + 1
++          have hnextIndex : nextIndex.toNat = pos + 1 := by
++            rw [show nextIndex = index + 1 from rfl, positionInc index (by omega), indexEq]
++          go width groups base room word hw al hal off bitBound
++            (setPosition pixels index px (by rw [indexEq]; omega))
++            (Fast.ColorCache.insert cache px) (pos+1) nextIndex hnextIndex hnsize side hs group bound
++            (fun j lo hi => good j (by omega) hi)))
+   else
+     let cur := cursor base room used.toNat hu
+-    if hr : Fits cur then go width groups cur hr (gather cur hr) rfl (alignment cur) (alignment_eq cur) 0 (by decide) pixels cache pos side hs cached stop valid
++    if hr : Fits cur then go width groups cur hr (gather cur hr) rfl (alignment cur) (alignment_eq cur) 0 (by decide)
++      pixels cache pos index indexEq hnsize side hs cached stop valid
+     else MultiLookup.loop width groups cur pixels cache pos
+ termination_by (n-pos, if used.toNat ≤ 24 then 0 else 1)
+ decreasing_by all_goals simp_wf <;> first | (apply Prod.Lex.left; omega) | (apply Prod.Lex.right; simp [show ¬used.toNat ≤ 24 by exact ‹¬used≤24›])
+@@ -523,9 +547,10 @@ decreasing_by all_goals simp_wf <;> first | (apply Prod.Lex.left; omega) | (appl
+ private theorem go_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+     (base : BitReader b) (room : Fits base) (word : UInt64) (hw : word = gather base room)
+     (al : UInt32) (hal : al.toNat=base.pos%8) (used : UInt32) (hu : used.toNat ≤ 56) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat)
++    (index : USize) (indexEq : index.toNat = pos) (hnsize : n < USize.size)
+     (side : Nat) (hs : side = tileSide groups.precision)
+     (cached : PreparedGroup cs) (stop : Nat) (valid : Holds groups width pos stop cached) :
+-    go width groups base room word hw al hal used hu pixels cache pos side hs cached stop valid =
++    go width groups base room word hw al hal used hu pixels cache pos index indexEq hnsize side hs cached stop valid =
+       MultiLookup.loop width groups (cursor base room used.toNat hu) pixels cache pos := by
+   rw [go]
+   split
+@@ -545,23 +570,28 @@ private theorem go_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim
+           apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
+           intro rr v c j hj
+           split
+-          · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++          · split
++            · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j
++                (.ofNat j) (USize.toNat_ofNat_of_lt' (by assumption)) hnsize _ _ _ _ _
++            · rfl
+           · rfl
+         · intro px k hk ok
++          simp only [setPosition_eq, indexEq]
+           rw [go_eq]
+           exact writes_eq width groups group _ _ pixels cache pos (by omega) hg px ok
+     next spent =>
+       dsimp only
+       split
+-      · exact go_eq width groups _ _ _ rfl _ (alignment_eq _) 0 (by decide) _ _ pos _ _ _ _ _
++      · exact go_eq width groups _ _ _ rfl _ (alignment_eq _) 0 (by decide) _ _ pos index indexEq hnsize _ _ _ _ _
+       · rfl
+ termination_by (n-pos, if used.toNat ≤ 24 then 0 else 1)
+ decreasing_by all_goals simp_wf <;> first | (apply Prod.Lex.left; omega) | (apply Prod.Lex.right; simp [show ¬used.toNat ≤ 24 by exact ‹¬used≤24›])
+ 
+ def run {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
+-  if h : Fits r ∧ 1 < groups.groups.size then
++  if h : Fits r ∧ 1 < groups.groups.size ∧ 32768 ≤ n ∧ n < USize.size ∧ pos < USize.size then
+     go width groups r h.1 (gather r h.1) rfl (alignment r) (alignment_eq r) 0 (by decide) pixels cache pos
++      (.ofNat pos) (USize.toNat_ofNat_of_lt' h.2.2.2.2) h.2.2.2.1
+       (tileSide groups.precision) rfl (groups.groups[0]'(by have := h.2; omega)) 0 (by intro j _ hi; omega)
+   else MultiLookup.loop width groups r pixels cache pos
+ 
+@@ -570,7 +600,9 @@ theorem run_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+     run width groups r pixels cache pos = MultiLookup.loop width groups r pixels cache pos := by
+   unfold run
+   split
+-  · exact go_eq width groups r _ _ rfl _ (alignment_eq _) 0 (by decide) pixels cache pos _ _ _ _ _
++  · rename_i h
++    exact go_eq width groups r h.1 _ rfl _ (alignment_eq _) 0 (by decide) pixels cache pos
++      (.ofNat pos) (USize.toNat_ofNat_of_lt' h.2.2.2.2) h.2.2.2.1 _ _ _ _ _
+   · rfl
+ 
+ /-- Use the W7 admission gate and fallback, substituting the prepared reservoir loop. -/
