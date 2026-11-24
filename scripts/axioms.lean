@@ -132,3 +132,9 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.LengthReservoir.wordLoop_eq
 #print axioms LeanWebP.Fast.LengthReservoir.readLengths_eq
 #print axioms LeanWebP.Fast.CodeLengths.readOrdered_eq_ref
+#print axioms LeanWebP.BulkWindow.room
+#print axioms LeanWebP.BulkWindow.pairAt
+#print axioms LeanWebP.BulkWindow.keyAt_eq
+#print axioms LeanWebP.BulkLiteral.channel_sound
+#print axioms LeanWebP.BulkLiteral.Hit.sound
+#print axioms LeanWebP.BulkLiteral.attempt
