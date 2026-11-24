@@ -1,14 +1,14 @@
 # VP8L optimization progress
 
-**DRAFT.** The accepted single-pass histogram at `9b5b951` takes **18.280× libwebp time** on the development set. The integration rerun measured **18.174×**. Final qualification is pending. [Performance contract](plan.md)
+**DRAFT.** The accepted decoder at `a95f43c` takes **13.408× libwebp time** on the development set. The integration rerun measured **13.213×**. Final qualification is pending. [Performance contract](plan.md)
 
 | Dispatch field | Current value |
 |---|---|
 | Integration branch and base | `perf/verified-vp8l-optimization` → `main` |
-| Next assignment | **W2**, use a right shift to locate predictor and cross-color tiles. Prove equality to division by the tile side length and compose through the transform chain. |
+| Next assignment | **W3**, use a right shift in the color-cache hash on the public pixel path. Prove complete cache and pixel-loop equality, including overlapping runs and colliding slots. |
 | W0 deliverables | [Commands and corpus contract](bench/README.md), [measurements, resource baseline and profiles](bench/evidence/w0/README.md) |
 | Performance comparator | libwebp `v1.6.0`, upstream commit `4fa21912338357f89e4fd51cf2368325b59e9bd9`. Existing conformance comparator is `1.3.2`. |
-| Next decision | Compare W2 with `9b5b951` using `python3 -I bench/run.py quick`. Test for at least 20% lower large-image and sprite latency and an improved mixed score. |
+| Next decision | Compare W3 with `a95f43c` using `python3 -I bench/run.py quick`. Test for at least 25% lower dev-palette and 15% lower dev-large latency and an improved mixed score. |
 
 ## Recorded runs
 
@@ -22,6 +22,8 @@
 | W1 · 2026-11-24 | Single-pass tally at `9b5b951`, W0 contract and manifest. Two clean quick runs on the experiment branch, followed by a third run on the integrated tree. | Head/libwebp **18.280×**, **18.464×**, **18.174×**. Integration head/frozen **0.6469×**, upper bound 0.6501×. Icon and narrow latencies fell 68.2% and 60.5% in the primary run. 110 checks, 55 axiom reports and 1,000/1,000 conformance cases passed. | Accept W1. The inverse transforms account for 33.6% of class-weighted samples. Tile coordinate powers in the predictor and cross-color loops account for 21.7%. [Results and proofs](bench/evidence/w1/README.md) · [Integration rerun](bench/evidence/w1-integration/quick.tar.gz) |
 | P4a · 2026-11-24 | Independent tile-coordinate experiment against frozen Lean on CPU 7. Right shifts replace division by powers of two in two transform loops. Lean verified the whole experimental decoder against `decodeRef`. | Six-round head/frozen **0.8291×** (upper 0.8326×). Sprite **0.5783×**, large **0.5985×**. All 28 manifest checks passed. | Carry the component proof to W2 and measure on W1. [Prototype sources and raw samples](bench/evidence/component-trials/w0-prototypes.tar.gz) |
 | P4b · 2026-11-24 | Independent color-cache experiment against frozen Lean on CPU 6. Replace the power/division in the cache index with a right shift. Lean verified whole-decoder equality. | Six-round head/frozen **0.8993×** (upper 0.9013×), palette **0.5339×**, large **0.7857×**. Five images took 0.4–2.6% longer. All 28 manifest checks passed. | Retain the component for a later public-path trial if supported by the integrated profile. CPU 6 and concurrent development limit comparisons with official runs. [Sources and raw samples](bench/evidence/component-trials/w0-prototypes.tar.gz) |
+| W2 · 2026-11-24 | Predictor and cross-color tile shifts at `a95f43c`. Tested from clean builds of the candidate and integrated tree. | Sprite time fell from 374.3 to 121.8 µs and large-image time from 144.0 to 82.3 ms. Head/libwebp **13.408×** and **13.213×** (integration upper bound 13.248×), integration head/frozen 0.4720×. Allocation counts matched W1. All 117 checks, 58 audited declarations, and 1,000/1,000 independent cases passed. | Accept W2. Dispatch the pretested cache hash. Its power/division accounts for 75.4% of dev-palette and 40.2% of dev-large, with a 1.207× ideal mixed speedup ceiling. Investigate bounded prefix lookup on a separate path. [W2 evidence](bench/evidence/w2/README.md) · [Integration rerun](bench/evidence/w2-integration/quick.tar.gz) |
+| P5 · 2026-11-24 | Two independent symbol-ordering alternatives against W1. Six paired rounds on CPU 6 compared the W1 runner with sparse length-class scanning and one-pass stable buckets. Both prototypes proved equality to the W1 decoder and passed the full manifest. | Mixed time relative to W1 was **0.8897×** for skipping empty length classes and **0.8854×** for stable buckets. Icon fell to 0.645× and 0.650× respectively. Noise rose to 1.012× and 1.013×. | Retain both results. The simpler sparse scan uses the existing histogram. Re-evaluate if prefix ordering leads a subsequent profile. [Prototype sources and all paired batches](bench/evidence/component-trials/w1-symbol-order.tar.gz) |
 
 The historical figures are 355 ms versus 13 ms on 512×512 noise, and 29 ms versus 3.5 ms on a 180×180 gradient. These are two measurements from the repository and are excluded from the new benchmark series. The host's pkg-config reports libwebp 1.5.0, so the W0 speed runner must verify which library it actually loads. [Historical measurements](LIMITS.md)
 
