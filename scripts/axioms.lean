@@ -53,6 +53,18 @@ open LeanWebP LeanWebP.Proofs
 -- The specification link: Spec.kraftFrom <-> what the decoder runs.
 #print axioms LeanWebP.Proofs.kraft_condition_of_walk
 
+#print axioms LeanWebP.Fast.PrefixCode.countsOfFrom_get
+#print axioms LeanWebP.Fast.PrefixCode.countsOf_get
+#print axioms LeanWebP.Fast.PrefixCode.countsOf_eq_ref
+#print axioms LeanWebP.Fast.PrefixCode.build_eq_ref
+#print axioms LeanWebP.Fast.CodeLengths.readPrefixCode_eq_ref
+#print axioms LeanWebP.Fast.readGroupCodes_eq_ref
+#print axioms LeanWebP.Fast.decodeSubImage_eq_ref
+#print axioms LeanWebP.Fast.readGroups_eq_ref
+#print axioms LeanWebP.Fast.decodeTopImage_eq_ref
+#print axioms LeanWebP.Fast.readTransformList_eq_ref
+#print axioms LeanWebP.Fast.decodeStream_eq_ref
+#print axioms LeanWebP.Fast.decodeBody_eq_ref
 #print axioms LeanWebP.decode_eq_ref
 #print axioms LeanWebP.decode
 #print axioms LeanWebP.decodeRef
