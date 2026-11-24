@@ -1,0 +1,22 @@
+{
+  "MultiLookup": {
+    "arithmetic": [
+      "lean_nat_div",
+      "lean_nat_shiftr",
+      "lean_nat_mod",
+      "lean_nat_shiftr"
+    ],
+    "direct_loop_call": "lp_lean_x2dwebp_LeanWebP_Fast_MultiLookup_loop",
+    "selector": "lp_lean_x2dwebp_LeanWebP_Fast_MultiLookup_PreparedSelector_select___redArg"
+  },
+  "Pixels": {
+    "arithmetic": [
+      "lean_nat_div",
+      "lean_nat_shiftr",
+      "lean_nat_mod",
+      "lean_nat_shiftr"
+    ],
+    "direct_loop_call": "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Pixels_0__LeanWebP_Fast_Pixels_decodePixelsWith___at___00LeanWebP_Fast_Pixels_decodePixels_spec__0",
+    "selector": "lp_lean_x2dwebp_LeanWebP_Fast_Pixels_selectGroup___redArg"
+  }
+}
