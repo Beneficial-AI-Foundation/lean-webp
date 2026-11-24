@@ -113,7 +113,10 @@ decreasing_by all_goals omega
 def decodePixels {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
     Except ClosedError (Vector UInt32 n × BitReader b) :=
-  decodePixelsWith Fast.ColorCache.insert width sel r pixels cache pos
+  if size = 0 then
+    LeanWebP.Pixels.decodePixels width sel r pixels cache pos
+  else
+    decodePixelsWith Fast.ColorCache.insert width sel r pixels cache pos
 
 theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
@@ -122,7 +125,9 @@ theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : 
   have hinsert : @Fast.ColorCache.insert size = @LeanWebP.ColorCache.insert size :=
     funext fun cc => funext (Fast.ColorCache.insert_eq_ref cc)
   unfold decodePixels
-  rw [hinsert]
-  rfl'
+  split
+  · rfl
+  · rw [hinsert]
+    rfl'
 
 end LeanWebP.Fast.Pixels
