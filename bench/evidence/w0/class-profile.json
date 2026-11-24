@@ -1,0 +1,90 @@
+{
+  "icon": {
+    "color cache": 0.0635593220338983,
+    "copy and cache insert": 0.003389830508474576,
+    "inverse transforms": 0.0,
+    "other": 0.003389830508474576,
+    "other pixel loop": 0.011016949152542373,
+    "other prefix setup": 0.05423728813559322,
+    "prefix histogram": 0.7203389830508474,
+    "prefix ordering": 0.12033898305084746,
+    "symbol lookup": 0.023728813559322035
+  },
+  "large": {
+    "color cache": 0.22998296422487224,
+    "copy and cache insert": 0.0068143100511073255,
+    "inverse transforms": 0.575809199318569,
+    "other": 0.002555366269165247,
+    "other pixel loop": 0.0817717206132879,
+    "other prefix setup": 0.0,
+    "prefix histogram": 0.015332197614991482,
+    "prefix ordering": 0.005110732538330494,
+    "symbol lookup": 0.08262350936967632
+  },
+  "narrow": {
+    "color cache": 0.004739336492890996,
+    "copy and cache insert": 0.005687203791469194,
+    "inverse transforms": 0.20568720379146918,
+    "other": 0.004739336492890996,
+    "other pixel loop": 0.0009478672985781991,
+    "other prefix setup": 0.02085308056872038,
+    "prefix histogram": 0.6521327014218009,
+    "prefix ordering": 0.1004739336492891,
+    "symbol lookup": 0.004739336492890996
+  },
+  "noise": {
+    "color cache": 0.0,
+    "copy and cache insert": 0.0,
+    "inverse transforms": 0.0,
+    "other": 0.004119464469618949,
+    "other pixel loop": 0.08856848609680741,
+    "other prefix setup": 0.005149330587023687,
+    "prefix histogram": 0.061791967044284246,
+    "prefix ordering": 0.01132852729145211,
+    "symbol lookup": 0.8290422245108136
+  },
+  "palette": {
+    "color cache": 0.44570844725765396,
+    "copy and cache insert": 0.023430469454336345,
+    "inverse transforms": 0.20141040564851342,
+    "other": 0.007418718945112062,
+    "other pixel loop": 0.09510250522759844,
+    "other prefix setup": 0.010087275668554264,
+    "prefix histogram": 0.1168291344376712,
+    "prefix ordering": 0.01782592609910821,
+    "symbol lookup": 0.08218711726145211
+  },
+  "photo": {
+    "color cache": 0.001876172607879925,
+    "copy and cache insert": 0.0009380863039399625,
+    "inverse transforms": 0.2861163227016886,
+    "other": 0.001876172607879925,
+    "other pixel loop": 0.1894934333958724,
+    "other prefix setup": 0.005628517823639775,
+    "prefix histogram": 0.06660412757973734,
+    "prefix ordering": 0.017823639774859287,
+    "symbol lookup": 0.42964352720450283
+  },
+  "sprite": {
+    "color cache": 0.01694915254237288,
+    "copy and cache insert": 0.02230151650312221,
+    "inverse transforms": 0.5263157894736842,
+    "other": 0.015165031222123104,
+    "other pixel loop": 0.0044603033006244425,
+    "other prefix setup": 0.01784121320249777,
+    "prefix histogram": 0.3434433541480821,
+    "prefix ordering": 0.05084745762711865,
+    "symbol lookup": 0.0026761819803746653
+  },
+  "texture": {
+    "color cache": 0.0804162724692526,
+    "copy and cache insert": 0.152317880794702,
+    "inverse transforms": 0.0946073793755913,
+    "other": 0.04446546830652791,
+    "other pixel loop": 0.039735099337748346,
+    "other prefix setup": 0.03500473036896878,
+    "prefix histogram": 0.44370860927152317,
+    "prefix ordering": 0.09366130558183539,
+    "symbol lookup": 0.01608325449385052
+  }
+}
