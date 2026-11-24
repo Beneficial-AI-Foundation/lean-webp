@@ -1,0 +1,62 @@
+{
+  "affinity": [
+    7
+  ],
+  "bootstrap_draws": 10000,
+  "command": "python3 -I bench/run.py quick",
+  "commands": [
+    "./scripts/fetch-reference-tools.sh",
+    "bench/build.sh",
+    "./scripts/check.sh"
+  ],
+  "conformance_version": "1.3.2",
+  "core": 7,
+  "coverage_sha256": "aca851090a772bcc17082754abdbfafa2ad82d2b40c9a2198b56c8f79e439253",
+  "cpu": "Architecture:                            aarch64\nCPU op-mode(s):                          64-bit\nByte Order:                              Little Endian\nCPU(s):                                  8\nOn-line CPU(s) list:                     0-7\nVendor ID:                               Apple\nModel name:                              -\nModel:                                   0\nThread(s) per core:                      1\nCore(s) per cluster:                     8\nSocket(s):                               -\nCluster(s):                              1\nStepping:                                0x0\nBogoMIPS:                                48.00\nFlags:                                   fp asimd aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm sb dcpodp flagm2 frint i8mm bf16 afp sme smei16i64 smef64f64 smei8i32 smef16f32 smeb16f32 smef32f32 ebf16 sme2 sme2p1 smei16i32 smebi32i32 smeb16b16 smef16f16\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Vulnerable\nVulnerability Spectre v1:                Mitigation; __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; CSV2, but not BHB\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+  "cpuinfo": "processor\t: 0\nBogoMIPS\t: 48.00\nFeatures\t: fp asimd aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm sb dcpodp flagm2 frint i8mm bf16 afp sme smei16i64 smef64f64 smei8i32 smef16f32 smeb16f32 smef32f32 ebf16 sme2 sme2p1 smei16i32 smebi32i32 smeb16b16 smef16f16\nCPU implementer\t: 0x61\nCPU architecture: 8\nCPU variant\t: 0x0\nCPU part\t: 0x000\nCPU revision\t: 0",
+  "dirty": "",
+  "final_load": [
+    1.61474609375,
+    1.099609375,
+    0.78857421875
+  ],
+  "finished_utc": "2026-11-24T01:43:25.439376+00:00",
+  "frozen": "8c58edf5ee716d93cd3b06d6256b97807c8514ae",
+  "gcc": "gcc (Debian 14.2.0-19+deb13u0+dhi8) 14.2.0",
+  "git_branch": "w2/transform-tiles",
+  "governor": "unavailable in guest",
+  "head": "a95f43c00d3936d3ad07876e8ed9d865d5673a2b",
+  "initial_load": [
+    1.15087890625,
+    0.951171875,
+    0.72509765625
+  ],
+  "isa": [
+    "WEBP_USE_NEON"
+  ],
+  "lean": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "lean_compile": ".> /home/agent/.elan/toolchains/leanprover--lean4---v4.36.0/bin/clang -c -o /home/agent/workspace/lean-webp/.lake/build/ir/LeanWebP/Decoder/Decode.c.o.export /home/agent/workspace/lean-webp/.lake/build/ir/LeanWebP/Decoder/Decode.c -I /home/agent/.elan/toolchains/leanprover--lean4---v4.36.0/include -fstack-clash-protection -ffp-contract=off -fdata-sections -ffunction-sections -fPIC -fvisibility=hidden -Wno-unused-command-line-argument --sysroot /home/agent/.elan/toolchains/leanprover--lean4---v4.36.0 -nostdinc -isystem /home/agent/.elan/toolchains/leanprover--lean4---v4.36.0/include/clang -O3 -DNDEBUG -DLEAN_EXPORTING",
+  "lean_compiler": "clang version 23.1.1 (https://github.com/llvm/llvm-project 6dfe1677ab8dffbc6ec13d53a1e0215d75147689)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/agent/.elan/toolchains/leanprover--lean4---v4.36.0/bin",
+  "libwebp_archive_sha256": "4dbe2056602f593405c60fb75480dea4542defb9b973ad1a77d160fb914ef9a6",
+  "libwebp_commit": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+  "libwebp_flags": "-O3 -DNDEBUG -march=native -DWEBP_USE_THREAD",
+  "libwebp_version": "1.6.0 (runtime assertion)",
+  "linked": "linux-vdso.so.1 (0x0000ffffb2e88000)\n\tlibc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffb2850000)\n\tlibpthread.so.0 => /lib/aarch64-linux-gnu/libpthread.so.0 (0x0000ffffb2820000)\n\tlibdl.so.2 => /lib/aarch64-linux-gnu/libdl.so.2 (0x0000ffffb27f0000)\n\tlibrt.so.1 => /lib/aarch64-linux-gnu/librt.so.1 (0x0000ffffb27c0000)\n\tlibm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffb2710000)\n\t/lib/ld-linux-aarch64.so.1 (0x0000ffffb2e50000)",
+  "machine_id_sha256": "78b7d5fac5d2c3be68a2745c7dc0736f4e55cef748f75516774479e05830c9ac",
+  "manifest_sha256": "ac45cebc54901540c3eb581eb8de58d9c8a6e640485b97246a367e50aa4d9219",
+  "min_batch_ns": 100000000,
+  "mode": "quick",
+  "rounds": 6,
+  "runner_sha256": "9039c2dd1c95947d5e3a4e765d4a5e187478eb87c93c58d4fadb251e593d5012",
+  "seed": 20261124,
+  "started_utc": "20261124T014237Z",
+  "target": "aarch64-linux-gnu",
+  "uname": {
+    "machine": "aarch64",
+    "node": "lean",
+    "processor": "",
+    "release": "7.0.14",
+    "system": "Linux",
+    "version": "#1 SMP PREEMPT Sat Nov  7 12:30:28 UTC 2026"
+  }
+}

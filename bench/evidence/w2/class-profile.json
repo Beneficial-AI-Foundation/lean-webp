@@ -1,0 +1,664 @@
+{
+  "w1": {
+    "cache_pow_div_ideal_speedup": 1.1758861447973243,
+    "class_balanced": {
+      "cache_pow_div": 0.11096251068752022,
+      "color cache": 0.13858046057728246,
+      "copy and cache insert": 0.04915735958519575,
+      "inverse transforms": 0.3358786971021037,
+      "other": 0.013031993615333285,
+      "other pixel loop": 0.08071971219431448,
+      "other prefix setup": 0.04188264632887854,
+      "prefix histogram": 0.01861440931236907,
+      "prefix ordering": 0.12393811920287558,
+      "symbol lookup": 0.19819660208164708,
+      "tile_pow_div": 0.21745491767449793,
+      "tile_shift": 0
+    },
+    "classes": {
+      "icon": {
+        "cache_pow_div": 0.18155339805825244,
+        "color cache": 0.19320388349514564,
+        "copy and cache insert": 0.013592233009708738,
+        "inverse transforms": 0,
+        "other": 0.008737864077669903,
+        "other pixel loop": 0.062135922330097085,
+        "other prefix setup": 0.16310679611650486,
+        "prefix histogram": 0.05533980582524272,
+        "prefix ordering": 0.4300970873786408,
+        "symbol lookup": 0.07378640776699029,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "large": {
+        "cache_pow_div": 0.2277882797731569,
+        "color cache": 0.23724007561436672,
+        "copy and cache insert": 0.005671077504725898,
+        "inverse transforms": 0.5888468809073724,
+        "other": 0.002835538752362949,
+        "other pixel loop": 0.0831758034026465,
+        "other prefix setup": 0,
+        "prefix histogram": 0,
+        "prefix ordering": 0.005671077504725898,
+        "symbol lookup": 0.07655954631379962,
+        "tile_pow_div": 0.42438563327032136,
+        "tile_shift": 0
+      },
+      "narrow": {
+        "cache_pow_div": 0,
+        "color cache": 0.006692160611854685,
+        "copy and cache insert": 0.019120458891013385,
+        "inverse transforms": 0.5889101338432122,
+        "other": 0.008604206500956023,
+        "other pixel loop": 0.0019120458891013384,
+        "other prefix setup": 0.0497131931166348,
+        "prefix histogram": 0.04780114722753346,
+        "prefix ordering": 0.27437858508604207,
+        "symbol lookup": 0.0028680688336520078,
+        "tile_pow_div": 0.4196940726577438,
+        "tile_shift": 0
+      },
+      "noise": {
+        "cache_pow_div": 0,
+        "color cache": 0.002890173410404624,
+        "copy and cache insert": 0,
+        "inverse transforms": 0,
+        "other": 0.0009633911368015414,
+        "other pixel loop": 0.11657032755298652,
+        "other prefix setup": 0.007707129094412331,
+        "prefix histogram": 0.0019267822736030828,
+        "prefix ordering": 0.01348747591522158,
+        "symbol lookup": 0.8564547206165704,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "palette": {
+        "cache_pow_div": 0.4783584076687525,
+        "color cache": 0.5092630808148049,
+        "copy and cache insert": 0.02948675276261483,
+        "inverse transforms": 0.22140194381573694,
+        "other": 0.00440354147250699,
+        "other pixel loop": 0.11667221408600718,
+        "other prefix setup": 0.007349221142324591,
+        "prefix histogram": 0.003930901344694448,
+        "prefix ordering": 0.021485155105844762,
+        "symbol lookup": 0.08600718945546532,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "photo": {
+        "cache_pow_div": 0,
+        "color cache": 0,
+        "copy and cache insert": 0.0018674136321195146,
+        "inverse transforms": 0.3146591970121382,
+        "other": 0.0018674136321195146,
+        "other pixel loop": 0.19887955182072828,
+        "other prefix setup": 0.009337068160597572,
+        "prefix histogram": 0.0018674136321195146,
+        "prefix ordering": 0.021475256769374416,
+        "symbol lookup": 0.450046685340803,
+        "tile_pow_div": 0.20354808590102708,
+        "tile_shift": 0
+      },
+      "sprite": {
+        "cache_pow_div": 0,
+        "color cache": 0.016361886429258902,
+        "copy and cache insert": 0.03753609239653513,
+        "inverse transforms": 0.8065447545717036,
+        "other": 0.008662175168431183,
+        "other pixel loop": 0.007699711260827719,
+        "other prefix setup": 0.019249278152069296,
+        "prefix histogram": 0.010587102983638113,
+        "prefix ordering": 0.08854667949951876,
+        "symbol lookup": 0.004812319538017324,
+        "tile_pow_div": 0.6920115495668913,
+        "tile_shift": 0
+      },
+      "texture": {
+        "cache_pow_div": 0,
+        "color cache": 0.14299242424242425,
+        "copy and cache insert": 0.2859848484848485,
+        "inverse transforms": 0.16666666666666666,
+        "other": 0.06818181818181818,
+        "other pixel loop": 0.058712121212121215,
+        "other prefix setup": 0.07859848484848485,
+        "prefix histogram": 0.027462121212121212,
+        "prefix ordering": 0.13636363636363635,
+        "symbol lookup": 0.035037878787878785,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      }
+    },
+    "images": {
+      "bench/corpus/dev-icon.webp": {
+        "counts": {
+          "cache_pow_div": 187,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.18155339805825244,
+          "color cache": 0.19320388349514564,
+          "copy and cache insert": 0.013592233009708738,
+          "inverse transforms": 0,
+          "other": 0.008737864077669903,
+          "other pixel loop": 0.062135922330097085,
+          "other prefix setup": 0.16310679611650486,
+          "prefix histogram": 0.05533980582524272,
+          "prefix ordering": 0.4300970873786408,
+          "symbol lookup": 0.07378640776699029,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1030
+      },
+      "bench/corpus/dev-large.webp": {
+        "counts": {
+          "cache_pow_div": 241,
+          "tile_pow_div": 449,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.2277882797731569,
+          "color cache": 0.23724007561436672,
+          "copy and cache insert": 0.005671077504725898,
+          "inverse transforms": 0.5888468809073724,
+          "other": 0.002835538752362949,
+          "other pixel loop": 0.0831758034026465,
+          "other prefix setup": 0,
+          "prefix histogram": 0,
+          "prefix ordering": 0.005671077504725898,
+          "symbol lookup": 0.07655954631379962,
+          "tile_pow_div": 0.42438563327032136,
+          "tile_shift": 0
+        },
+        "samples": 1058
+      },
+      "bench/corpus/dev-narrow.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 439,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.006692160611854685,
+          "copy and cache insert": 0.019120458891013385,
+          "inverse transforms": 0.5889101338432122,
+          "other": 0.008604206500956023,
+          "other pixel loop": 0.0019120458891013384,
+          "other prefix setup": 0.0497131931166348,
+          "prefix histogram": 0.04780114722753346,
+          "prefix ordering": 0.27437858508604207,
+          "symbol lookup": 0.0028680688336520078,
+          "tile_pow_div": 0.4196940726577438,
+          "tile_shift": 0
+        },
+        "samples": 1046
+      },
+      "bench/corpus/dev-noise.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.002890173410404624,
+          "copy and cache insert": 0,
+          "inverse transforms": 0,
+          "other": 0.0009633911368015414,
+          "other pixel loop": 0.11657032755298652,
+          "other prefix setup": 0.007707129094412331,
+          "prefix histogram": 0.0019267822736030828,
+          "prefix ordering": 0.01348747591522158,
+          "symbol lookup": 0.8564547206165704,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1038
+      },
+      "bench/corpus/dev-palette.webp": {
+        "counts": {
+          "cache_pow_div": 781,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.7694581280788177,
+          "color cache": 0.81871921182266,
+          "copy and cache insert": 0.052216748768472904,
+          "inverse transforms": 0.035467980295566505,
+          "other": 0.005911330049261084,
+          "other pixel loop": 0.035467980295566505,
+          "other prefix setup": 0.01083743842364532,
+          "prefix histogram": 0.006896551724137931,
+          "prefix ordering": 0.024630541871921183,
+          "symbol lookup": 0.009852216748768473,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1015
+      },
+      "bench/corpus/dev-photo.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 218,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0,
+          "copy and cache insert": 0.0018674136321195146,
+          "inverse transforms": 0.3146591970121382,
+          "other": 0.0018674136321195146,
+          "other pixel loop": 0.19887955182072828,
+          "other prefix setup": 0.009337068160597572,
+          "prefix histogram": 0.0018674136321195146,
+          "prefix ordering": 0.021475256769374416,
+          "symbol lookup": 0.450046685340803,
+          "tile_pow_div": 0.20354808590102708,
+          "tile_shift": 0
+        },
+        "samples": 1071
+      },
+      "bench/corpus/dev-sprite.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 719,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.016361886429258902,
+          "copy and cache insert": 0.03753609239653513,
+          "inverse transforms": 0.8065447545717036,
+          "other": 0.008662175168431183,
+          "other pixel loop": 0.007699711260827719,
+          "other prefix setup": 0.019249278152069296,
+          "prefix histogram": 0.010587102983638113,
+          "prefix ordering": 0.08854667949951876,
+          "symbol lookup": 0.004812319538017324,
+          "tile_pow_div": 0.6920115495668913,
+          "tile_shift": 0
+        },
+        "samples": 1039
+      },
+      "bench/corpus/dev-texture.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.14299242424242425,
+          "copy and cache insert": 0.2859848484848485,
+          "inverse transforms": 0.16666666666666666,
+          "other": 0.06818181818181818,
+          "other pixel loop": 0.058712121212121215,
+          "other prefix setup": 0.07859848484848485,
+          "prefix histogram": 0.027462121212121212,
+          "prefix ordering": 0.13636363636363635,
+          "symbol lookup": 0.035037878787878785,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1056
+      },
+      "bench/corpus/dev-tiled.webp": {
+        "counts": {
+          "cache_pow_div": 194,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.18725868725868725,
+          "color cache": 0.1998069498069498,
+          "copy and cache insert": 0.006756756756756757,
+          "inverse transforms": 0.40733590733590735,
+          "other": 0.0028957528957528956,
+          "other pixel loop": 0.19787644787644787,
+          "other prefix setup": 0.003861003861003861,
+          "prefix histogram": 0.0009652509652509653,
+          "prefix ordering": 0.01833976833976834,
+          "symbol lookup": 0.16216216216216217,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1036
+      }
+    }
+  },
+  "w2": {
+    "cache_pow_div_ideal_speedup": 1.206961599135217,
+    "class_balanced": {
+      "cache_pow_div": 0.13028704929398177,
+      "color cache": 0.1663584575751957,
+      "copy and cache insert": 0.05943798912102231,
+      "inverse transforms": 0.1821574639228413,
+      "other": 0.016863083923297606,
+      "other pixel loop": 0.09766867591981748,
+      "other prefix setup": 0.051949310642826194,
+      "prefix histogram": 0.02804712455382736,
+      "prefix ordering": 0.17228740550227034,
+      "symbol lookup": 0.22523048883890165,
+      "tile_pow_div": 0,
+      "tile_shift": 0
+    },
+    "classes": {
+      "icon": {
+        "cache_pow_div": 0.16699801192842942,
+        "color cache": 0.18091451292246521,
+        "copy and cache insert": 0.015904572564612324,
+        "inverse transforms": 0,
+        "other": 0.010934393638170975,
+        "other pixel loop": 0.06560636182902585,
+        "other prefix setup": 0.16600397614314116,
+        "prefix histogram": 0.07256461232604373,
+        "prefix ordering": 0.4115308151093439,
+        "symbol lookup": 0.07654075546719682,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "large": {
+        "cache_pow_div": 0.40150801131008484,
+        "color cache": 0.42507068803016024,
+        "copy and cache insert": 0.015080113100848256,
+        "inverse transforms": 0.27332704995287466,
+        "other": 0.003770028275212064,
+        "other pixel loop": 0.13854853911404336,
+        "other prefix setup": 0.003770028275212064,
+        "prefix histogram": 0,
+        "prefix ordering": 0.00471253534401508,
+        "symbol lookup": 0.1357210179076343,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "narrow": {
+        "cache_pow_div": 0,
+        "color cache": 0.01507537688442211,
+        "copy and cache insert": 0.02613065326633166,
+        "inverse transforms": 0.2834170854271357,
+        "other": 0.019095477386934675,
+        "other pixel loop": 0.007035175879396985,
+        "other prefix setup": 0.0814070351758794,
+        "prefix histogram": 0.08442211055276382,
+        "prefix ordering": 0.47738693467336685,
+        "symbol lookup": 0.006030150753768844,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "noise": {
+        "cache_pow_div": 0,
+        "color cache": 0.003996003996003996,
+        "copy and cache insert": 0,
+        "inverse transforms": 0,
+        "other": 0.001998001998001998,
+        "other pixel loop": 0.0989010989010989,
+        "other prefix setup": 0.005994005994005994,
+        "prefix histogram": 0,
+        "prefix ordering": 0.015984015984015984,
+        "symbol lookup": 0.8731268731268731,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "palette": {
+        "cache_pow_div": 0.47379037111334,
+        "color cache": 0.5023084252758275,
+        "copy and cache insert": 0.028506018054162488,
+        "inverse transforms": 0.2201138415245737,
+        "other": 0.005004513540621865,
+        "other pixel loop": 0.12733550651955866,
+        "other prefix setup": 0.011007522567703109,
+        "prefix histogram": 0.002501504513540622,
+        "prefix ordering": 0.023024072216649948,
+        "symbol lookup": 0.08019859578736209,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "photo": {
+        "cache_pow_div": 0,
+        "color cache": 0.003,
+        "copy and cache insert": 0.004,
+        "inverse transforms": 0.123,
+        "other": 0.004,
+        "other pixel loop": 0.261,
+        "other prefix setup": 0.008,
+        "prefix histogram": 0.001,
+        "prefix ordering": 0.016,
+        "symbol lookup": 0.58,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "sprite": {
+        "cache_pow_div": 0,
+        "color cache": 0.06836734693877551,
+        "copy and cache insert": 0.11632653061224489,
+        "inverse transforms": 0.373469387755102,
+        "other": 0.022448979591836733,
+        "other pixel loop": 0.0163265306122449,
+        "other prefix setup": 0.06224489795918367,
+        "prefix histogram": 0.04591836734693878,
+        "prefix ordering": 0.28061224489795916,
+        "symbol lookup": 0.014285714285714285,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      },
+      "texture": {
+        "cache_pow_div": 0,
+        "color cache": 0.1321353065539112,
+        "copy and cache insert": 0.26955602536997886,
+        "inverse transforms": 0.1839323467230444,
+        "other": 0.06765327695560254,
+        "other pixel loop": 0.06659619450317125,
+        "other prefix setup": 0.07716701902748414,
+        "prefix histogram": 0.017970401691331923,
+        "prefix ordering": 0.14904862579281183,
+        "symbol lookup": 0.035940803382663845,
+        "tile_pow_div": 0,
+        "tile_shift": 0
+      }
+    },
+    "images": {
+      "bench/corpus/dev-icon.webp": {
+        "counts": {
+          "cache_pow_div": 168,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.16699801192842942,
+          "color cache": 0.18091451292246521,
+          "copy and cache insert": 0.015904572564612324,
+          "inverse transforms": 0,
+          "other": 0.010934393638170975,
+          "other pixel loop": 0.06560636182902585,
+          "other prefix setup": 0.16600397614314116,
+          "prefix histogram": 0.07256461232604373,
+          "prefix ordering": 0.4115308151093439,
+          "symbol lookup": 0.07654075546719682,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1006
+      },
+      "bench/corpus/dev-large.webp": {
+        "counts": {
+          "cache_pow_div": 426,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.40150801131008484,
+          "color cache": 0.42507068803016024,
+          "copy and cache insert": 0.015080113100848256,
+          "inverse transforms": 0.27332704995287466,
+          "other": 0.003770028275212064,
+          "other pixel loop": 0.13854853911404336,
+          "other prefix setup": 0.003770028275212064,
+          "prefix histogram": 0,
+          "prefix ordering": 0.00471253534401508,
+          "symbol lookup": 0.1357210179076343,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1061
+      },
+      "bench/corpus/dev-narrow.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.01507537688442211,
+          "copy and cache insert": 0.02613065326633166,
+          "inverse transforms": 0.2834170854271357,
+          "other": 0.019095477386934675,
+          "other pixel loop": 0.007035175879396985,
+          "other prefix setup": 0.0814070351758794,
+          "prefix histogram": 0.08442211055276382,
+          "prefix ordering": 0.47738693467336685,
+          "symbol lookup": 0.006030150753768844,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 995
+      },
+      "bench/corpus/dev-noise.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.003996003996003996,
+          "copy and cache insert": 0,
+          "inverse transforms": 0,
+          "other": 0.001998001998001998,
+          "other pixel loop": 0.0989010989010989,
+          "other prefix setup": 0.005994005994005994,
+          "prefix histogram": 0,
+          "prefix ordering": 0.015984015984015984,
+          "symbol lookup": 0.8731268731268731,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1001
+      },
+      "bench/corpus/dev-palette.webp": {
+        "counts": {
+          "cache_pow_div": 754,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.754,
+          "color cache": 0.799,
+          "copy and cache insert": 0.053,
+          "inverse transforms": 0.031,
+          "other": 0.007,
+          "other pixel loop": 0.031,
+          "other prefix setup": 0.017,
+          "prefix histogram": 0.004,
+          "prefix ordering": 0.03,
+          "symbol lookup": 0.028,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1000
+      },
+      "bench/corpus/dev-photo.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.003,
+          "copy and cache insert": 0.004,
+          "inverse transforms": 0.123,
+          "other": 0.004,
+          "other pixel loop": 0.261,
+          "other prefix setup": 0.008,
+          "prefix histogram": 0.001,
+          "prefix ordering": 0.016,
+          "symbol lookup": 0.58,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 1000
+      },
+      "bench/corpus/dev-sprite.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.06836734693877551,
+          "copy and cache insert": 0.11632653061224489,
+          "inverse transforms": 0.373469387755102,
+          "other": 0.022448979591836733,
+          "other pixel loop": 0.0163265306122449,
+          "other prefix setup": 0.06224489795918367,
+          "prefix histogram": 0.04591836734693878,
+          "prefix ordering": 0.28061224489795916,
+          "symbol lookup": 0.014285714285714285,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 980
+      },
+      "bench/corpus/dev-texture.webp": {
+        "counts": {
+          "cache_pow_div": 0,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0,
+          "color cache": 0.1321353065539112,
+          "copy and cache insert": 0.26955602536997886,
+          "inverse transforms": 0.1839323467230444,
+          "other": 0.06765327695560254,
+          "other pixel loop": 0.06659619450317125,
+          "other prefix setup": 0.07716701902748414,
+          "prefix histogram": 0.017970401691331923,
+          "prefix ordering": 0.14904862579281183,
+          "symbol lookup": 0.035940803382663845,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 946
+      },
+      "bench/corpus/dev-tiled.webp": {
+        "counts": {
+          "cache_pow_div": 193,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "fractions": {
+          "cache_pow_div": 0.19358074222668004,
+          "color cache": 0.20561685055165496,
+          "copy and cache insert": 0.004012036108324975,
+          "inverse transforms": 0.4092276830491474,
+          "other": 0.003009027081243731,
+          "other pixel loop": 0.22367101303911735,
+          "other prefix setup": 0.0050150451354062184,
+          "prefix histogram": 0.0010030090270812437,
+          "prefix ordering": 0.0160481444332999,
+          "symbol lookup": 0.13239719157472418,
+          "tile_pow_div": 0,
+          "tile_shift": 0
+        },
+        "samples": 997
+      }
+    }
+  }
+}
