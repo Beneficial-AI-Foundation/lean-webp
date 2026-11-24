@@ -1,0 +1,43 @@
+{
+  "diagnostics": {
+    "LeanWebP/Decoder/SmallBits.lean": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    },
+    "LeanWebP/Decoder/Lookup8.lean": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    },
+    "LeanWebP/Decoder/Fast/LengthReservoir.lean": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    },
+    "LeanWebP/Decoder/Fast/CodeLengths.lean": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    },
+    "Tests/Unit.lean": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "public_link": {
+    "line_context": "  rw [h, hs, bits, readOrdered_eq_ref, lens]",
+    "goals_before": [
+      "b : ByteArray\nnumSymbols : Nat\nr : BitReader b\nh : @PrefixCode.build = @LeanWebP.PrefixCode.build\nhs : readSimple = readSimpleWith @LeanWebP.PrefixCode.build\nbits : SmallBits.read = BitReader.readBits\nlens : LengthReservoir.readLengths = CodeLengths.readLengths\n⊢ readPrefixCodeWith SmallBits.read ordered LengthReservoir.readLengths (@PrefixCode.build) readSimple numSymbols r =\n    LeanWebP.CodeLengths.readPrefixCode numSymbols r"
+    ],
+    "goals_after": [
+      "b : ByteArray\nnumSymbols : Nat\nr : BitReader b\nh : @PrefixCode.build = @LeanWebP.PrefixCode.build\nhs : readSimple = readSimpleWith @LeanWebP.PrefixCode.build\nbits : SmallBits.read = BitReader.readBits\nlens : LengthReservoir.readLengths = CodeLengths.readLengths\n⊢ readPrefixCodeWith BitReader.readBits readOrderedLengths CodeLengths.readLengths (@LeanWebP.PrefixCode.build)\n      (readSimpleWith @LeanWebP.PrefixCode.build) numSymbols r =\n    LeanWebP.CodeLengths.readPrefixCode numSymbols r"
+    ]
+  }
+}

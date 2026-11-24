@@ -1,0 +1,7 @@
+{
+  "line_context": "  rfl'",
+  "goals_before": [
+    "b : ByteArray\nnumSymbols : Nat\nr : BitReader b\nh : @PrefixCode.build = @LeanWebP.PrefixCode.build\nhs : readSimple = readSimpleWith @LeanWebP.PrefixCode.build\nbits : SmallBits.read = BitReader.readBits\nlens : LengthReservoir.readLengths = CodeLengths.readLengths\n⊢ readPrefixCodeWith BitReader.readBits readOrderedLengths CodeLengths.readLengths (@LeanWebP.PrefixCode.build)\n      (readSimpleWith @LeanWebP.PrefixCode.build) numSymbols r =\n    LeanWebP.CodeLengths.readPrefixCode numSymbols r"
+  ],
+  "goals_after": []
+}

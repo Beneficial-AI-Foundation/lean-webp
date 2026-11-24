@@ -1,0 +1,83 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "canonical_miss": 0,
+    "literals": 20,
+    "refills": 4,
+    "repeats": 19,
+    "reservoir_entries": 3,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-large.webp": {
+    "canonical_miss": 0,
+    "literals": 902,
+    "refills": 201,
+    "repeats": 1004,
+    "reservoir_entries": 34,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "canonical_miss": 0,
+    "literals": 9,
+    "refills": 0,
+    "repeats": 9,
+    "reservoir_entries": 3,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-noise.webp": {
+    "canonical_miss": 0,
+    "literals": 141,
+    "refills": 15,
+    "repeats": 114,
+    "reservoir_entries": 3,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-palette.webp": {
+    "canonical_miss": 0,
+    "literals": 54,
+    "refills": 8,
+    "repeats": 40,
+    "reservoir_entries": 4,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-photo.webp": {
+    "canonical_miss": 0,
+    "literals": 677,
+    "refills": 89,
+    "repeats": 275,
+    "reservoir_entries": 20,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "canonical_miss": 0,
+    "literals": 14,
+    "refills": 2,
+    "repeats": 14,
+    "reservoir_entries": 3,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-texture.webp": {
+    "canonical_miss": 0,
+    "literals": 30,
+    "refills": 6,
+    "repeats": 38,
+    "reservoir_entries": 4,
+    "scalar_entries": 0,
+    "short_tail": 0
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "canonical_miss": 0,
+    "literals": 449,
+    "refills": 64,
+    "repeats": 364,
+    "reservoir_entries": 40,
+    "scalar_entries": 0,
+    "short_tail": 0
+  }
+}
