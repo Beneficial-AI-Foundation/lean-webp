@@ -1,4 +1,5 @@
 import LeanWebP.Decoder.Pixels
+import LeanWebP.Decoder.Fast.WordCopy
 
 namespace LeanWebP.Fast.ColorCache
 
@@ -92,6 +93,8 @@ theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vect
 
 /-- Decode pixels from `pos` to the end of the image. -/
 @[specialize] private def decodePixelsWith {b : ByteArray} {n cacheSize : Nat}
+    (copy : (v : Vector UInt32 n) → (pos dist : Nat) → 0 < dist → dist ≤ pos →
+      (len : Nat) → pos + len ≤ n → Vector UInt32 n)
     (put : ColorCache cacheSize → UInt32 → ColorCache cacheSize)
     (updateRun : (cache : ColorCache cacheSize) → (v : Vector UInt32 n) → (start count : Nat) →
       start + count ≤ n → ColorCache cacheSize)
@@ -126,11 +129,11 @@ theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vect
                           (UInt32.ofNat red.val <<< 16) |||
                           (green <<< 8) |||
                           UInt32.ofNat blue.val
-                        decodePixelsWith put updateRun width groupAt r₄ (pixels.set pos argb hpos)
+                        decodePixelsWith copy put updateRun width groupAt r₄ (pixels.set pos argb hpos)
                           (put cache argb) (pos + 1)
         | .cacheRef key hkey =>
             let argb := cache.lookup key hkey
-            decodePixelsWith put updateRun width groupAt r₁ (pixels.set pos argb hpos)
+            decodePixelsWith copy put updateRun width groupAt r₁ (pixels.set pos argb hpos)
               (put cache argb) (pos + 1)
         | .lengthCode sym hsym =>
             have hdistAlphabet : sym < numDistanceCodes :=
@@ -150,9 +153,9 @@ theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vect
                           if hend : pos + len.val ≤ n then
                             have hd : 0 < dist :=
                               Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
-                            let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
+                            let copied := copy pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
-                            decodePixelsWith put updateRun width groupAt r₄ copied
+                            decodePixelsWith copy put updateRun width groupAt r₄ copied
                               (updateRun cache copied pos len.val hend) (pos + len.val)
                           else
                             .error (ClosedError.invalidReference
@@ -166,7 +169,7 @@ decreasing_by all_goals omega
 def decodePixels {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
     Except ClosedError (Vector UInt32 n × BitReader b) :=
-  decodePixelsWith Fast.ColorCache.insert insertRun width (selectGroup sel width) r pixels cache pos
+  decodePixelsWith WordCopy.copy Fast.ColorCache.insert insertRun width (selectGroup sel width) r pixels cache pos
 
 theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
@@ -177,8 +180,11 @@ theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : 
   have hrun : @insertRun n size = @LeanWebP.Pixels.insertRun n size := by
     funext c v start count h
     exact insertRun_eq_ref ..
+  have hcopy : @WordCopy.copy n = @Lz77.copyRun UInt32 n := by
+    funext v pos dist hd hb len he
+    exact WordCopy.copy_eq ..
   unfold decodePixels
-  rw [hinsert, hrun, selectGroup_eq]
+  rw [hcopy, hinsert, hrun, selectGroup_eq]
   rfl'
 
 end LeanWebP.Fast.Pixels

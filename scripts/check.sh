@@ -7,3 +7,5 @@ python3 -I scripts/audit.py
 ./.lake/build/bin/webp-test
 lake env lean --run Tests/ColorPredict.lean
 lake env lean --run Tests/MachineSpan.lean
+lake build webp-run-expansion-test
+./.lake/build/bin/webp-run-expansion-test
