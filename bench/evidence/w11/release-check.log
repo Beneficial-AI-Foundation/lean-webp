@@ -1,0 +1,76 @@
+⚠ [16/118] Replayed LeanWebP.Decoder.PrefixCode
+warning: LeanWebP/Decoder/PrefixCode.lean:146:24: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:156:28: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:158:28: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:180:25: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:154:36: This simp argument is unused:
+  reduceDIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hlen, dite_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:156:37: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:158:38: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_false] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:271:5: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [18/118] Replayed LeanWebP.Decoder.CodeLengths
+warning: LeanWebP/Decoder/CodeLengths.lean:48:5: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [28/118] Replayed LeanWebP.Reference
+warning: LeanWebP/Reference.lean:206:55: Variable name `hw` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hw
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [80/118] Built LeanWebP.Decoder.Fast.PreparedKernel (565ms)
+✔ [82/118] Built LeanWebP.Decoder.Fast.CachedLookup (134ms)
+✔ [85/118] Built LeanWebP.Decoder.Fast.Stream (242ms)
+✔ [87/118] Built LeanWebP.Decoder.Fast.PreparedKernel:c.o (417ms)
+✔ [89/118] Built LeanWebP.Decoder.Decode (88ms)
+✔ [92/118] Built LeanWebP.Proofs.NoPanic (82ms)
+✔ [94/118] Built LeanWebP.Proofs.Terminates (83ms)
+✔ [96/118] Built LeanWebP.Proofs.OutputSize (83ms)
+✔ [98/118] Built LeanWebP.Proofs.SizeLimits (92ms)
+✔ [104/118] Built LeanWebP.Proofs (80ms)
+✔ [107/118] Built LeanWebP (87ms)
+✔ [111/118] Built Cli.Main (118ms)
+✔ [114/118] Built «webp-verify»:exe (65ms)
+✔ [115/118] Built Tests.Unit (382ms)
+✔ [118/118] Built «webp-test»:exe (57ms)
+Build completed successfully (118 jobs).
+36 release modules checked; 105 allowlisted axiom reports
+all 186 unit checks passed
