@@ -106,6 +106,28 @@ def prefixCodeChecks : List Check :=
       (buildOf (vec (n := 3) #[0,0,0])) "error invalidHuffman"
   ]
 
+/-- Observe the exact error text and descriptor from the public normal-code builder. -/
+private def normalCodeOf (lengths : Array Nat) : String :=
+  match Fast.PrefixCode.build lengths.toVector with
+  | .ok (.single s) => s!"single {s.val}"
+  | .ok (.canonical counts syms _) => s!"{counts.toArray.toList} {syms.map Fin.val |>.toList}"
+  | .error e =>
+    match e.val with
+    | .invalidHuffman reason => reason
+    | other => other.tag
+
+private def normalBuilderChecks : List Check :=
+  [expectEq "late invalid length wins over an earlier overfull class"
+     (normalCodeOf #[1, 1, 1, 0, 2^70]) "a code length exceeds the maximum of 15",
+   expectEq "overfull second class reports exact counts"
+     (normalCodeOf #[1, 2, 2, 0, 2]) "over-subscribed at length 2: 3 codes need more space than the 2 available",
+   expectEq "incomplete nonempty code preserves its refusal"
+     (normalCodeOf #[3, 0, 3]) "incomplete code: the length assignment does not saturate the code space",
+   expectEq "empty alphabet has no coded symbol" (normalCodeOf #[]) "no symbol is assigned a code",
+   expectEq "single length-fifteen symbol after zeros" (normalCodeOf #[0, 0, 15, 0]) "single 2",
+   expectEq "mixed lengths retain stable ties and the uncoded slot"
+     (normalCodeOf #[3, 1, 0, 3, 2]) "[1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] [1, 4, 0, 3]"]
+
 /-- Render what `readPrefixCode` produced, and how many bits it consumed. -/
 def readPrefixCodeOf (numSymbols : Nat) (bs : List UInt8) : String :=
   let b := bytes bs
@@ -794,7 +816,7 @@ private def reservoirChecks : List Check :=
       (longRedReplay width) s!"{width * 65536 + 256} at {width + 1}"
 
 def main : IO UInt32 := do
-  let checks := simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
