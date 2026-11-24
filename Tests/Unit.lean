@@ -44,7 +44,7 @@ def decodeMany {n : Nat} (pc : PrefixCode n) (bs : List UInt8) (count : Nat) : S
 
 /-- Render what `build` did with a length assignment. -/
 def buildOf {n : Nat} (lengths : Vector Nat n) : String :=
-  match PrefixCode.build lengths with
+  match Fast.PrefixCode.build lengths with
   | .ok (.single _) => "built single"
   | .ok (.canonical _ syms _) => s!"built canonical over {syms.size} symbols"
   | .error e => s!"error {e.val.tag}"
@@ -67,10 +67,17 @@ symbol 2 -> "110", symbol 3 -> "111". Decoding 1,0,2,3 needs the bit sequence
 def prefixCodeChecks : List Check :=
   let lens : Vector Nat 4 := vec #[2,1,3,3]
   let decoded :=
-    match PrefixCode.build lens with
+    match Fast.PrefixCode.build lens with
     | .ok pc => decodeMany pc [0xDA, 0x01] 4
     | .error e => s!"error {e.val.tag}"
   [ expectEq "canonical decode of a hand-built code" decoded "[1, 0, 2, 3]"
+  , expectEq "empty alphabet has sixteen zero counters"
+      (toString (Fast.PrefixCode.countsOf (vec (n := 0) #[])).toArray.toList)
+      "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]"
+  , expectEq "histogram counts zero and fifteen and skips all out-of-range lengths"
+      (toString (Fast.PrefixCode.countsOf
+        (vec (n := 8) #[0, 16, 15, 1, 0, 2^70, 15, 0])).toArray.toList)
+      "[3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]"
   , expectEq "complete lengths build" (buildOf lens) "built canonical over 4 symbols"
   , expectEq "over-subscribed lengths are refused"
       (buildOf (vec (n := 3) #[1,1,1])) "error invalidHuffman"
@@ -87,7 +94,7 @@ def prefixCodeChecks : List Check :=
 /-- Render what `readPrefixCode` produced, and how many bits it consumed. -/
 def readPrefixCodeOf (numSymbols : Nat) (bs : List UInt8) : String :=
   let b := bytes bs
-  match CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
+  match Fast.CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
   | .ok (.single s, r) => s!"single {s.val}, {r.pos} bits"
   | .ok (.canonical _ syms _, r) =>
       s!"canonical {syms.map Fin.val |>.toList}, {r.pos} bits"
@@ -96,7 +103,7 @@ def readPrefixCodeOf (numSymbols : Nat) (bs : List UInt8) : String :=
 /-- Read a prefix code, then decode `count` symbols with it. -/
 def readThenDecode (numSymbols : Nat) (bs : List UInt8) (count : Nat) : String :=
   let b := bytes bs
-  match CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
+  match Fast.CodeLengths.readPrefixCode numSymbols (BitReader.ofByteArray b) with
   | .error e => s!"error {e.val.tag}"
   | .ok (pc, r) =>
       let rec go (r : BitReader b) (k : Nat) (acc : List Nat) : String :=
