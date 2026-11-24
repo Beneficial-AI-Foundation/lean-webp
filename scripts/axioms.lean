@@ -59,6 +59,9 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.PrefixCode.orderFromCounts_eq_ref
 #print axioms LeanWebP.Fast.PrefixCode.canonicalOrder_eq_ref
 #print axioms LeanWebP.Fast.PrefixCode.build_eq_ref
+#print axioms LeanWebP.Fast.SimpleCode.build_single
+#print axioms LeanWebP.Fast.SimpleCode.build_pair
+#print axioms LeanWebP.Fast.CodeLengths.readSimple_eq
 #print axioms LeanWebP.Fast.CodeLengths.readPrefixCode_eq_ref
 #print axioms LeanWebP.Fast.readGroupCodes_eq_ref
 #print axioms LeanWebP.Fast.ColorCache.hashKey_eq_ref
