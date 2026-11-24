@@ -1,0 +1,145 @@
+make: Entering directory '/home/agent/workspace/lean-webp/tools/bench-build/src.piGD5y'
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/alpha_dec.c -o src/dec/alpha_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/buffer_dec.c -o src/dec/buffer_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/frame_dec.c -o src/dec/frame_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/idec_dec.c -o src/dec/idec_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/io_dec.c -o src/dec/io_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/quant_dec.c -o src/dec/quant_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/tree_dec.c -o src/dec/tree_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/vp8_dec.c -o src/dec/vp8_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/vp8l_dec.c -o src/dec/vp8l_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dec/webp_dec.c -o src/dec/webp_dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/alpha_processing.c -o src/dsp/alpha_processing.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/alpha_processing_mips_dsp_r2.c -o src/dsp/alpha_processing_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/alpha_processing_neon.c -o src/dsp/alpha_processing_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/alpha_processing_sse2.c -o src/dsp/alpha_processing_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/alpha_processing_sse41.c -o src/dsp/alpha_processing_sse41.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/cpu.c -o src/dsp/cpu.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec.c -o src/dsp/dec.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_clip_tables.c -o src/dsp/dec_clip_tables.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_mips32.c -o src/dsp/dec_mips32.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_mips_dsp_r2.c -o src/dsp/dec_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_msa.c -o src/dsp/dec_msa.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_neon.c -o src/dsp/dec_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_sse2.c -o src/dsp/dec_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/dec_sse41.c -o src/dsp/dec_sse41.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/filters.c -o src/dsp/filters.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/filters_mips_dsp_r2.c -o src/dsp/filters_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/filters_msa.c -o src/dsp/filters_msa.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/filters_neon.c -o src/dsp/filters_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/filters_sse2.c -o src/dsp/filters_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/lossless.c -o src/dsp/lossless.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/lossless_mips_dsp_r2.c -o src/dsp/lossless_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/lossless_msa.c -o src/dsp/lossless_msa.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/lossless_neon.c -o src/dsp/lossless_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/lossless_sse2.c -o src/dsp/lossless_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/lossless_sse41.c -o src/dsp/lossless_sse41.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/rescaler.c -o src/dsp/rescaler.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/rescaler_mips32.c -o src/dsp/rescaler_mips32.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/rescaler_mips_dsp_r2.c -o src/dsp/rescaler_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/rescaler_msa.c -o src/dsp/rescaler_msa.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/rescaler_neon.c -o src/dsp/rescaler_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/rescaler_sse2.c -o src/dsp/rescaler_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/upsampling.c -o src/dsp/upsampling.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/upsampling_mips_dsp_r2.c -o src/dsp/upsampling_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/upsampling_msa.c -o src/dsp/upsampling_msa.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/upsampling_neon.c -o src/dsp/upsampling_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/upsampling_sse2.c -o src/dsp/upsampling_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/upsampling_sse41.c -o src/dsp/upsampling_sse41.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/yuv.c -o src/dsp/yuv.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/yuv_mips32.c -o src/dsp/yuv_mips32.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/yuv_mips_dsp_r2.c -o src/dsp/yuv_mips_dsp_r2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/yuv_neon.c -o src/dsp/yuv_neon.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/yuv_sse2.c -o src/dsp/yuv_sse2.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/dsp/yuv_sse41.c -o src/dsp/yuv_sse41.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/bit_reader_utils.c -o src/utils/bit_reader_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/color_cache_utils.c -o src/utils/color_cache_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/filters_utils.c -o src/utils/filters_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/huffman_utils.c -o src/utils/huffman_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/palette.c -o src/utils/palette.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/quant_levels_dec_utils.c -o src/utils/quant_levels_dec_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/random_utils.c -o src/utils/random_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/rescaler_utils.c -o src/utils/rescaler_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/thread_utils.c -o src/utils/thread_utils.o
+gcc -I. -Isrc/ -Wall -O3 -DNDEBUG -march=native -DWEBP_USE_THREAD -c src/utils/utils.c -o src/utils/utils.o
+ar r src/libwebpdecoder.a src/dec/alpha_dec.o src/dec/buffer_dec.o src/dec/frame_dec.o src/dec/idec_dec.o src/dec/io_dec.o src/dec/quant_dec.o src/dec/tree_dec.o src/dec/vp8_dec.o src/dec/vp8l_dec.o src/dec/webp_dec.o src/dsp/alpha_processing.o src/dsp/alpha_processing_mips_dsp_r2.o src/dsp/alpha_processing_neon.o src/dsp/alpha_processing_sse2.o src/dsp/alpha_processing_sse41.o src/dsp/cpu.o src/dsp/dec.o src/dsp/dec_clip_tables.o src/dsp/dec_mips32.o src/dsp/dec_mips_dsp_r2.o src/dsp/dec_msa.o src/dsp/dec_neon.o src/dsp/dec_sse2.o src/dsp/dec_sse41.o src/dsp/filters.o src/dsp/filters_mips_dsp_r2.o src/dsp/filters_msa.o src/dsp/filters_neon.o src/dsp/filters_sse2.o src/dsp/lossless.o src/dsp/lossless_mips_dsp_r2.o src/dsp/lossless_msa.o src/dsp/lossless_neon.o src/dsp/lossless_sse2.o src/dsp/lossless_sse41.o src/dsp/rescaler.o src/dsp/rescaler_mips32.o src/dsp/rescaler_mips_dsp_r2.o src/dsp/rescaler_msa.o src/dsp/rescaler_neon.o src/dsp/rescaler_sse2.o src/dsp/upsampling.o src/dsp/upsampling_mips_dsp_r2.o src/dsp/upsampling_msa.o src/dsp/upsampling_neon.o src/dsp/upsampling_sse2.o src/dsp/upsampling_sse41.o src/dsp/yuv.o src/dsp/yuv_mips32.o src/dsp/yuv_mips_dsp_r2.o src/dsp/yuv_neon.o src/dsp/yuv_sse2.o src/dsp/yuv_sse41.o src/utils/bit_reader_utils.o src/utils/color_cache_utils.o src/utils/filters_utils.o src/utils/huffman_utils.o src/utils/palette.o src/utils/quant_levels_dec_utils.o src/utils/random_utils.o src/utils/rescaler_utils.o src/utils/thread_utils.o src/utils/utils.o
+ar: creating src/libwebpdecoder.a
+make: Leaving directory '/home/agent/workspace/lean-webp/tools/bench-build/src.piGD5y'
+⚠ [16/179] Replayed LeanWebP.Decoder.PrefixCode
+warning: LeanWebP/Decoder/PrefixCode.lean:146:24: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:156:28: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:158:28: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:180:25: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:154:36: This simp argument is unused:
+  reduceDIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hlen, dite_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:156:37: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:158:38: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_false] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:271:5: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [18/179] Replayed LeanWebP.Decoder.CodeLengths
+warning: LeanWebP/Decoder/CodeLengths.lean:48:5: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [36/179] Replayed LeanWebP.Reference
+warning: LeanWebP/Reference.lean:206:55: Variable name `hw` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hw
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [90/179] Replayed LeanWebP.Decoder.Fast.PreparedKernel
+warning: LeanWebP/Decoder/Fast/PreparedKernel.lean:593:58: Variable name `groups` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _groups
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanWebP/Decoder/Fast/PreparedKernel.lean:596:5: Variable name `hal` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hal
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LeanWebP/Decoder/Fast/PreparedKernel.lean:596:59: Variable name `start` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _start
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Build completed successfully (179 jobs).
