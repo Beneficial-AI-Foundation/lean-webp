@@ -1,0 +1,76 @@
+{
+  "images": {
+    "dev-icon": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1013,
+      "scan_samples": {
+        "present_scalar_top": 28
+      },
+      "speedup_ceiling": 1.0
+    },
+    "dev-large": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 991,
+      "scan_samples": {
+        "present_multi_top": 83
+      },
+      "speedup_ceiling": 1.0
+    },
+    "dev-narrow": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 991,
+      "scan_samples": {},
+      "speedup_ceiling": 1.0
+    },
+    "dev-noise": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1012,
+      "scan_samples": {},
+      "speedup_ceiling": 1.0
+    },
+    "dev-palette": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 948,
+      "scan_samples": {
+        "present_scalar_top": 277
+      },
+      "speedup_ceiling": 1.0
+    },
+    "dev-photo": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1003,
+      "scan_samples": {},
+      "speedup_ceiling": 1.0
+    },
+    "dev-sprite": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1002,
+      "scan_samples": {},
+      "speedup_ceiling": 1.0
+    },
+    "dev-texture": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 991,
+      "scan_samples": {},
+      "speedup_ceiling": 1.0
+    },
+    "dev-tiled": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1004,
+      "scan_samples": {
+        "present_multi_top": 39
+      },
+      "speedup_ceiling": 1.0
+    }
+  },
+  "mixed_speedup_ceiling": 1.0
+}

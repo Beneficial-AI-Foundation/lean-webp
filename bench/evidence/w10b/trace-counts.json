@@ -1,0 +1,298 @@
+{
+  "symbols": {
+    "Pixels": "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Pixels_0__LeanWebP_Fast_Pixels_decodePixelsWith___at___00LeanWebP_Fast_Pixels_decodePixels_spec__1___redArg",
+    "LookupPixels": "lp_lean_x2dwebp_LeanWebP_Fast_LookupPixels_loop",
+    "MultiLookup": "lp_lean_x2dwebp_LeanWebP_Fast_MultiLookup_loop___redArg"
+  },
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 18,
+          "pixels": 222
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-palette.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 108,
+          "pixels": 18377
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 10,
+          "pixels": 9346
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-photo.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 362,
+          "pixels": 2402
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 168,
+          "pixels": 3533
+        }
+      }
+    },
+    "bench/corpus/dev-noise.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-texture.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 28,
+          "pixels": 20468
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 3,
+          "pixels": 1791
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-large.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 163,
+          "pixels": 9084
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 1104,
+          "pixels": 786156
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "Pixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 79,
+          "pixels": 891
+        }
+      },
+      "LookupPixels": {
+        "present": {
+          "runs": 0,
+          "pixels": 0
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      },
+      "MultiLookup": {
+        "present": {
+          "runs": 2349,
+          "pixels": 131647
+        },
+        "absent": {
+          "runs": 0,
+          "pixels": 0
+        }
+      }
+    }
+  },
+  "runner_sha256": "087ed9458859c77eb0f868ed06478178cefdbcfab37f9a471da1ece473478f09"
+}
