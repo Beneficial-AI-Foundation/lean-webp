@@ -156,7 +156,7 @@ private def cold {cs} {codes : GroupCodes cs} (shape : Shape codes)
 
 /-- The runtime arguments are three prepared payloads, constants and native words.
 The reader is used only by erased proofs. -/
-@[inline] private def stepWith {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+@[inline] private def orderedStep {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
     (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
     (align : UInt32) (alignEq : align.toNat=r.pos%8)
     (short : Step codes r → Option α)
@@ -222,6 +222,98 @@ The reader is used only by erased proofs. -/
             change gs.val < 256; omega
           exact ⟨gs,by simpa [advance,k1] using ge,by simp [classifyGreen,small],gv⟩)
   else if g = 0 then miss 0 (by simpa using r.hpos) .green (by cases r; rfl) else none
+
+/-- Combine the validation of all three independently addressed loads in one word. -/
+@[inline] private def byteReject (g red blue : UInt32) : UInt32 :=
+  ((g%16) ^^^ 8) ||| ((red%16) ^^^ 8) |||
+    (if blue = 0 then 1 else 0) ||| (if g < 4096 then 0 else 1)
+
+private theorem byteReject_eq (g red blue : UInt32) :
+    byteReject g red blue = 0 ↔ g%16 = 8 ∧ red%16 = 8 ∧ blue ≠ 0 ∧ g < 4096 := by
+  by_cases hb : blue=0 <;> by_cases hg : g<4096 <;>
+    simp [byteReject, hb, hg]
+
+/-- Probe three byte-spaced channel keys from the same word. The two width checks
+certify the offsets of the speculative red and blue reads before any bits commit. -/
+@[inline] private def byteLiteral {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+    (align : UInt32) (alignEq : align.toNat=r.pos%8) : Option (Step codes r) :=
+  let g := raw shape.green (readKey word align)
+  let red := raw shape.red (readKey word (align+8))
+  let blue := raw shape.blue (readKey word (align+16))
+  if ok : byteReject g red blue = 0 then
+    have hit := (byteReject_eq g red blue).mp ok
+    let bits := 16 + blue%16
+    let px := shape.alphaBits ||| ((red/16) <<< 16) ||| ((g/16) <<< 8) ||| (blue/16)
+    have eight : (8 : UInt32).toNat = 8 := rfl
+    have sixteen : (16 : UInt32).toNat = 16 := rfl
+    have a8 : (align+8).toNat = r.pos%8+8 := by rw [toNat_add32,alignEq] <;> omega
+    have a16 : (align+16).toNat = r.pos%8+16 := by rw [toNat_add32,alignEq] <;> omega
+    have bw : (blue%16).toNat ≤ 8 := raw_width _ _ hit.2.2.1
+    have len : bits.toNat = 16+(blue%16).toNat := toNat_add32 _ _ (by omega)
+    have total : bits.toNat ≤ 24 := by omega
+    some ⟨px,bits,by omega,by have := BulkWindow.room hf; omega,by
+      have gn : g ≠ 0 := by intro h; simpa [h] using hit.1
+      have rn : red ≠ 0 := by intro h; simpa [h] using hit.2.1
+      obtain ⟨gs,gv,ge⟩ := symbol shape.green r hf 0 (by decide) word wEq align
+        (by simpa using alignEq) g rfl gn (by rw [hit.1]; decide)
+      obtain ⟨rs,rv,re⟩ := symbol shape.red r hf 8 (by decide) word wEq (align+8)
+        a8 red rfl rn (by rw [hit.2.1]; decide)
+      obtain ⟨bs,bv,be⟩ := symbol shape.blue r hf 16 (by decide) word wEq (align+16)
+        a16 blue rfl hit.2.2.1 bw
+      obtain ⟨alpha,ha,av⟩ := shape.alphaSpec
+      refine ⟨⟨px,advance r bits.toNat (by have := BulkWindow.room hf; omega),?_⟩,rfl,rfl⟩
+      refine ⟨gs,rs,bs,alpha,advance r 8 (by have := BulkWindow.room hf; omega),
+        advance r 16 (by have := BulkWindow.room hf; omega),
+        advance r bits.toNat (by have := BulkWindow.room hf; omega),?_,?_,?_,?_,?_,?_⟩
+      · simpa [advance,hit.1] using ge
+      · have small : gs.val < Spec.numLiteralCodes := by
+          have h : g.toNat < 4096 := hit.2.2.2
+          change gs.val < 256
+          omega
+        simp [classifyGreen,small]
+      · simpa [hit.2.1] using re
+      · simpa only [len] using be
+      · simp [ha,PrefixCode.decodeSymbol]
+      · simp only [px,av,rv,gv,bv,symbolValue_eq]⟩
+  else none
+
+@[inline] private def stepWith {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+    (align : UInt32) (alignEq : align.toNat=r.pos%8)
+    (short : Step codes r → Option α)
+    (miss : (off : UInt32) → (hin : r.pos + off.toNat ≤ (r.limit-r.start)*8) → (stage : Stage) →
+      Matched codes r (advance r off.toNat hin) stage → Option α) : Option α :=
+  match byteLiteral shape r hf word wEq align alignEq with
+  | some hit => short hit
+  | none => orderedStep shape r hf word wEq align alignEq short miss
+
+/-- A confirmed byte-spaced hit produces the same call to the short continuation.
+A miss retains the ordered first-unread continuation for any result type. -/
+theorem stepWith_eq_ordered {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+    (align : UInt32) (alignEq : align.toNat=r.pos%8)
+    (short : Step codes r → Option α)
+    (miss : (off : UInt32) → (hin : r.pos + off.toNat ≤ (r.limit-r.start)*8) → (stage : Stage) →
+      Matched codes r (advance r off.toNat hin) stage → Option α) :
+    stepWith shape r hf word wEq align alignEq short miss =
+      orderedStep shape r hf word wEq align alignEq short miss := by
+  unfold stepWith byteLiteral
+  dsimp only
+  simp only [byteReject_eq]
+  by_cases h : raw shape.green (readKey word align)%16 = 8 ∧
+      raw shape.red (readKey word (align+8))%16 = 8 ∧
+      raw shape.blue (readKey word (align+16)) ≠ 0 ∧ raw shape.green (readKey word align) < 4096
+  · simp only [dite_eq_left h]
+    obtain ⟨gw,rw,bw,lit⟩ := h
+    have gn : raw shape.green (readKey word align) ≠ 0 := by
+      intro z
+      simp [z] at gw
+    have rn : raw shape.red (readKey word (align+8)) ≠ 0 := by
+      intro z
+      simp [z] at rw
+    simp [orderedStep,gn,lit,gw,rn,rw,bw]
+  · simp only [dite_eq_right h]
 
 /-- Retain the original short-table contract, including its 24-bit bound. -/
 @[inline] def step {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
