@@ -344,6 +344,14 @@ def tileTransformChecks : List Check :=
   , checkTileTransform "predictor refuses a missing final tile"
       (.predictor 1 2 #[0, 0, 0]) 3 3 residuals
       (.error (.invalidReference "predictor tile index outside the sub-resolution image"))
+  , checkTileTransform "cross-color floors negative fractions and adds both blue corrections"
+      (.crossColor 0 1 #[0x0020ffff]) 1 1 ⟨#[0x73000101], rfl⟩ (.ok [0x73ff01ff])
+  , checkTileTransform "cross-color handles signed extrema and two negative blue products"
+      (.crossColor 0 1 #[0x00807f80]) 1 1 ⟨#[0xcf7f8000], rfl⟩ (.ok [0xcf7f8008])
+  , checkTileTransform "cross-color uses the restored signed red when crossing 127"
+      (.crossColor 0 1 #[0x00200020]) 1 1 ⟨#[0x427f0101], rfl⟩ (.ok [0x42800181])
+  , checkTileTransform "cross-color wraps restored red from 255 to zero before blue"
+      (.crossColor 0 1 #[0xab7f0020]) 1 1 ⟨#[0x53ff017e], rfl⟩ (.ok [0x5300017e])
   , checkTileTransform "cross-color refuses a missing final tile"
       (.crossColor 1 2 #[0, 0, 0]) 3 3 green
       (.error (.invalidReference "colour transform tile index outside the sub-resolution image"))

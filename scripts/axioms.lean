@@ -68,6 +68,9 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.readGroups_eq_ref
 #print axioms LeanWebP.Fast.decodeTopImage_eq_ref
 #print axioms LeanWebP.Fast.readTransformList_eq_ref
+#print axioms LeanWebP.Fast.CrossColor.signExtendByte_toNat
+#print axioms LeanWebP.Fast.CrossColor.channelDelta_mod_byte
+#print axioms LeanWebP.Fast.CrossColor.inverse_eq_ref
 #print axioms LeanWebP.Fast.Transforms.applyWith_div_eq_ref
 #print axioms LeanWebP.Fast.Transforms.apply_eq_ref
 #print axioms LeanWebP.Fast.Transforms.applyAll_eq_ref
