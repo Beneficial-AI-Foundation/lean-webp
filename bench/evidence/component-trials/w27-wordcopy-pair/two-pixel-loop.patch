@@ -1,0 +1,109 @@
+diff --git a/LeanWebP/Decoder/Fast/WordCopy.lean b/LeanWebP/Decoder/Fast/WordCopy.lean
+index a6931cc..dd22281 100644
+--- a/LeanWebP/Decoder/Fast/WordCopy.lean
++++ b/LeanWebP/Decoder/Fast/WordCopy.lean
+@@ -29,6 +29,87 @@ private def loop (buf : Vector UInt32 n) (dst dist stop : USize) (hb : dist ≤
+ termination_by stop.toNat - dst.toNat
+ decreasing_by omega
+ 
++/-- Process two forward-copy writes per recursive call. The second write reads
++from the vector after the first write, preserving overlap behavior. -/
++private def loop2 (buf : Vector UInt32 n) (dst dist stop : USize)
++    (hb : dist ≤ dst) (hn : stop.toNat ≤ n) : Vector UInt32 n :=
++  if h : dst < stop then
++    have hd := USize.lt_iff_toNat_lt.mp h
++    have hs := USize.toNat_sub_of_le dst dist hb
++    have hinc := inc_nat dst stop h
++    let first := write buf dst (dst - dist) (by omega) (by omega)
++    if h₂ : dst+1 < stop then
++      have hd₂ := USize.lt_iff_toNat_lt.mp h₂
++      have hb₂ : dist ≤ dst+1 := USize.le_iff_toNat_le.mpr (by
++        have hbound := USize.le_iff_toNat_le.mp hb
++        rw [hinc]
++        omega)
++      have hs₂ := USize.toNat_sub_of_le (dst+1) dist hb₂
++      have hinc₂ := inc_nat (dst+1) stop h₂
++      let second := write first (dst+1) ((dst+1)-dist)
++        (by have := USize.lt_iff_toNat_lt.mp h₂; omega)
++        (by have := USize.toNat_sub_of_le (dst+1) dist hb₂; omega)
++      loop2 second ((dst+1)+1) dist stop
++        (USize.le_iff_toNat_le.mpr (by rw [hinc₂,hinc]; have := USize.le_iff_toNat_le.mp hb; omega)) hn
++    else
++      loop first (dst+1) dist stop
++        (USize.le_iff_toNat_le.mpr (by rw [hinc]; have := USize.le_iff_toNat_le.mp hb; omega)) hn
++  else buf
++termination_by stop.toNat - dst.toNat
++decreasing_by
++  all_goals
++    have h := USize.lt_iff_toNat_lt.mp (show dst < stop from ‹dst < stop›)
++    have h₂ := USize.lt_iff_toNat_lt.mp (show dst+1 < stop from ‹dst+1 < stop›)
++    have hinc := inc_nat dst stop (show dst < stop from ‹dst < stop›)
++    have hinc₂ := inc_nat (dst+1) stop (show dst+1 < stop from ‹dst+1 < stop›)
++    rw [hinc₂,hinc]
++    omega
++
++private theorem loop2_eq_loop (buf : Vector UInt32 n) (dst dist stop : USize)
++    (hb : dist ≤ dst) (hn : stop.toNat ≤ n) (k : Nat)
++    (hk : stop.toNat = dst.toNat + k) :
++    loop2 buf dst dist stop hb hn = loop buf dst dist stop hb hn := by
++  induction k using Nat.strongRecOn generalizing buf dst with
++  | ind k ih =>
++    cases k with
++    | zero =>
++      have h : ¬ dst < stop := by intro h; have := USize.lt_iff_toNat_lt.mp h; omega
++      rw [loop2, dite_eq_right h, loop, dite_eq_right h]
++    | succ k =>
++      have h := USize.lt_iff_toNat_lt.mpr (show dst.toNat < stop.toNat by omega)
++      have hinc := inc_nat dst stop h
++      cases k with
++      | zero =>
++        have h₂ : ¬ dst+1 < stop := by
++          intro h₂
++          have := USize.lt_iff_toNat_lt.mp h₂
++          rw [hinc] at this
++          omega
++        rw [loop2, dite_eq_left h, dite_eq_right h₂]
++        rw [loop, dite_eq_right h₂]
++        rw [loop, dite_eq_left h, loop, dite_eq_right h₂]
++      | succ k =>
++        have h₂ := USize.lt_iff_toNat_lt.mpr (show (dst+1).toNat < stop.toNat by rw [hinc]; omega)
++        have hinc₂ := inc_nat (dst+1) stop h₂
++        rw [loop2, dite_eq_left h, dite_eq_left h₂]
++        rw [loop, dite_eq_left h]
++        rw [loop, dite_eq_left h₂]
++        have hk₂ : stop.toNat = ((dst+1)+1).toNat + k := by rw [hinc₂,hinc]; omega
++        have hb₂ : dist ≤ (dst+1)+1 := USize.le_iff_toNat_le.mpr (by
++          have hdist := USize.le_iff_toNat_le.mp hb
++          rw [hinc₂,hinc]
++          omega)
++        have firstDst : dst.toNat < n := by have := USize.lt_iff_toNat_lt.mp h; omega
++        have firstSrc : (dst-dist).toNat < n := by rw [USize.toNat_sub_of_le dst dist hb]; omega
++        have secondDst : (dst+1).toNat < n := by have := USize.lt_iff_toNat_lt.mp h₂; omega
++        have secondBack : dist ≤ dst+1 := USize.le_iff_toNat_le.mpr (by rw [hinc]; have := USize.le_iff_toNat_le.mp hb; omega)
++        have secondSrc : ((dst+1)-dist).toNat < n := by rw [USize.toNat_sub_of_le (dst+1) dist secondBack]; omega
++        have step := ih k (by omega)
++          (buf := write (write buf dst (dst-dist) firstDst firstSrc)
++            (dst+1) ((dst+1)-dist) secondDst secondSrc)
++          (dst := (dst+1)+1) (hb := hb₂) hk₂
++        simpa only using step
++
+ private theorem loop_eq (buf : Vector UInt32 n) (dst dist stop : USize) (hb : dist ≤ dst) (hn : stop.toNat ≤ n)
+     (hd : 0 < dist.toNat) (k : Nat) (hk : stop.toNat = dst.toNat + k) :
+     loop buf dst dist stop hb hn = Lz77.copyRun buf dst.toNat dist.toNat hd
+@@ -89,7 +170,7 @@ def copy (buf : Vector UInt32 n) (pos dist : Nat) (hd : 0 < dist) (hb : dist ≤
+     have he := USize.toNat_ofNat_of_lt' h
+     if h₁ : dist = 1 then
+       fill buf (.ofNat pos) (.ofNat (pos + len)) (buf[pos - 1]'(by omega)) (by omega)
+-    else loop buf (.ofNat pos) (.ofNat dist) (.ofNat (pos + len))
++    else loop2 buf (.ofNat pos) (.ofNat dist) (.ofNat (pos + len))
+       (USize.le_iff_toNat_le.mpr (by omega)) (by omega)
+   else Lz77.copyRun buf pos dist hd hb len hn
+ 
+@@ -108,6 +189,7 @@ theorem copy_eq (buf : Vector UInt32 n) (pos dist : Nat) (hd : 0 < dist) (hb : d
+       rw [fill_eq _ _ _ _ _ len (by omega) (by omega) (by simp only [hp])]
+       simp only [hp]
+     next =>
++      rw [loop2_eq_loop _ _ _ _ _ _ len (by omega)]
+       rw [loop_eq _ _ _ _ _ _ (by omega) len (by omega)]
+       simp only [hp, hd']
+   next => rfl
