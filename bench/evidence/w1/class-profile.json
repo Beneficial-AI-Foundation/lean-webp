@@ -1,0 +1,204 @@
+{
+  "before": {
+    "icon": {
+      "color cache": 0.0635593220338983,
+      "copy and cache insert": 0.003389830508474576,
+      "inverse transforms": 0,
+      "other": 0.003389830508474576,
+      "other pixel loop": 0.011016949152542373,
+      "other prefix setup": 0.05423728813559322,
+      "prefix histogram": 0.7203389830508474,
+      "prefix ordering": 0.12033898305084746,
+      "symbol lookup": 0.023728813559322035
+    },
+    "palette": {
+      "color cache": 0.44570844725765396,
+      "copy and cache insert": 0.023430469454336345,
+      "inverse transforms": 0.20141040564851342,
+      "other": 0.007418718945112062,
+      "other pixel loop": 0.09510250522759844,
+      "other prefix setup": 0.010087275668554264,
+      "prefix histogram": 0.1168291344376712,
+      "prefix ordering": 0.01782592609910821,
+      "symbol lookup": 0.08218711726145211
+    },
+    "sprite": {
+      "color cache": 0.01694915254237288,
+      "copy and cache insert": 0.02230151650312221,
+      "inverse transforms": 0.5263157894736842,
+      "other": 0.015165031222123104,
+      "other pixel loop": 0.0044603033006244425,
+      "other prefix setup": 0.01784121320249777,
+      "prefix histogram": 0.3434433541480821,
+      "prefix ordering": 0.05084745762711865,
+      "symbol lookup": 0.0026761819803746653
+    },
+    "photo": {
+      "color cache": 0.001876172607879925,
+      "copy and cache insert": 0.0009380863039399625,
+      "inverse transforms": 0.2861163227016886,
+      "other": 0.001876172607879925,
+      "other pixel loop": 0.1894934333958724,
+      "other prefix setup": 0.005628517823639775,
+      "prefix histogram": 0.06660412757973734,
+      "prefix ordering": 0.017823639774859287,
+      "symbol lookup": 0.42964352720450283
+    },
+    "noise": {
+      "color cache": 0,
+      "copy and cache insert": 0,
+      "inverse transforms": 0,
+      "other": 0.004119464469618949,
+      "other pixel loop": 0.08856848609680741,
+      "other prefix setup": 0.005149330587023687,
+      "prefix histogram": 0.061791967044284246,
+      "prefix ordering": 0.01132852729145211,
+      "symbol lookup": 0.8290422245108136
+    },
+    "texture": {
+      "color cache": 0.0804162724692526,
+      "copy and cache insert": 0.152317880794702,
+      "inverse transforms": 0.0946073793755913,
+      "other": 0.04446546830652791,
+      "other pixel loop": 0.039735099337748346,
+      "other prefix setup": 0.03500473036896878,
+      "prefix histogram": 0.44370860927152317,
+      "prefix ordering": 0.09366130558183539,
+      "symbol lookup": 0.01608325449385052
+    },
+    "narrow": {
+      "color cache": 0.004739336492890996,
+      "copy and cache insert": 0.005687203791469194,
+      "inverse transforms": 0.20568720379146918,
+      "other": 0.004739336492890996,
+      "other pixel loop": 0.0009478672985781991,
+      "other prefix setup": 0.02085308056872038,
+      "prefix histogram": 0.6521327014218009,
+      "prefix ordering": 0.1004739336492891,
+      "symbol lookup": 0.004739336492890996
+    },
+    "large": {
+      "color cache": 0.22998296422487224,
+      "copy and cache insert": 0.0068143100511073255,
+      "inverse transforms": 0.575809199318569,
+      "other": 0.002555366269165247,
+      "other pixel loop": 0.0817717206132879,
+      "other prefix setup": 0,
+      "prefix histogram": 0.015332197614991482,
+      "prefix ordering": 0.005110732538330494,
+      "symbol lookup": 0.08262350936967632
+    }
+  },
+  "after": {
+    "icon": {
+      "color cache": 0.19320388349514564,
+      "copy and cache insert": 0.013592233009708738,
+      "inverse transforms": 0,
+      "other": 0.008737864077669903,
+      "other pixel loop": 0.062135922330097085,
+      "other prefix setup": 0.16310679611650486,
+      "prefix histogram": 0.05533980582524272,
+      "prefix ordering": 0.4300970873786408,
+      "symbol lookup": 0.07378640776699029
+    },
+    "palette": {
+      "color cache": 0.5092630808148049,
+      "copy and cache insert": 0.02948675276261483,
+      "inverse transforms": 0.22140194381573694,
+      "other": 0.00440354147250699,
+      "other pixel loop": 0.11667221408600718,
+      "other prefix setup": 0.007349221142324591,
+      "prefix histogram": 0.003930901344694448,
+      "prefix ordering": 0.021485155105844762,
+      "symbol lookup": 0.08600718945546532
+    },
+    "sprite": {
+      "color cache": 0.016361886429258902,
+      "copy and cache insert": 0.03753609239653513,
+      "inverse transforms": 0.8065447545717036,
+      "other": 0.008662175168431183,
+      "other pixel loop": 0.007699711260827719,
+      "other prefix setup": 0.019249278152069296,
+      "prefix histogram": 0.010587102983638113,
+      "prefix ordering": 0.08854667949951876,
+      "symbol lookup": 0.004812319538017324
+    },
+    "photo": {
+      "color cache": 0,
+      "copy and cache insert": 0.0018674136321195146,
+      "inverse transforms": 0.3146591970121382,
+      "other": 0.0018674136321195146,
+      "other pixel loop": 0.19887955182072828,
+      "other prefix setup": 0.009337068160597572,
+      "prefix histogram": 0.0018674136321195146,
+      "prefix ordering": 0.021475256769374416,
+      "symbol lookup": 0.450046685340803
+    },
+    "noise": {
+      "color cache": 0.002890173410404624,
+      "copy and cache insert": 0,
+      "inverse transforms": 0,
+      "other": 0.0009633911368015414,
+      "other pixel loop": 0.11657032755298652,
+      "other prefix setup": 0.007707129094412331,
+      "prefix histogram": 0.0019267822736030828,
+      "prefix ordering": 0.01348747591522158,
+      "symbol lookup": 0.8564547206165704
+    },
+    "texture": {
+      "color cache": 0.14299242424242425,
+      "copy and cache insert": 0.2859848484848485,
+      "inverse transforms": 0.16666666666666666,
+      "other": 0.06818181818181818,
+      "other pixel loop": 0.058712121212121215,
+      "other prefix setup": 0.07859848484848485,
+      "prefix histogram": 0.027462121212121212,
+      "prefix ordering": 0.13636363636363635,
+      "symbol lookup": 0.035037878787878785
+    },
+    "narrow": {
+      "color cache": 0.006692160611854685,
+      "copy and cache insert": 0.019120458891013385,
+      "inverse transforms": 0.5889101338432122,
+      "other": 0.008604206500956023,
+      "other pixel loop": 0.0019120458891013384,
+      "other prefix setup": 0.0497131931166348,
+      "prefix histogram": 0.04780114722753346,
+      "prefix ordering": 0.27437858508604207,
+      "symbol lookup": 0.0028680688336520078
+    },
+    "large": {
+      "color cache": 0.23724007561436672,
+      "copy and cache insert": 0.005671077504725898,
+      "inverse transforms": 0.5888468809073724,
+      "other": 0.002835538752362949,
+      "other pixel loop": 0.0831758034026465,
+      "other prefix setup": 0,
+      "prefix histogram": 0,
+      "prefix ordering": 0.005671077504725898,
+      "symbol lookup": 0.07655954631379962
+    }
+  },
+  "beforeMixed": {
+    "color cache": 0.10540395845360262,
+    "copy and cache insert": 0.026859912175893952,
+    "inverse transforms": 0.23624328753868945,
+    "other": 0.010466173602724095,
+    "other pixel loop": 0.06388704555288244,
+    "other prefix setup": 0.018600179544374734,
+    "prefix histogram": 0.3025226343211172,
+    "prefix ordering": 0.05217631320160509,
+    "symbol lookup": 0.18384049560911037
+  },
+  "afterMixed": {
+    "color cache": 0.1385804605772825,
+    "copy and cache insert": 0.04915735958519575,
+    "inverse transforms": 0.3358786971021037,
+    "other": 0.013031993615333286,
+    "other pixel loop": 0.08071971219431448,
+    "other prefix setup": 0.04188264632887854,
+    "prefix histogram": 0.01861440931236907,
+    "prefix ordering": 0.12393811920287559,
+    "symbol lookup": 0.19819660208164708
+  }
+}
