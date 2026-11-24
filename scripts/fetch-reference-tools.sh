@@ -19,7 +19,12 @@ BASE="https://storage.googleapis.com/downloads.webmproject.org/releases/webp"
 mkdir -p tools/dl
 
 fetch() {  # fetch <version> <expected-sha256>
-  local v="$1" want="$2" f="tools/dl/libwebp-$v.tar.gz"
+  # One `local` per name: bash expands every assignment word before the
+  # builtin runs, so a $v on the same line is read from the outer scope,
+  # which under `set -u` is an unbound-variable error rather than "".
+  local v="$1"
+  local want="$2"
+  local f="tools/dl/libwebp-$v.tar.gz"
   if [[ ! -f "$f" ]]; then
     echo "fetching libwebp $v"
     curl -sSL --max-time 300 -o "$f" "$BASE/libwebp-$v.tar.gz"
