@@ -1,9 +1,10 @@
 import LeanWebP.Reference
 import LeanWebP.Decoder.Fast.CodeLengths
 import LeanWebP.Decoder.Fast.Transforms
+import LeanWebP.Decoder.Fast.Pixels
 
-/-! Public stream readers use the fast prefix builder and tiled inverse transforms.
-Pixel decoding and cache handling are shared with the sealed reference. -/
+/-! Public streams use the single-pass prefix histogram, cache hash shift and
+tiled inverse transform shifts. -/
 namespace LeanWebP.Fast
 
 open LeanWebP.Spec
@@ -26,12 +27,12 @@ def decodeSubImage (width height : Nat) (r : BitReader b) :
     Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
   withColorCache r fun cacheSize cache r => do
     let (codes, r) ← readGroupCodes cacheSize r
-    Pixels.decodePixels width (singleGroup codes) r
+    Fast.Pixels.decodePixels width (singleGroup codes) r
       (Vector.replicate (width * height) 0) cache 0
 
 theorem decodeSubImage_eq_ref (width height : Nat) (r : BitReader b) :
     decodeSubImage width height r = LeanWebP.decodeSubImage width height r := by
-  simp only [decodeSubImage, LeanWebP.decodeSubImage, readGroupCodes_eq_ref]
+  simp only [decodeSubImage, LeanWebP.decodeSubImage, readGroupCodes_eq_ref, Fast.Pixels.decodePixels_eq_ref]
 
 def readGroups (cacheSize count : Nat) (r : BitReader b)
     (acc : Array (GroupCodes cacheSize)) :
@@ -67,12 +68,12 @@ def decodeTopImage (width height : Nat) (r : BitReader b) :
       else do
         let (codes, r) ← readGroupCodes cacheSize r
         pure ((singleGroup codes), r)
-    Pixels.decodePixels width sel r (Vector.replicate (width * height) 0) cache 0
+    Fast.Pixels.decodePixels width sel r (Vector.replicate (width * height) 0) cache 0
 
 theorem decodeTopImage_eq_ref (width height : Nat) (r : BitReader b) :
     decodeTopImage width height r = LeanWebP.decodeTopImage width height r := by
   simp only [decodeTopImage, LeanWebP.decodeTopImage, decodeSubImage_eq_ref, readGroups_eq_ref,
-    readGroupCodes_eq_ref]
+    readGroupCodes_eq_ref, Fast.Pixels.decodePixels_eq_ref]
 
 def readTransformList (width height : Nat) (r : BitReader b)
     (fuel seen : Nat) (acc : List Transform) :

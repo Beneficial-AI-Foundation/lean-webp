@@ -222,22 +222,42 @@ def classifyOf (v : Nat) : String :=
     | .cacheRef k _ => s!"cache {k}"
   else "outside the alphabet"
 
+/-- Start at offset two, copy four pixels from distance two, then read slot zero.
+The copied pixels 1 and 2 both hash to zero in a one-bit cache. -/
+private def overlappingCacheRead : String :=
+  let group (green : Fin (greenAlphabetSize 2)) : GroupCodes 2 :=
+    { green := .single green, red := .single ⟨0, by decide⟩, blue := .single ⟨0, by decide⟩,
+      alpha := .single ⟨0, by decide⟩, dist := .single ⟨0, by decide⟩ }
+  let sel : CodeSelector 2 :=
+    { groups := #[group ⟨259, by decide⟩, group ⟨280, by decide⟩],
+      entropy := #[0, 1], precision := 1, entropyWidth := 1 }
+  let pixels : Vector UInt32 7 := ⟨#[1, 2, 0, 0, 0, 0, 0], rfl⟩
+  match Fast.Pixels.decodePixels 2 sel (BitReader.ofByteArray (bytes [])) pixels
+      (ColorCache.empty 1 (by decide)) 2 with
+  | .ok (out, r) => s!"{out.toArray.toList} at bit {r.pos}"
+  | .error e => e.val.message
+
 /- The hash is a wrapping 32-bit multiply by kHashMul, shifted right by
 32 - bits. Expected values computed independently from the same definition, not
 read off this implementation. -/
 def colorCacheChecks : List Check :=
-  [ expectEq "hash of 0x11223344 at 8 bits" (toString (hashKey 0x11223344 8)) "138"
-  , expectEq "hash of 0xFF000000 at 8 bits" (toString (hashKey 0xFF000000 8)) "67"
-  , expectEq "hash of zero is zero" (toString (hashKey 0x00000000 8)) "0"
-  , expectEq "hash of 0xFFFFFFFF at 11 bits" (toString (hashKey 0xFFFFFFFF 11)) "1806"
-  , expectEq "hash of 0x12345678 at 11 bits" (toString (hashKey 0x12345678 11)) "1119"
-  , expectEq "a one-bit cache still hashes" (toString (hashKey 0x000000FF 1)) "0"
+  [ expectEq "hash of 0x11223344 at 8 bits" (toString (Fast.ColorCache.hashKey 0x11223344 8)) "138"
+  , expectEq "hash of 0xFF000000 at 8 bits" (toString (Fast.ColorCache.hashKey 0xFF000000 8)) "67"
+  , expectEq "hash of zero is zero" (toString (Fast.ColorCache.hashKey 0x00000000 8)) "0"
+  , expectEq "hash of 0xFFFFFFFF at 11 bits" (toString (Fast.ColorCache.hashKey 0xFFFFFFFF 11)) "1806"
+  , expectEq "hash of 0x12345678 at 11 bits" (toString (Fast.ColorCache.hashKey 0x12345678 11)) "1119"
+  , expectEq "a one-bit cache still hashes" (toString (Fast.ColorCache.hashKey 0x000000FF 1)) "0"
+  , expectEq "zero, 31, 32 and oversized hash widths preserve Nat subtraction"
+      (toString ([0, 31, 32, 33].map (Fast.ColorCache.hashKey 0xffffffff)))
+      "[0, 1894067233, 3788134467, 3788134467]"
+  , expectEq "an overlapping run leaves its newest colliding pixel in the cache"
+      overlappingCacheRead "[1, 2, 1, 2, 1, 2, 2] at bit 0"
   , expectEq "an inserted pixel is found at its own key"
-      (let cc := (ColorCache.empty 8 (by omega)).insert 0x11223344
-       toString (cc.lookup (hashKey 0x11223344 8) (hashKey_lt 0x11223344 (by omega))))
+      (let cc := Fast.ColorCache.insert (ColorCache.empty 8 (by omega)) 0x11223344
+       toString (cc.lookup 138 (by decide)))
       "287454020"
   , expectEq "a cache with no slots records nothing"
-      (toString (ColorCache.absent.insert 0x11223344).slots.toArray.toList) "[]"
+      (toString (Fast.ColorCache.insert ColorCache.absent 0x11223344).slots.toArray.toList) "[]"
   , expectEq "an untouched slot reads as zero"
       (toString ((ColorCache.empty 8 (by omega)).lookup 7 (by omega))) "0"
   ]
