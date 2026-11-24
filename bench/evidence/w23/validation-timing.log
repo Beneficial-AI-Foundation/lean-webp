@@ -1,0 +1,7 @@
+paired round 1/6
+paired round 2/6
+paired round 3/6
+paired round 4/6
+paired round 5/6
+paired round 6/6
+build/bench/w23-official: {"libwebp": {"aggregate": 1.7732553202545651, "lower_05": 1.7635783164028016, "upper_95": 1.7829854231962168, "classes": {"icon": 1.2884987959948868, "palette": 2.6796388905632305, "sprite": 1.6846056662246598, "photo": 3.0586606288993337, "noise": 1.56314445615378, "texture": 1.9281787974337998, "narrow": 0.6759939676390873, "large": 2.697063022572269}, "slower_images": {"bench/corpus/dev-palette.webp": 3.821948079378458, "bench/corpus/dev-photo.webp": 3.0586606288993337, "bench/corpus/dev-large.webp": 2.697063022572269, "bench/corpus/dev-texture.webp": 1.9281787974337998, "bench/corpus/dev-tiled.webp": 1.878744670175284, "bench/corpus/dev-sprite.webp": 1.6846056662246598, "bench/corpus/dev-noise.webp": 1.56314445615378, "bench/corpus/dev-icon.webp": 1.2884987959948868}}, "frozen": {"aggregate": 0.06405749846479658, "lower_05": 0.06387582309513792, "upper_95": 0.06426788319289242, "classes": {"icon": 0.05955060198664645, "palette": 0.07430795243362227, "sprite": 0.044036258312918596, "photo": 0.12603042540129383, "noise": 0.055581331504154764, "texture": 0.16002898851056652, "narrow": 0.030948648923201608, "large": 0.04193563604140402}, "slower_images": {}}}

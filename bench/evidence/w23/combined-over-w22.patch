@@ -1,0 +1,464 @@
+--- a/LeanWebP/Decoder/Fast/LiteralBurst.lean
++++ b/LeanWebP/Decoder/Fast/LiteralBurst.lean
+@@ -156,7 +156,7 @@
+
+ /-- The runtime arguments are three prepared payloads, constants and native words.
+ The reader is used only by erased proofs. -/
+-@[inline] private def stepWith {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
++@[inline] private def orderedStep {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+     (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+     (align : UInt32) (alignEq : align.toNat=r.pos%8)
+     (short : Step codes r → Option α)
+@@ -223,6 +223,98 @@
+           exact ⟨gs,by simpa [advance,k1] using ge,by simp [classifyGreen,small],gv⟩)
+   else if g = 0 then miss 0 (by simpa using r.hpos) .green (by cases r; rfl) else none
+
++/-- Combine the validation of all three independently addressed loads in one word. -/
++@[inline] private def byteReject (g red blue : UInt32) : UInt32 :=
++  ((g%16) ^^^ 8) ||| ((red%16) ^^^ 8) |||
++    (if blue = 0 then 1 else 0) ||| (if g < 4096 then 0 else 1)
++
++private theorem byteReject_eq (g red blue : UInt32) :
++    byteReject g red blue = 0 ↔ g%16 = 8 ∧ red%16 = 8 ∧ blue ≠ 0 ∧ g < 4096 := by
++  by_cases hb : blue=0 <;> by_cases hg : g<4096 <;>
++    simp [byteReject, hb, hg]
++
++/-- Probe three byte-spaced channel keys from the same word. The two width checks
++certify the offsets of the speculative red and blue reads before any bits commit. -/
++@[inline] private def byteLiteral {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
++    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
++    (align : UInt32) (alignEq : align.toNat=r.pos%8) : Option (Step codes r) :=
++  let g := raw shape.green (readKey word align)
++  let red := raw shape.red (readKey word (align+8))
++  let blue := raw shape.blue (readKey word (align+16))
++  if ok : byteReject g red blue = 0 then
++    have hit := (byteReject_eq g red blue).mp ok
++    let bits := 16 + blue%16
++    let px := shape.alphaBits ||| ((red/16) <<< 16) ||| ((g/16) <<< 8) ||| (blue/16)
++    have eight : (8 : UInt32).toNat = 8 := rfl
++    have sixteen : (16 : UInt32).toNat = 16 := rfl
++    have a8 : (align+8).toNat = r.pos%8+8 := by rw [toNat_add32,alignEq] <;> omega
++    have a16 : (align+16).toNat = r.pos%8+16 := by rw [toNat_add32,alignEq] <;> omega
++    have bw : (blue%16).toNat ≤ 8 := raw_width _ _ hit.2.2.1
++    have len : bits.toNat = 16+(blue%16).toNat := toNat_add32 _ _ (by omega)
++    have total : bits.toNat ≤ 24 := by omega
++    some ⟨px,bits,by omega,by have := BulkWindow.room hf; omega,by
++      have gn : g ≠ 0 := by intro h; simpa [h] using hit.1
++      have rn : red ≠ 0 := by intro h; simpa [h] using hit.2.1
++      obtain ⟨gs,gv,ge⟩ := symbol shape.green r hf 0 (by decide) word wEq align
++        (by simpa using alignEq) g rfl gn (by rw [hit.1]; decide)
++      obtain ⟨rs,rv,re⟩ := symbol shape.red r hf 8 (by decide) word wEq (align+8)
++        a8 red rfl rn (by rw [hit.2.1]; decide)
++      obtain ⟨bs,bv,be⟩ := symbol shape.blue r hf 16 (by decide) word wEq (align+16)
++        a16 blue rfl hit.2.2.1 bw
++      obtain ⟨alpha,ha,av⟩ := shape.alphaSpec
++      refine ⟨⟨px,advance r bits.toNat (by have := BulkWindow.room hf; omega),?_⟩,rfl,rfl⟩
++      refine ⟨gs,rs,bs,alpha,advance r 8 (by have := BulkWindow.room hf; omega),
++        advance r 16 (by have := BulkWindow.room hf; omega),
++        advance r bits.toNat (by have := BulkWindow.room hf; omega),?_,?_,?_,?_,?_,?_⟩
++      · simpa [advance,hit.1] using ge
++      · have small : gs.val < Spec.numLiteralCodes := by
++          have h : g.toNat < 4096 := hit.2.2.2
++          change gs.val < 256
++          omega
++        simp [classifyGreen,small]
++      · simpa [hit.2.1] using re
++      · simpa only [len] using be
++      · simp [ha,PrefixCode.decodeSymbol]
++      · simp only [px,av,rv,gv,bv,symbolValue_eq]⟩
++  else none
++
++@[inline] private def stepWith {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
++    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
++    (align : UInt32) (alignEq : align.toNat=r.pos%8)
++    (short : Step codes r → Option α)
++    (miss : (off : UInt32) → (hin : r.pos + off.toNat ≤ (r.limit-r.start)*8) → (stage : Stage) →
++      Matched codes r (advance r off.toNat hin) stage → Option α) : Option α :=
++  match byteLiteral shape r hf word wEq align alignEq with
++  | some hit => short hit
++  | none => orderedStep shape r hf word wEq align alignEq short miss
++
++/-- A confirmed byte-spaced hit produces the same call to the short continuation.
++A miss retains the ordered first-unread continuation for any result type. -/
++theorem stepWith_eq_ordered {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
++    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
++    (align : UInt32) (alignEq : align.toNat=r.pos%8)
++    (short : Step codes r → Option α)
++    (miss : (off : UInt32) → (hin : r.pos + off.toNat ≤ (r.limit-r.start)*8) → (stage : Stage) →
++      Matched codes r (advance r off.toNat hin) stage → Option α) :
++    stepWith shape r hf word wEq align alignEq short miss =
++      orderedStep shape r hf word wEq align alignEq short miss := by
++  unfold stepWith byteLiteral
++  dsimp only
++  simp only [byteReject_eq]
++  by_cases h : raw shape.green (readKey word align)%16 = 8 ∧
++      raw shape.red (readKey word (align+8))%16 = 8 ∧
++      raw shape.blue (readKey word (align+16)) ≠ 0 ∧ raw shape.green (readKey word align) < 4096
++  · simp only [dite_eq_left h]
++    obtain ⟨gw,rw,bw,lit⟩ := h
++    have gn : raw shape.green (readKey word align) ≠ 0 := by
++      intro z
++      simp [z] at gw
++    have rn : raw shape.red (readKey word (align+8)) ≠ 0 := by
++      intro z
++      simp [z] at rw
++    simp [orderedStep,gn,lit,gw,rn,rw,bw]
++  · simp only [dite_eq_right h]
++
+ /-- Retain the original short-table contract, including its 24-bit bound. -/
+ @[inline] def step {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+     (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+--- a/LeanWebP/Decoder/Fast/PaletteIndex.lean
++++ b/LeanWebP/Decoder/Fast/PaletteIndex.lean
+@@ -1,8 +1,11 @@
++import LeanWebP.Decoder.Fast.PixelMap
+ import LeanWebP.Decoder.Transforms
+
+-/-! Unpack each green channel with a palette-size mask shared by the whole image. -/
+ namespace LeanWebP.Fast.PaletteIndex
+ open LeanWebP.Transforms
++
++private def indexModel (bits green shift : Nat) : Fin (2 ^ bits) :=
++  ⟨green / 2 ^ shift % 2 ^ bits, Nat.mod_lt _ (Nat.two_pow_pos bits)⟩
+
+ /-- The proof ties the runtime mask to the length of the palette vector. -/
+ def extractIndex (bits mask : Nat) (hmask : mask = 2 ^ bits - 1)
+@@ -24,6 +27,9 @@
+       palette[green / 2 ^ shift % 2 ^ bits]'(Nat.mod_lt _ (Nat.two_pow_pos bits)) := by
+   exact congrArg (fun i : Fin (2 ^ bits) => palette[i.val])
+     (congrFun (congrFun (extractIndex_eq bits mask hmask) green) shift)
++
++private theorem index_eq (bits mask : Nat) (hm : mask = 2 ^ bits - 1) :
++    extractIndex bits mask hm = indexModel bits := extractIndex_eq bits mask hm
+
+ @[specialize] private def colorIndexLoop {height : Nat} (outWidth srcWidth bitsPerPixel paletteBits : Nat)
+     (unpack : Nat → Nat → Fin (2 ^ paletteBits)) (palette : Vector UInt32 (2 ^ paletteBits))
+@@ -52,7 +58,7 @@
+ termination_by outWidth * height - pos
+ decreasing_by all_goals omega
+
+-def expand {height} (bits paletteBits outWidth : Nat)
++private def expandGeneral {height} (bits paletteBits outWidth : Nat)
+     (palette : Vector UInt32 (2 ^ paletteBits)) (st : Stage height) : Except ClosedError (Stage height) :=
+   if 0 < st.width then
+     if hsrc : subSampleSize outWidth bits = st.width then
+@@ -69,11 +75,78 @@
+         "indexed image width does not match the declared palette sampling")
+   else .error (ClosedError.invalidReference "image width is zero")
+
++private theorem expandGeneral_eq_ref {height} (bits paletteBits outWidth : Nat)
++    (palette : Vector UInt32 (2 ^ paletteBits)) (st : Stage height) :
++    expandGeneral bits paletteBits outWidth palette st =
++      LeanWebP.Transforms.apply (.colorIndexing bits paletteBits outWidth palette) st := by
++  by_cases hw : 0 < st.width <;> simp only [expandGeneral, index_eq, LeanWebP.Transforms.apply, hw, ↓reduceIte, ↓reduceDIte] <;> rfl'
++
++private theorem byteSlot (a : UInt8) : a.toUSize.toNat = a.toNat := by
++  exact UInt8.toNat_toUSize a
++
++@[inline] private def directColor (palette : Vector UInt32 (2^8)) (p : UInt32) : UInt32 :=
++  let g := (p >>> 8).toUInt8
++  palette.uget g.toUSize (by rw [byteSlot]; exact g.toNat_lt)
++
++private theorem directColor_eq (palette : Vector UInt32 (2^8)) (p : UInt32) :
++    directColor palette p = palette[(indexModel 8 ((p >>> 8) &&& 255).toNat 0).val] := by
++  unfold directColor
++  change palette[((p >>> 8).toUInt8.toUSize).toNat]'(by rw [byteSlot]; exact UInt8.toNat_lt _) = _
++  congr 1
++  simp only [indexModel, byteSlot, UInt32.toNat_and, UInt32.toNat_toUInt8, UInt32.reduceToNat,
++    Nat.pow_zero, Nat.div_one]
++  change _ % 256 = (_ &&& (2^8-1)) % 256
++  rw [Nat.and_two_pow_sub_one_eq_mod]
++  simp
++
++theorem mappedLoop {w h : Nat} (hw : 0 < w) (pal : Vector UInt32 (2^8))
++    (src dst : Vector UInt32 (w*h)) (pos x row : Nat) (hx : x < w) (hp : row*w+x=pos)
++    (written : ∀ i (hi : i < w*h), i < pos → dst[i] = directColor pal src[i]) :
++    colorIndexLoop w w 8 8 (indexModel 8) pal src dst pos x row = .ok (src.map (directColor pal)) := by
++  rw [colorIndexLoop]
++  split
++  next hn =>
++    have hget : src[pos]? = some src[pos] := getElem?_pos src pos hn
++    simp only [show (if (8 : Nat) == 0 then 1 else 8 / 8) = 1 by decide,
++      Nat.div_one, hp, hget,Nat.mod_one,Nat.mul_zero, ← directColor_eq]
++    have pre : ∀ i (hi : i < w*h), i < pos+1 →
++        (dst.set pos (directColor pal src[pos]) hn)[i] = directColor pal src[i] := by
++      intro i hi hp'
++      by_cases eq : pos = i
++      · subst i; simp
++      · rw [Vector.getElem_set_ne hn hi eq]; exact written i hi (by omega)
++    split
++    · apply mappedLoop hw _ _ _ _ _ _ (by omega) (by omega) pre
++    · apply mappedLoop hw _ _ _ _ _ _ hw (by rw [Nat.add_mul]; simp; omega) pre
++  next hn =>
++    congr 1
++    apply Vector.ext
++    intro i hi
++    simpa using written i hi (by omega)
++termination_by w*h-pos
++decreasing_by all_goals omega
++
++/-- A full-byte palette index occupies exactly one source pixel. -/
++def expand {height} (bits paletteBits outWidth : Nat)
++    (palette : Vector UInt32 (2^paletteBits)) (st : Stage height) : Except ClosedError (Stage height) :=
++  if fast : bits=0 ∧ paletteBits=8 ∧ 0<st.width ∧ outWidth=st.width then
++    let pal := palette.cast (by rw [fast.2.1])
++    .ok { st with pixels := PixelMap.map (directColor pal) st.pixels }
++  else expandGeneral bits paletteBits outWidth palette st
++
+ theorem expand_eq_ref {height} (bits paletteBits outWidth : Nat)
+-    (palette : Vector UInt32 (2 ^ paletteBits)) (st : Stage height) :
++    (palette : Vector UInt32 (2^paletteBits)) (st : Stage height) :
+     expand bits paletteBits outWidth palette st =
+       LeanWebP.Transforms.apply (.colorIndexing bits paletteBits outWidth palette) st := by
+-  by_cases hw : 0 < st.width <;>
+-    simp only [expand, extractIndex_eq, LeanWebP.Transforms.apply, hw, ↓reduceIte, ↓reduceDIte] <;> rfl'
++  rw [← expandGeneral_eq_ref]
++  unfold expand
++  split
++  next hf =>
++    rcases hf with ⟨rfl,rfl,hw,rfl⟩
++    simp only [expandGeneral,hw,↓reduceIte, subSampleSize, Nat.pow_zero, Nat.add_sub_cancel,
++      Nat.div_one,↓reduceDIte, index_eq]
++    rw [mappedLoop hw _ _ _ _ _ _ hw (by simp) (by simp), PixelMap.map_eq]
++    rfl
++  next => rfl
+
+ end LeanWebP.Fast.PaletteIndex
+--- /dev/null
++++ b/LeanWebP/Decoder/Fast/PixelMap.lean
+@@ -0,0 +1,70 @@
++import LeanWebP.Decoder.Transforms
++
++namespace LeanWebP.Fast.PixelMap
++
++private theorem inc_nat (i stop : USize) (h : i < stop) : (i + 1).toNat = i.toNat + 1 := by
++  have hlt := USize.lt_iff_toNat_lt.mp h
++  have bound := stop.toNat_lt_size
++  rw [USize.toNat_add]
++  simp only [USize.toNat_one]
++  exact Nat.mod_eq_of_lt (by change i.toNat + 1 < USize.size; omega)
++
++/-- Each iteration reads a concrete pixel and replaces its own slot once. -/
++@[specialize] private def loop (f : UInt32 → UInt32) (v : Vector UInt32 n) (i stop : USize)
++    (hn : stop.toNat = n) : Vector UInt32 n :=
++  if h : i < stop then
++    have hi : i.toNat < n := by have := USize.lt_iff_toNat_lt.mp h; omega
++    let next : Vector UInt32 n :=
++      ⟨v.toArray.uset i (f (v.uget i hi)) (by simpa using hi), by simp⟩
++    have step := inc_nat i stop h
++    loop f next (i+1) stop hn
++  else v
++termination_by n-i.toNat
++decreasing_by omega
++
++private theorem loop_eq (f : UInt32 → UInt32) (src v : Vector UInt32 n) (i stop : USize)
++    (hn : stop.toNat = n)
++    (done : ∀ j (hj : j < n), j < i.toNat → v[j] = f src[j])
++    (pending : ∀ j (hj : j < n), i.toNat ≤ j → v[j] = src[j]) :
++    loop f v i stop hn = src.map f := by
++  rw [loop]
++  split
++  next h =>
++    have hi : i.toNat < n := by have := USize.lt_iff_toNat_lt.mp h; omega
++    have step := inc_nat i stop h
++    change loop f (v.set i.toNat (f v[i.toNat]) hi) (i+1) stop hn = _
++    apply loop_eq
++    · intro j hj early
++      by_cases eq : i.toNat = j
++      · subst j
++        simp [pending i.toNat hi (Nat.le_refl _)]
++      · simpa [Vector.getElem_set, eq] using done j hj (by omega)
++    · intro j hj late
++      have ne : i.toNat ≠ j := by omega
++      simpa [Vector.getElem_set, ne] using pending j hj (by omega)
++  next h =>
++    have lim : n ≤ i.toNat := by
++      apply Nat.le_of_not_gt
++      intro bad
++      exact h (USize.lt_iff_toNat_lt.mpr (by omega))
++    apply Vector.ext
++    intro j hj
++    simp only [Vector.getElem_map]
++    exact done j hj (by omega)
++termination_by n-i.toNat
++decreasing_by omega
++
++@[inline] def map (f : UInt32 → UInt32) (v : Vector UInt32 n) : Vector UInt32 n :=
++  if h : n < USize.size then
++    loop f v 0 (.ofNat n) (USize.toNat_ofNat_of_lt' h)
++  else v.map f
++
++theorem map_eq (f : UInt32 → UInt32) (v : Vector UInt32 n) : map f v = v.map f := by
++  unfold map
++  split
++  · apply loop_eq
++    · simp
++    · simp
++  · rfl
++
++end LeanWebP.Fast.PixelMap
+--- /dev/null
++++ b/Tests/PaletteMap.lean
+@@ -0,0 +1,31 @@
++import LeanWebP.Decoder.Fast.PaletteIndex
++
++open LeanWebP LeanWebP.Transforms
++
++private def equalResult {height} : Except ClosedError (Stage height) → Except ClosedError (Stage height) → Bool
++  | .ok a, .ok b => a.width == b.width && a.pixels.toArray == b.pixels.toArray
++  | .error a, .error b => a.val == b.val
++  | _, _ => false
++
++private def trial (w h out bits paletteBits salt : Nat) : Bool := Id.run do
++  let palette : Vector UInt32 (2 ^ paletteBits) := Vector.ofFn fun i =>
++    (UInt32.ofNat (i.val + salt)) * 0x08100811
++  let pixels : Vector UInt32 (w*h) := Vector.ofFn fun i =>
++    let g := UInt32.ofNat ((i.val * 11 + salt) % 256)
++    (g <<< 8) ||| (UInt32.ofNat (i.val+salt) * 0x01010101 &&& 0xffff00ff)
++  let st : Stage h := ⟨w, pixels⟩
++  return equalResult (Fast.PaletteIndex.expand bits paletteBits out palette st)
++    (Transforms.apply (.colorIndexing bits paletteBits out palette) st)
++
++def main : IO Unit := do
++  let mut cases := 0
++  for w in [0,1,2,7,16,257] do
++    for h in [0,1,3] do
++      for out in [w,w+1,w*2] do
++        for bits in [0,1,2,3,4] do
++          for paletteBits in [0,1,4,8,9] do
++            for salt in [0,13] do
++              unless trial w h out bits paletteBits salt do
++                throw <| IO.userError s!"palette mismatch {w}x{h}, out={out}, bits={bits}/{paletteBits}, salt={salt}"
++              cases := cases+1
++  IO.println s!"{cases} palette expansion comparisons passed against frozen Lean"
+--- /dev/null
++++ b/Tests/PixelMap.lean
+@@ -0,0 +1,21 @@
++import LeanWebP.Decoder.Fast.PixelMap
++
++open LeanWebP
++
++def main : IO Unit := do
++  let mut comparisons := 0
++  for n in [0,1,2,3,4,7,8,15,16,31,32,63,64,127,128,255,256,257,4097] do
++    for salt in [0,1,29,255,256,65535] do
++      let v : Vector UInt32 n := Vector.ofFn fun i =>
++        UInt32.ofNat ((i.val + salt) * 0x01020408 + i.val * i.val + 1)
++      let fs : List (UInt32 → UInt32) := [id, (fun _ => 0), (fun _ => 0xffffffff),
++        (fun p => p ^^^ 0x5500aaff), (fun p => p + 1), Transforms.addGreenToBlueAndRed]
++      for f in fs do
++        let res := Fast.PixelMap.map f v
++        unless res.toArray == (v.map f).toArray do
++          throw <| IO.userError s!"pixel map mismatch for size={n}, salt={salt}"
++        unless v.toArray == (Vector.ofFn (n:=n) fun i =>
++            UInt32.ofNat ((i.val + salt) * 0x01020408 + i.val * i.val + 1)).toArray do
++          throw <| IO.userError s!"shared input changed for size={n}, salt={salt}"
++        comparisons := comparisons+1
++  IO.println s!"{comparisons} shared-input and full-vector comparisons passed"
+--- /dev/null
++++ b/Tests/SpeculativeLiteral.lean
+@@ -0,0 +1,86 @@
++import LeanWebP
++
++open LeanWebP LeanWebP.Spec LeanWebP.Fast
++
++private def check (p : Bool) (s : String) : IO Unit :=
++  unless p do throw (IO.userError s)
++
++private def code {n : Nat} (w : Nat) : IO (PrefixCode n) := do
++  match Fast.PrefixCode.build (Vector.ofFn fun i : Fin n =>
++    if i.val+1 < w then i.val+1 else if i.val<w+1 then w else 0) with
++  | .ok c => return c
++  | .error _ => throw (IO.userError "comb construction")
++
++private def flat {n : Nat} : IO (PrefixCode n) := do
++  match Fast.PrefixCode.build (Vector.ofFn fun i : Fin n => if i.val<256 then 8 else 0) with
++  | .ok c => return c
++  | .error _ => throw (IO.userError "flat construction")
++
++private def forceSymbol {n} (s : Fin n) : PrefixCode n → PrefixCode n
++  | .single _ => .single s
++  | .canonical c ss h => .canonical c (ss.map fun _ => s) (by simpa using h)
++
++private def same {n b} (x y : Except ClosedError (Vector UInt32 n × BitReader b)) : Bool :=
++  match x,y with
++  | .error a,.error z => a.val==z.val
++  | .ok (a,r),.ok (z,t) => a==z && r.start==t.start && r.limit==t.limit && r.pos==t.pos
++  | _,_ => false
++
++private def trial (g : GroupCodes 0) (data : ByteArray) (offset limit : Nat)
++    (expected : Option (UInt32 × Nat)) (err : Option String := none) : IO Unit := do
++  let t := LookupPixels.prepare g
++  if h : 1 ≤ limit ∧ limit ≤ data.size ∧ offset ≤ (limit-1)*8 then
++    let r : BitReader data := ⟨1,limit,offset,h.2.1,h.1,h.2.2⟩
++    let v : Vector UInt32 1 := #v[0x7aff7788]
++    let run := LiteralBurst.dispatch 1 g t r v ColorCache.absent 0
++    check (same run (LeanWebP.Pixels.decodePixels 1 (singleGroup g) r v ColorCache.absent 0)) "full output/error/cursor"
++    if let some tag := err then
++      check (match run with | .error e => e.val.tag==tag | _ => false) s!"expected {tag}"
++    if let some (px,used) := expected then
++      check (match run with
++        | .ok (a,t) => a[0]==px && t.pos==offset+used && t.start==1 && t.limit==limit
++        | _ => false) s!"expected pixel {px} and width {used}"
++    if hf : BulkWindow.Fits r then
++      let some gt := t.green | throw (IO.userError "green table")
++      let some rt := t.red | throw (IO.userError "red table")
++      let some bt := t.blue | throw (IO.userError "blue table")
++      match ha : g.alpha with
++      | .canonical .. => pure ()
++      | .single a =>
++        let shape : LiteralBurst.Shape g := ⟨gt,rt,bt,UInt32.ofNat a.val <<< 24,⟨a,ha,rfl⟩⟩
++        let al := UInt32.ofNat (offset%8)
++        have hal : al.toNat=r.pos%8 := by
++          simp [al,r,UInt32.toNat_ofNat',Nat.mod_eq_of_lt (show offset%8<2^32 by omega)]
++        let st := LiteralBurst.stepWide shape r hf (BulkWindow.gather r hf) rfl al hal
++        check (st.map (fun x => (x.argb,x.bits.toNat)) == expected) "step transaction"
++  else throw (IO.userError "bad bounds in fixture")
++
++private def rev8 (x : Nat) : Nat :=
++  (List.range 8).foldl (fun a j => 2*a+((x >>> j)%2)) 0
++
++def main : IO Unit := do
++  let alpha255 : Fin 256 := ⟨255,by decide⟩
++  let alpha : Fin 256 := ⟨19,by decide⟩
++  let fg ← flat (n:=greenAlphabetSize 0)
++  let fc ← flat (n:=256)
++  let constant := GroupCodes.mk fg fc fc (.single alpha) (.single ⟨0,by decide⟩)
++  let mut cases := 0
++  for al in [:8] do
++    let word := (0x368be1 : Nat) <<< al
++    let bytes := ByteArray.mk (Array.ofFn fun i : Fin 14 =>
++      if i.val=0 then 0xa7 else UInt8.ofNat (word >>> (8*(i.val-1))))
++    let pixel := UInt32.ofNat ((19 <<< 24) + (rev8 0x8b <<< 16) + (rev8 0xe1 <<< 8) + rev8 0x36)
++    trial constant bytes al 8 (some (pixel,24))
++    trial constant bytes al 3 none (some "truncated")
++    let ones := ByteArray.mk (Array.replicate 14 255)
++    for (gw,rw,bw) in [(8,8,8),(7,8,5),(8,7,6),(8,8,9),(9,8,8),(8,9,8)] do
++      let g := forceSymbol (⟨42,by decide⟩ : Fin (greenAlphabetSize 0)) (← code gw)
++      let r := forceSymbol (⟨77,by decide⟩ : Fin 256) (← code rw)
++      let b := forceSymbol (⟨203,by decide⟩ : Fin 256) (← code bw)
++      trial ⟨g,r,b,.single alpha255,.single ⟨0,by decide⟩⟩ ones al 12 (some (0xff4d2acb,gw+rw+bw))
++      cases := cases+1
++    let nonlit := forceSymbol (⟨259,by decide⟩ : Fin (greenAlphabetSize 0)) fg
++    trial ⟨nonlit,fc,fc,.single alpha,.single ⟨1,by decide⟩⟩ ones al 12 none (some "invalidReference")
++    trial ⟨fg,fc,fc,fc,.single ⟨0,by decide⟩⟩ ones al 12 (some (0xffffffff,32))
++    cases := cases+4
++  IO.println s!"{cases} byte-width, continuation, alpha and bounded-reader cases passed"
+--- a/scripts/axioms.lean
++++ b/scripts/axioms.lean
+@@ -183,3 +183,6 @@
+ #print axioms LeanWebP.Fast.StreamBuckets.finish_agrees
+ #print axioms LeanWebP.Fast.StreamedDescriptors.body_eq
+ #print axioms LeanWebP.Fast.StreamedDescriptors.read_eq_ref
++#print axioms LeanWebP.Fast.PaletteIndex.mappedLoop
++#print axioms LeanWebP.Fast.PixelMap.map_eq
++#print axioms LeanWebP.Fast.LiteralBurst.stepWith_eq_ordered
+--- a/scripts/check.sh
++++ b/scripts/check.sh
+@@ -17,3 +17,6 @@
+ lake env lean --run Tests/GreenEmission.lean
+ lake env lean --run Tests/DirectTable.lean
+ lake env lean --run Tests/StreamedDescriptors.lean
++lake env lean --run Tests/PaletteMap.lean
++lake env lean --run Tests/PixelMap.lean
++lake env lean --run Tests/SpeculativeLiteral.lean

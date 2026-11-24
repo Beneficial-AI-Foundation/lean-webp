@@ -1,0 +1,151 @@
+{
+  "core": 7,
+  "end": "2026-11-24T07:54:32.790252+00:00",
+  "fixture_orders": {
+    "dev-icon": [
+      "stores",
+      "bytes",
+      "palette",
+      "w23",
+      "w22"
+    ],
+    "dev-large": [
+      "bytes",
+      "palette",
+      "w22",
+      "stores",
+      "w23"
+    ],
+    "dev-narrow": [
+      "w23",
+      "bytes",
+      "palette",
+      "w22",
+      "stores"
+    ],
+    "dev-noise": [
+      "stores",
+      "bytes",
+      "w22",
+      "palette",
+      "w23"
+    ],
+    "dev-palette": [
+      "palette",
+      "bytes",
+      "w22",
+      "stores",
+      "w23"
+    ],
+    "dev-photo": [
+      "palette",
+      "bytes",
+      "stores",
+      "w23",
+      "w22"
+    ],
+    "dev-sprite": [
+      "stores",
+      "bytes",
+      "w23",
+      "palette",
+      "w22"
+    ],
+    "dev-texture": [
+      "palette",
+      "w23",
+      "w22",
+      "stores",
+      "bytes"
+    ],
+    "dev-tiled": [
+      "stores",
+      "bytes",
+      "w22",
+      "palette",
+      "w23"
+    ]
+  },
+  "hashes": {
+    "bytes": "ccb2e45ff47d027540c2d48e262011878efddaf9515ee0aa4fe10ab2d3459536",
+    "palette": "61fdac139b76b725e5118e75c94bbf7c010b98ee260c54dd2ff231ee8463eb78",
+    "stores": "519fdd9e75946c400703f54df9c276dbd5f5924d6e07b24a4d12bfe8094889d5",
+    "w22": "b36c2bae3dbedad486c29a4fa52331dd915c2ec8700a41c3c8a609f2923c2299",
+    "w23": "ca8a7ef2d5aca053e7afde8d14c66767ddb522026749fccbba7be32de0951b14"
+  },
+  "rounds": 10,
+  "seed": 47623,
+  "square": [
+    [
+      0,
+      1,
+      4,
+      2,
+      3
+    ],
+    [
+      1,
+      2,
+      0,
+      3,
+      4
+    ],
+    [
+      2,
+      3,
+      1,
+      4,
+      0
+    ],
+    [
+      3,
+      4,
+      2,
+      0,
+      1
+    ],
+    [
+      4,
+      0,
+      3,
+      1,
+      2
+    ],
+    [
+      3,
+      2,
+      4,
+      1,
+      0
+    ],
+    [
+      4,
+      3,
+      0,
+      2,
+      1
+    ],
+    [
+      0,
+      4,
+      1,
+      3,
+      2
+    ],
+    [
+      1,
+      0,
+      2,
+      4,
+      3
+    ],
+    [
+      2,
+      1,
+      3,
+      0,
+      4
+    ]
+  ],
+  "start": "2026-11-24T07:53:30.772335+00:00"
+}
