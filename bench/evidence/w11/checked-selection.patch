@@ -1,0 +1,64 @@
+--- a/LeanWebP/Decoder/Fast/PreparedKernel.lean
++++ b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+@@ -192,6 +192,29 @@
+   · simp only [ge,hg,re,be,ae]
+   · simp only [ge,hg]
+
++/-- Apply the token handler with the borrowed prepared group. On the common
++path neither the entropy lookup nor the group lookup needs an Option object. -/
++@[inline] def withGroup {cs lim} {α : Type} (groups : PreparedSelector cs lim)
++    (width pos : Nat) (missing : Unit → α) (found : PreparedGroup cs → α) : α :=
++  let get (id : Nat) :=
++    if h : id < groups.groups.size then found groups.groups[id] else missing ()
++  if groups.precision == 0 then get 0
++  else
++    let tile := Fast.Pixels.entropyTileIndex width pos groups.precision groups.entropyWidth
++    if h : tile < groups.entropy.size then get groups.entropy[tile] else missing ()
++
++theorem withGroup_eq {cs lim} {α : Type} (groups : PreparedSelector cs lim)
++    (width pos : Nat) (missing : Unit → α) (found : PreparedGroup cs → α) :
++    withGroup groups width pos missing found =
++      match groups.select width pos with
++      | none => missing ()
++      | some g => found g := by
++  simp only [withGroup, PreparedSelector.select]
++  split
++  · split <;> simp_all
++  · split <;> simp_all [getElem?_def]
++    split <;> rfl
++
+ /-- At most 56 consumed bits in a live eight-byte reservoir. Refill after
+ 24 bits so all four eight-bit peeks of the next literal fit. -/
+ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+@@ -200,10 +223,10 @@
+     Except ClosedError (Vector UInt32 n × BitReader b) :=
+   if done : n ≤ pos then .ok (pixels,cursor base room used.toNat hu)
+   else if ready : used.toNat ≤ 24 then
+-    match groups.select width pos with
+-    | none => .error (ClosedError.invalidHuffman
+-        "the entropy image names a prefix code group the stream did not supply")
+-    | some group =>
++    withGroup groups width pos
++      (fun _ => .error (ClosedError.invalidHuffman
++        "the entropy image names a prefix code group the stream did not supply"))
++      (fun group =>
+       have hp : pos < n := by omega
+       withToken group cache base room word hw used.toNat ready
+         (fun _ => scalarStep width group (cursor base room used.toNat hu) pixels cache pos hp
+@@ -211,7 +234,7 @@
+               go width groups rr hr (gather rr hr) rfl 0 (by decide) v c j
+             else MultiLookup.loop width groups rr v c j))
+         (fun px off bound _ => go width groups base room word hw (UInt8.ofNatLT off (by change off < 256; omega)) (by simpa using bound)
+-          (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1))
++          (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1)))
+   else
+     let cur := cursor base room used.toNat hu
+     if hr : Fits cur then go width groups cur hr (gather cur hr) rfl 0 (by decide) pixels cache pos
+@@ -230,6 +253,7 @@
+   next more =>
+     split
+     next ready =>
++      rw [withGroup_eq]
+       cases hg : groups.select width pos with
+       | none => rw [MultiLookup.loop]; simp [more,hg]
+       | some group =>

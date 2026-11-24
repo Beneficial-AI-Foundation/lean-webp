@@ -1,0 +1,63 @@
+{
+  "bench/corpus/dev-icon.webp": "df18b9a232bf7d7ad8c45210153de67ada9824fbfc4fda8ed70212d5dc13c7ab",
+  "bench/corpus/dev-large.webp": "d337226640a55a43940085289ba3ad113e8f52594a93e31bf3b840436bd2e06d",
+  "bench/corpus/dev-narrow.webp": "3029df165d00eba83787c0b87481ec93917b5cc8f87f69f7bf9052b428fa5fcc",
+  "bench/corpus/dev-noise.webp": "f7a6c8622f83fecfad3515d4cec6a104cb0bd3b4dad877bd38faf0bda94efd7e",
+  "bench/corpus/dev-palette.webp": "8ae613d7462eb0af450e00a4a6c9e9716e7635b6c692a97ed25eaff53ed43c73",
+  "bench/corpus/dev-photo.webp": "e7c300dde644511f2061c923776f5a2bc6545550c9f0f320fd26b5a633e76816",
+  "bench/corpus/dev-sprite.webp": "8f26b96ab6d3400738f8306a86a2c2147568fdf25181aef1927694f49085c9e8",
+  "bench/corpus/dev-texture.webp": "7dbb5b2d7ef24a642c9e4b2ae948063c1dab69b4dc65105debe9987dbe3c4615",
+  "bench/corpus/dev-tiled.webp": "511c9a1b84c87f88b2137ecc85c4ae7da24564ea99f1418632ab212f0cff1119",
+  "bench/corpus/holdout-icon.webp": "7b1ad5eb97504274ab41d43602f3c92a138a40b54e5fc4ec2649607d9a2d2ac8",
+  "bench/corpus/holdout-large.webp": "18979641e248f17242f1462a4f562748ffe2d9aecd4b54958fe4864483116679",
+  "bench/corpus/holdout-narrow.webp": "a6a9859754363ffb1984b1cf2a9b5f81eff9a8551d6c0a04e8b6e09e3fc7cf1d",
+  "bench/corpus/holdout-noise.webp": "a1bb7cef8d41ec1b3edac6ef511663887e903c2d3db102475eef459ecf9accb6",
+  "bench/corpus/holdout-palette.webp": "bf2fa3933ee0ad1cad870d1063c6f50800da15196a16e7ea44b0930a7c1c0d30",
+  "bench/corpus/holdout-photo.webp": "711a1243e7b1f78d6de2668af5ef793be752db28fd4ea7dcd36932b30e9ac459",
+  "bench/corpus/holdout-sprite.webp": "1a50406541cb903eeab3b7fc9fca4d7303a6dc5f440a2359f690c5df03abe8aa",
+  "bench/corpus/holdout-texture.webp": "7e60785fe1d0b0047d4a68b6ac4bd1175ec3720bac2bc858e56db005abb04c86",
+  "tests/attacks/bad-version.webp": {
+    "decision": "REJECT  unsupportedVersion: VP8L version 1, only version 0 is defined\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/bad-vp8l-signature.webp": {
+    "decision": "REJECT  badVp8lSignature: VP8L chunk has the wrong signature byte\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/empty-main-code.webp": {
+    "decision": "REJECT  invalidHuffman: invalid prefix code: no symbol is assigned a code\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/not-a-webp.webp": {
+    "decision": "REJECT  notWebP: not a RIFF/WEBP container\n        no memory was written outside the decoder's buffers",
+    "exit": 3
+  },
+  "tests/attacks/oversized-declaration.webp": {
+    "decision": "REJECT  tooLarge: declared image is 268435456 pixels, above the configured limit\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/oversubscribed-code-length-code.webp": {
+    "decision": "REJECT  invalidHuffman: invalid prefix code: over-subscribed at length 1: 3 codes need more space than the 2 available\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/oversubscribed-main-code.webp": {
+    "decision": "REJECT  invalidHuffman: invalid prefix code: over-subscribed at length 1: 280 codes need more space than the 2 available\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/repeated-transform.webp": {
+    "decision": "REJECT  invalidReference: invalid backward reference: subtract-green transform declared twice\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/truncated-in-header.webp": {
+    "decision": "REJECT  truncated: input ended before the format's required fields\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/truncated-mid-stream.webp": {
+    "decision": "REJECT  truncated: input ended before the format's required fields\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  },
+  "tests/attacks/vp8x-container.webp": {
+    "decision": "REJECT  unverifiableContainer: extended container (VP8X): may contain lossless data this version cannot verify, so it is refused rather than passed on\n        no memory was written outside the decoder's buffers",
+    "exit": 2
+  }
+}

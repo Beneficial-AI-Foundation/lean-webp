@@ -1,0 +1,101 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "literal": 0,
+    "cache": 0,
+    "run": 0,
+    "miss": 0,
+    "refill_used": 0,
+    "refill_miss": 0,
+    "scalar_tail": 0,
+    "reuse": 0,
+    "groups": 0
+  },
+  "bench/corpus/dev-palette.webp": {
+    "literal": 0,
+    "cache": 0,
+    "run": 0,
+    "miss": 0,
+    "refill_used": 0,
+    "refill_miss": 0,
+    "scalar_tail": 0,
+    "reuse": 0,
+    "groups": 0
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "literal": 0,
+    "cache": 0,
+    "run": 0,
+    "miss": 0,
+    "refill_used": 0,
+    "refill_miss": 0,
+    "scalar_tail": 0,
+    "reuse": 0,
+    "groups": 0
+  },
+  "bench/corpus/dev-photo.webp": {
+    "literal": 30261,
+    "cache": 0,
+    "run": 168,
+    "miss": 3234,
+    "refill_used": 9391,
+    "refill_miss": 3234,
+    "scalar_tail": 1,
+    "reuse": 20869,
+    "groups": 4036
+  },
+  "bench/corpus/dev-noise.webp": {
+    "literal": 0,
+    "cache": 0,
+    "run": 0,
+    "miss": 0,
+    "refill_used": 0,
+    "refill_miss": 0,
+    "scalar_tail": 0,
+    "reuse": 0,
+    "groups": 0
+  },
+  "bench/corpus/dev-texture.webp": {
+    "literal": 0,
+    "cache": 0,
+    "run": 0,
+    "miss": 0,
+    "refill_used": 0,
+    "refill_miss": 0,
+    "scalar_tail": 0,
+    "reuse": 0,
+    "groups": 0
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "literal": 0,
+    "cache": 0,
+    "run": 0,
+    "miss": 0,
+    "refill_used": 0,
+    "refill_miss": 0,
+    "scalar_tail": 0,
+    "reuse": 0,
+    "groups": 0
+  },
+  "bench/corpus/dev-large.webp": {
+    "literal": 3595,
+    "cache": 257740,
+    "run": 1101,
+    "miss": 2186,
+    "refill_used": 37592,
+    "refill_miss": 2185,
+    "scalar_tail": 1,
+    "reuse": 223743,
+    "groups": 3814
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "literal": 35148,
+    "cache": 95224,
+    "run": 2348,
+    "miss": 2464,
+    "refill_used": 15860,
+    "refill_miss": 2464,
+    "scalar_tail": 1,
+    "reuse": 114511,
+    "groups": 4913
+  }
+}

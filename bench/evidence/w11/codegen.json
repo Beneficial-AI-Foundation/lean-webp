@@ -1,0 +1,8 @@
+{
+  "c_sha256": "fdb77a26d6401944c9221b256594774df85347b9ac1b8246cceb059add1d941c",
+  "object_sha256": "d1e4a3464efafa3b731d3781c29a765a4f6d2c3435200f1b4039b994044ae3d5",
+  "loop_gotos": 3,
+  "recursive_calls": 0,
+  "borrowed_group_reads": 1,
+  "signature": "LEAN_EXPORT lean_object* lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg(lean_object* v_b_890_, lean_object* v_n_891_, lean_object* v_cs_892_, lean_object* v_width_893_, lean_object* v_groups_894_, lean_object* v_base_895_, uint64_t v_word_896_, uint8_t v_used_897_, lean_object* v_pixels_898_, lean_object* v_cache_899_, lean_object* v_pos_900_){"
+}

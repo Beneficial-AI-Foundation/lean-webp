@@ -1,0 +1,4 @@
+objdump -dr --disassemble=lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg .lake/build/ir/LeanWebP/Decoder/Fast/PreparedKernel.c.o.export
+GNU objdump (GNU Binutils for Debian) 2.44
+5288 instructions in lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg
+0 direct self-call or self-jump relocations
