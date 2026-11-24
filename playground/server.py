@@ -10,7 +10,7 @@ used only to turn the decoder's RGBA output into a PNG the browser can display;
 the pixels are the decoder's, not Pillow's.
 
 Bind is localhost-only. Run:  python3 playground/server.py [port]
-Then open http://localhost:8017/
+Then open http://localhost:8000/
 """
 import base64
 import io
@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8017
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     if Image is None:
         print("note: Pillow not found; refusals still work, decoded images won't render")
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)

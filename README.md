@@ -25,7 +25,7 @@ No admin rights.
 ```bash
 lake build                          # builds, and checks every proof
 ./scripts/check.sh                  # proofs, gates, axiom audit, unit tests
-python3 playground/server.py        # http://localhost:8017 — drop in a file
+python3 playground/server.py        # http://localhost:8000 — drop in a file
 ```
 
 ## Demo
