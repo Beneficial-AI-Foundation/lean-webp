@@ -453,11 +453,35 @@ def referenceChecks : IO (List Check) := do
     | _ => false
   return expectEq "chunk boundary with trailing bytes" (toString cutResult) "true" :: checks
 
+def lookupIntegrationChecks : IO (List Check) := do
+  let data ← IO.FS.readBinFile "bench/corpus/dev-noise.webp"
+  let samePixels := match decode {} data, decodeRef {} data with
+    | .ok a, .ok b => a.width == b.width && a.height == b.height && a.pixels.toArray == b.pixels.toArray
+    | _, _ => false
+  -- The shortened VP8L still has enough encoded bits to prepare tables. Its
+  -- trailing physical bytes must remain inaccessible during a long-code fallback.
+  let cut := (((data.set! 16 0).set! 17 32).set! 18 0).set! 19 0
+  let short := match decode {} cut with
+    | .error .truncated => agrees {} cut
+    | _ => false
+  let small := BitReader.ofByteArray (ByteArray.mk (Array.replicate 1279 0))
+  let full := BitReader.ofByteArray (ByteArray.mk (Array.replicate 1280 0))
+  return [
+    expectEq "prepared public noise pixels" (toString samePixels) "true",
+    expectEq "prepared public truncated payload" (toString short) "true",
+    expectEq "setup pixel threshold" (toString (Fast.LookupPixels.worthPreparing 0 0 1 2047 full)) "false",
+    expectEq "setup bit threshold" (toString (Fast.LookupPixels.worthPreparing 0 0 1 2048 small)) "false",
+    expectEq "present cache bypasses lookup" (toString (Fast.LookupPixels.worthPreparing 2 0 1 2048 full)) "false",
+    expectEq "multi-group bypasses lookup" (toString (Fast.LookupPixels.worthPreparing 0 0 2 2048 full)) "false",
+    expectEq "tiled selector bypasses lookup" (toString (Fast.LookupPixels.worthPreparing 0 2 1 2048 full)) "false",
+    expectEq "setup inclusive boundary" (toString (Fast.LookupPixels.worthPreparing 0 0 1 2048 full)) "true"
+  ]
+
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks
-                ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks)
+                ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"

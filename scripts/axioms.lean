@@ -74,3 +74,15 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.decode_eq_ref
 #print axioms LeanWebP.decode
 #print axioms LeanWebP.decodeRef
+
+#print axioms LeanWebP.Lookup8.readBit_at
+#print axioms LeanWebP.Lookup8.Table.size_eq
+#print axioms LeanWebP.Lookup8.prepare
+#print axioms LeanWebP.Lookup8.prepare_multi
+#print axioms LeanWebP.Lookup8.prepare_single
+#print axioms LeanWebP.Lookup8.decode
+#print axioms LeanWebP.Lookup8.decode_eq_decodeSymbol
+#print axioms LeanWebP.Lookup8.decode_prepared
+#print axioms LeanWebP.Fast.LookupPixels.Tables.payloadBytes_le
+#print axioms LeanWebP.Fast.LookupPixels.loop_eq_ref
+#print axioms LeanWebP.Fast.LookupPixels.decode_eq_ref
