@@ -62,23 +62,39 @@ theorem selectGroup_eq {size : Nat} (sel : CodeSelector size) (width : Nat) :
       have hs : start < n := by omega
       insertRunWith put (put cache (pixels[start]'hs)) pixels (start + 1) k (by omega)
 
-/-- W3's forward cache update for a completed copy, shared with table decoding. -/
+/-- Forward insertion preserves every zero-slot cache, including its stored hash width. -/
+theorem insertRun_zero_eq {n : Nat} (cache : ColorCache 0) (pixels : Vector UInt32 n)
+    (start count : Nat) (h : start + count ≤ n) :
+    LeanWebP.Pixels.insertRun cache pixels start count h = cache := by
+  induction count generalizing start with
+  | zero => rfl
+  | succ k ih =>
+    simpa only [LeanWebP.Pixels.insertRun, LeanWebP.ColorCache.insert, dite_true] using
+      ih (start + 1) (by omega)
+
+/-- A copied run needs a forward scan only when the stream has cache slots. -/
 @[inline] def insertRun {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n)
     (start count : Nat) (h : start + count ≤ n) : ColorCache size :=
-  insertRunWith Fast.ColorCache.insert cache pixels start count h
+  if size = 0 then cache else insertRunWith Fast.ColorCache.insert cache pixels start count h
 
 theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n)
     (start count : Nat) (h : start + count ≤ n) :
     insertRun cache pixels start count h = LeanWebP.Pixels.insertRun cache pixels start count h := by
-  have same : @Fast.ColorCache.insert size = @LeanWebP.ColorCache.insert size :=
-    funext fun cc => funext (Fast.ColorCache.insert_eq_ref cc)
   unfold insertRun
-  rw [same]
-  rfl'
+  split
+  · rename_i hz
+    subst size
+    exact (insertRun_zero_eq ..).symm
+  · have same : @Fast.ColorCache.insert size = @LeanWebP.ColorCache.insert size :=
+      funext fun cc => funext (Fast.ColorCache.insert_eq_ref cc)
+    rw [same]
+    rfl'
 
 /-- Decode pixels from `pos` to the end of the image. -/
 @[specialize] private def decodePixelsWith {b : ByteArray} {n cacheSize : Nat}
     (put : ColorCache cacheSize → UInt32 → ColorCache cacheSize)
+    (updateRun : (cache : ColorCache cacheSize) → (v : Vector UInt32 n) → (start count : Nat) →
+      start + count ≤ n → ColorCache cacheSize)
     (width : Nat) (groupAt : Nat → Option (GroupCodes cacheSize)) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cacheSize) (pos : Nat) :
     Except ClosedError (Vector UInt32 n × BitReader b) :=
@@ -110,11 +126,11 @@ theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vect
                           (UInt32.ofNat red.val <<< 16) |||
                           (green <<< 8) |||
                           UInt32.ofNat blue.val
-                        decodePixelsWith put width groupAt r₄ (pixels.set pos argb hpos)
+                        decodePixelsWith put updateRun width groupAt r₄ (pixels.set pos argb hpos)
                           (put cache argb) (pos + 1)
         | .cacheRef key hkey =>
             let argb := cache.lookup key hkey
-            decodePixelsWith put width groupAt r₁ (pixels.set pos argb hpos)
+            decodePixelsWith put updateRun width groupAt r₁ (pixels.set pos argb hpos)
               (put cache argb) (pos + 1)
         | .lengthCode sym hsym =>
             have hdistAlphabet : sym < numDistanceCodes :=
@@ -136,8 +152,8 @@ theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vect
                               Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
                             let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
-                            decodePixelsWith put width groupAt r₄ copied
-                              (insertRunWith put cache copied pos len.val hend) (pos + len.val)
+                            decodePixelsWith put updateRun width groupAt r₄ copied
+                              (updateRun cache copied pos len.val hend) (pos + len.val)
                           else
                             .error (ClosedError.invalidReference
                               "a backward reference would copy past the end of the image")
@@ -150,10 +166,7 @@ decreasing_by all_goals omega
 def decodePixels {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
     Except ClosedError (Vector UInt32 n × BitReader b) :=
-  if size = 0 ∧ sel.precision = 0 then
-    LeanWebP.Pixels.decodePixels width sel r pixels cache pos
-  else
-    decodePixelsWith Fast.ColorCache.insert width (selectGroup sel width) r pixels cache pos
+  decodePixelsWith Fast.ColorCache.insert insertRun width (selectGroup sel width) r pixels cache pos
 
 theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
@@ -161,10 +174,11 @@ theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : 
       LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
   have hinsert : @Fast.ColorCache.insert size = @LeanWebP.ColorCache.insert size :=
     funext fun cc => funext (Fast.ColorCache.insert_eq_ref cc)
+  have hrun : @insertRun n size = @LeanWebP.Pixels.insertRun n size := by
+    funext c v start count h
+    exact insertRun_eq_ref ..
   unfold decodePixels
-  split
-  · rfl
-  · rw [selectGroup_eq, hinsert]
-    rfl'
+  rw [hinsert, hrun, selectGroup_eq]
+  rfl'
 
 end LeanWebP.Fast.Pixels

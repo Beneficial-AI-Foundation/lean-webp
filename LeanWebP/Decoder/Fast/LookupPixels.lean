@@ -44,7 +44,7 @@ def prepare {cs : Nat} (g : GroupCodes cs) : Tables g :=
   ⟨Lookup8.prepare 1 g.green, Lookup8.prepare 1 g.red, Lookup8.prepare 1 g.blue,
    Lookup8.prepare 1 g.alpha, Lookup8.prepare 1 g.dist⟩
 
-/-- The single-group pixel loop retains the original cache and run operations. -/
+/-- Decode a single prepared group and update the cache after each completed copy. -/
 def loop {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize) (tables : Tables codes)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cacheSize)
     (pos : Nat) : Except ClosedError (Vector UInt32 n × BitReader b) :=
@@ -98,7 +98,7 @@ def loop {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize) (table
                             let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
                             loop width codes tables r₄ copied
-                              (LeanWebP.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
+                              (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
                           else
                             .error (ClosedError.invalidReference
                               "a backward reference would copy past the end of the image")
@@ -160,7 +160,7 @@ theorem loop_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
             | ok planeR =>
               obtain ⟨planeCode, r4⟩ := planeR
               simp only
-              repeat' first | rfl | apply loop_eq_ref width sel codes tables selected | split
+              repeat' first | rfl | rw [Fast.Pixels.insertRun_eq_ref] | apply loop_eq_ref width sel codes tables selected | split
 termination_by n - pos
 decreasing_by all_goals omega
 

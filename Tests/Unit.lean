@@ -256,7 +256,17 @@ private def overlappingCacheRead : String :=
 32 - bits. Expected values computed independently from the same definition, not
 read off this implementation. -/
 def colorCacheChecks : List Check :=
-  [ expectEq "hash of 0x11223344 at 8 bits" (toString (Fast.ColorCache.hashKey 0x11223344 8)) "138"
+  let absent : ColorCache 0 := { ColorCache.absent with bits := 19, hbits := by decide, hsize := .inl rfl }
+  let pixels : Vector UInt32 4 := ⟨#[2, 1, 2, 1], rfl⟩
+  [ expectEq "a zero-slot run retains its original hash width and slots"
+      (let out := Fast.Pixels.insertRun absent pixels 1 3 (by decide)
+       s!"{out.bits} {out.slots.toArray.toList}") "19 []"
+  , expectEq "an empty run at the end of the vector retains the zero-slot cache"
+      (toString (Fast.Pixels.insertRun absent pixels 4 0 (by decide)).bits) "19"
+  , expectEq "present-cache run inserts exactly its range in forward order"
+      (let out := Fast.Pixels.insertRun (ColorCache.empty 1 (by decide)) pixels 1 2 (by decide)
+       toString out.slots.toArray.toList) "[2, 0]"
+  , expectEq "hash of 0x11223344 at 8 bits" (toString (Fast.ColorCache.hashKey 0x11223344 8)) "138"
   , expectEq "hash of 0xFF000000 at 8 bits" (toString (Fast.ColorCache.hashKey 0xFF000000 8)) "67"
   , expectEq "hash of zero is zero" (toString (Fast.ColorCache.hashKey 0x00000000 8)) "0"
   , expectEq "hash of 0xFFFFFFFF at 11 bits" (toString (Fast.ColorCache.hashKey 0xFFFFFFFF 11)) "1806"
