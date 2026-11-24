@@ -1,0 +1,20 @@
+{
+  "GreenPixels": {
+    "backedges": 2,
+    "closure_calls": 0,
+    "emitted_worker": "lp_lean_x2dwebp_LeanWebP_GreenPixels_loop",
+    "linked_bytes": 6520,
+    "release_c_sha256": "0002c426ffe0412010cf42095968e51b8e3b65397258135d04fb03932a1ebbc4",
+    "signature": "lean_object* v_b_18_, lean_object* v_n_19_, lean_object* v_width_20_, lean_object* v_sel_21_, lean_object* v_r_22_, lean_object* v_pixels_23_, lean_object* v_pos_24_",
+    "symbol": "lp_lean_x2dwebp_LeanWebP_GreenPixels_loop"
+  },
+  "RunSlots": {
+    "backedges": 1,
+    "closure_calls": 0,
+    "emitted_worker": "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_RunSlots_0__LeanWebP_Fast_RunSlots_loop___redArg",
+    "linked_bytes": 1632,
+    "release_c_sha256": "d00e2525de9dbf237987def6dec170338fd5992d250d8934f3a30594004c3f70",
+    "signature": "lean_object* v_pixels_13_, uint32_t v_shift_14_, lean_object* v_slots_15_, size_t v_p_16_, size_t v_stop_17_",
+    "symbol": "lp_lean_x2dwebp_LeanWebP_Fast_RunSlots_insertRun___redArg"
+  }
+}

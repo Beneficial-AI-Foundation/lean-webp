@@ -1,0 +1,220 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "df18b9a232bf7d7ad8c45210153de67ada9824fbfc4fda8ed70212d5dc13c7ab",
+    "slot_shifts": {
+      "30": [
+        18,
+        222
+      ]
+    },
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 18,
+      "pixels": 222,
+      "runs": 18,
+      "shared_stores": 0,
+      "slots_unique": 18,
+      "stores": 222
+    }
+  },
+  "bench/corpus/dev-large.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "d337226640a55a43940085289ba3ad113e8f52594a93e31bf3b840436bd2e06d",
+    "slot_shifts": {
+      "22": [
+        1104,
+        786156
+      ]
+    },
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 1104,
+      "pixels": 786156,
+      "runs": 1104,
+      "shared_stores": 0,
+      "slots_unique": 1104,
+      "stores": 786156
+    }
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "3029df165d00eba83787c0b87481ec93917b5cc8f87f69f7bf9052b428fa5fcc",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "bench/corpus/dev-noise.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "f7a6c8622f83fecfad3515d4cec6a104cb0bd3b4dad877bd38faf0bda94efd7e",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "bench/corpus/dev-palette.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "8ae613d7462eb0af450e00a4a6c9e9716e7635b6c692a97ed25eaff53ed43c73",
+    "slot_shifts": {
+      "28": [
+        108,
+        18377
+      ]
+    },
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 108,
+      "pixels": 18377,
+      "runs": 108,
+      "shared_stores": 0,
+      "slots_unique": 108,
+      "stores": 18377
+    }
+  },
+  "bench/corpus/dev-photo.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "e7c300dde644511f2061c923776f5a2bc6545550c9f0f320fd26b5a633e76816",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "8f26b96ab6d3400738f8306a86a2c2147568fdf25181aef1927694f49085c9e8",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "bench/corpus/dev-texture.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 1,
+      "literal_shared": 0,
+      "literals": 12,
+      "overlap_runs": 15,
+      "pixels": 20468,
+      "runs": 28
+    },
+    "pam_sha256": "7dbb5b2d7ef24a642c9e4b2ae948063c1dab69b4dc65105debe9987dbe3c4615",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "511c9a1b84c87f88b2137ecc85c4ae7da24564ea99f1418632ab212f0cff1119",
+    "slot_shifts": {
+      "29": [
+        2349,
+        131647
+      ]
+    },
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 2349,
+      "pixels": 131647,
+      "runs": 2349,
+      "shared_stores": 0,
+      "slots_unique": 2349,
+      "stores": 131647
+    }
+  }
+}

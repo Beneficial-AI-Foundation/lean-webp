@@ -1,0 +1,111 @@
+{
+  "ideal_mixed_speedup": {
+    "P51 noise span inclusive": 1.1416303488508028,
+    "P57 descriptor scope": 1.1651569643698945,
+    "P57 scan or length body": 1.061274437222689,
+    "P57 table setup": 1.0605679715523046,
+    "P57 union": 1.2428909138628412,
+    "post-copy machine cache fold": 1.0286866529652416
+  },
+  "images": {
+    "dev-icon": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 382,
+        "P57 scan or length body": 161,
+        "P57 table setup": 0,
+        "P57 union": 382,
+        "post-copy machine cache fold": 29
+      },
+      "samples": 1017
+    },
+    "dev-large": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 33,
+        "P57 scan or length body": 16,
+        "P57 table setup": 37,
+        "P57 union": 70,
+        "post-copy machine cache fold": 77
+      },
+      "samples": 991
+    },
+    "dev-narrow": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 205,
+        "P57 scan or length body": 81,
+        "P57 table setup": 0,
+        "P57 union": 205,
+        "post-copy machine cache fold": 0
+      },
+      "samples": 1004
+    },
+    "dev-noise": {
+      "counts": {
+        "P51 noise span inclusive": 658,
+        "P57 descriptor scope": 119,
+        "P57 scan or length body": 38,
+        "P57 table setup": 209,
+        "P57 union": 328,
+        "post-copy machine cache fold": 0
+      },
+      "samples": 1007
+    },
+    "dev-palette": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 53,
+        "P57 scan or length body": 24,
+        "P57 table setup": 0,
+        "P57 union": 53,
+        "post-copy machine cache fold": 167
+      },
+      "samples": 996
+    },
+    "dev-photo": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 48,
+        "P57 scan or length body": 19,
+        "P57 table setup": 130,
+        "P57 union": 178,
+        "post-copy machine cache fold": 1
+      },
+      "samples": 1013
+    },
+    "dev-sprite": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 119,
+        "P57 scan or length body": 57,
+        "P57 table setup": 0,
+        "P57 union": 119,
+        "post-copy machine cache fold": 1
+      },
+      "samples": 999
+    },
+    "dev-texture": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 154,
+        "P57 scan or length body": 74,
+        "P57 table setup": 0,
+        "P57 union": 154,
+        "post-copy machine cache fold": 0
+      },
+      "samples": 1122
+    },
+    "dev-tiled": {
+      "counts": {
+        "P51 noise span inclusive": 0,
+        "P57 descriptor scope": 27,
+        "P57 scan or length body": 13,
+        "P57 table setup": 119,
+        "P57 union": 146,
+        "post-copy machine cache fold": 45
+      },
+      "samples": 1014
+    }
+  }
+}

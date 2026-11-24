@@ -1,0 +1,107 @@
+{
+  "LeanWebP/Decoder/Fast/RunSlots.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    },
+    "goal": {
+      "line_context": "    split",
+      "goals_before": [
+        "size n : Nat\ncc : ColorCache size\npixels : Vector UInt32 n\nstart count : Nat\nh : start + count ≤ n\nhz : ¬size = 0\n⊢ (if hb : 0 < cc.bits ∧ WordCopy.Fits start count then\n      have sz := ⋯;\n      let shift := UInt32.ofNat (32 - cc.bits);\n      have hs := ⋯;\n      let stop := USize.ofNat (start + count);\n      have hh := ⋯;\n      { bits := cc.bits, hbits := ⋯, hsize := ⋯,\n        slots := loop pixels cc.bits ⋯ ⋯ sz shift hs cc.slots (USize.ofNat start) stop ⋯ }\n    else Pixels.insertRun cc pixels start count h) =\n    Pixels.insertRun cc pixels start count h"
+      ],
+      "goals_after": [
+        "case isTrue\nsize n : Nat\ncc : ColorCache size\npixels : Vector UInt32 n\nstart count : Nat\nh : start + count ≤ n\nhz : ¬size = 0\nh✝ : 0 < cc.bits ∧ WordCopy.Fits start count\n⊢ (have sz := ⋯;\n    let shift := UInt32.ofNat (32 - cc.bits);\n    have hs := ⋯;\n    let stop := USize.ofNat (start + count);\n    have hh := ⋯;\n    { bits := cc.bits, hbits := ⋯, hsize := ⋯,\n      slots := loop pixels cc.bits ⋯ ⋯ sz shift hs cc.slots (USize.ofNat start) stop ⋯ }) =\n    Pixels.insertRun cc pixels start count h",
+        "case isFalse\nsize n : Nat\ncc : ColorCache size\npixels : Vector UInt32 n\nstart count : Nat\nh : start + count ≤ n\nhz : ¬size = 0\nh✝ : ¬(0 < cc.bits ∧ WordCopy.Fits start count)\n⊢ Pixels.insertRun cc pixels start count h = Pixels.insertRun cc pixels start count h"
+      ]
+    }
+  },
+  "LeanWebP/Decoder/Fast/GreenPixels.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    },
+    "goal": {
+      "line_context": "      simp only",
+      "goals_before": [
+        "case neg.some\nb : ByteArray\nn width : Nat\nsel : CodeSelector 0\nr : BitReader b\npx : Vector UInt32 n\ncc : ColorCache 0\npos : Nat\ndone : ¬n ≤ pos\ncodes : GroupCodes 0\nhs : sel.codesFor width pos = some codes\n⊢ (match some codes with\n    | none =>\n      Except.error (ClosedError.invalidHuffman \"the entropy image names a prefix code group the stream did not supply\")\n    | some codes =>\n      match hgreen : codes.green.decodeSymbol r with\n      | Except.error e => Except.error e\n      | Except.ok (greenSym, r₁) =>\n        match classifyGreen greenSym with\n        | GreenSymbol.literal green =>\n          match codes.red.decodeSymbol r₁ with\n          | Except.error e => Except.error e\n          | Except.ok (red, r₂) =>\n            match codes.blue.decodeSymbol r₂ with\n            | Except.error e => Except.error e\n            | Except.ok (blue, r₃) =>\n              match codes.alpha.decodeSymbol r₃ with\n              | Except.error e => Except.error e\n              | Except.ok (alpha, r₄) =>\n                loop width sel r₄\n                  ((Vector.map Transforms.addGreenToBlueAndRed px).set pos\n                    (Transforms.addGreenToBlueAndRed\n                      (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue))\n                    ⋯)\n                  (pos + 1)\n        | GreenSymbol.cacheRef key hkey => ⋯.elim\n        | GreenSymbol.lengthCode sym hsym =>\n          match Lz77.prefixValue sym ⋯ r₁ with\n          | Except.error e => Except.error e\n          | Except.ok (len, r₂) =>\n            match codes.dist.decodeSymbol r₂ with\n            | Except.error e => Except.error e\n            | Except.ok (distSym, r₃) =>\n              match Lz77.prefixValue ↑distSym ⋯ r₃ with\n              | Except.error e => Except.error e\n              | Except.ok (planeCode, r₄) =>\n                if h : Lz77.planeCodeToDistance width planeCode.val ⋯ ≤ pos then\n                  if h_1 : pos + len.val ≤ n then\n                    loop width sel r₄\n                      (WordCopy.copy (Vector.map Transforms.addGreenToBlueAndRed px) pos\n                        (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯)\n                      (pos + len.val)\n                  else\n                    Except.error\n                      (ClosedError.invalidReference \"a backward reference would copy past the end of the image\")\n                else\n                  Except.error\n                    (ClosedError.invalidReference \"a backward reference points before the start of the image\")) =\n    Except.map greenResult\n      (match some codes with\n      | none =>\n        Except.error (ClosedError.invalidHuffman \"the entropy image names a prefix code group the stream did not supply\")\n      | some codes =>\n        match hgreen : codes.green.decodeSymbol r with\n        | Except.error e => Except.error e\n        | Except.ok (greenSym, r₁) =>\n          match classifyGreen greenSym with\n          | GreenSymbol.literal green =>\n            match codes.red.decodeSymbol r₁ with\n            | Except.error e => Except.error e\n            | Except.ok (red, r₂) =>\n              match codes.blue.decodeSymbol r₂ with\n              | Except.error e => Except.error e\n              | Except.ok (blue, r₃) =>\n                match codes.alpha.decodeSymbol r₃ with\n                | Except.error e => Except.error e\n                | Except.ok (alpha, r₄) =>\n                  Pixels.decodePixels width sel r₄\n                    (px.set pos\n                      (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue) ⋯)\n                    (cc.insert\n                      (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue))\n                    (pos + 1)\n          | GreenSymbol.cacheRef key hkey =>\n            Pixels.decodePixels width sel r₁ (px.set pos (cc.lookup key hkey) ⋯) (cc.insert (cc.lookup key hkey))\n              (pos + 1)\n          | GreenSymbol.lengthCode sym hsym =>\n            match Lz77.prefixValue sym ⋯ r₁ with\n            | Except.error e => Except.error e\n            | Except.ok (len, r₂) =>\n              match codes.dist.decodeSymbol r₂ with\n              | Except.error e => Except.error e\n              | Except.ok (distSym, r₃) =>\n                match Lz77.prefixValue ↑distSym ⋯ r₃ with\n                | Except.error e => Except.error e\n                | Except.ok (planeCode, r₄) =>\n                  if h : Lz77.planeCodeToDistance width planeCode.val ⋯ ≤ pos then\n                    if h_1 : pos + len.val ≤ n then\n                      Pixels.decodePixels width sel r₄\n                        (Lz77.copyRun px pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯)\n                        (Pixels.insertRun cc\n                          (Lz77.copyRun px pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯) pos len.val\n                          ⋯)\n                        (pos + len.val)\n                    else\n                      Except.error\n                        (ClosedError.invalidReference \"a backward reference would copy past the end of the image\")\n                  else\n                    Except.error\n                      (ClosedError.invalidReference \"a backward reference points before the start of the image\"))"
+      ],
+      "goals_after": [
+        "case neg.some\nb : ByteArray\nn width : Nat\nsel : CodeSelector 0\nr : BitReader b\npx : Vector UInt32 n\ncc : ColorCache 0\npos : Nat\ndone : ¬n ≤ pos\ncodes : GroupCodes 0\nhs : sel.codesFor width pos = some codes\n⊢ (match hgreen : codes.green.decodeSymbol r with\n    | Except.error e => Except.error e\n    | Except.ok (greenSym, r₁) =>\n      match classifyGreen greenSym with\n      | GreenSymbol.literal green =>\n        match codes.red.decodeSymbol r₁ with\n        | Except.error e => Except.error e\n        | Except.ok (red, r₂) =>\n          match codes.blue.decodeSymbol r₂ with\n          | Except.error e => Except.error e\n          | Except.ok (blue, r₃) =>\n            match codes.alpha.decodeSymbol r₃ with\n            | Except.error e => Except.error e\n            | Except.ok (alpha, r₄) =>\n              loop width sel r₄\n                ((Vector.map Transforms.addGreenToBlueAndRed px).set pos\n                  (Transforms.addGreenToBlueAndRed\n                    (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue))\n                  ⋯)\n                (pos + 1)\n      | GreenSymbol.cacheRef key hkey => ⋯.elim\n      | GreenSymbol.lengthCode sym hsym =>\n        match Lz77.prefixValue sym ⋯ r₁ with\n        | Except.error e => Except.error e\n        | Except.ok (len, r₂) =>\n          match codes.dist.decodeSymbol r₂ with\n          | Except.error e => Except.error e\n          | Except.ok (distSym, r₃) =>\n            match Lz77.prefixValue ↑distSym ⋯ r₃ with\n            | Except.error e => Except.error e\n            | Except.ok (planeCode, r₄) =>\n              if h : Lz77.planeCodeToDistance width planeCode.val ⋯ ≤ pos then\n                if h_1 : pos + len.val ≤ n then\n                  loop width sel r₄\n                    (WordCopy.copy (Vector.map Transforms.addGreenToBlueAndRed px) pos\n                      (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯)\n                    (pos + len.val)\n                else\n                  Except.error (ClosedError.invalidReference \"a backward reference would copy past the end of the image\")\n              else\n                Except.error (ClosedError.invalidReference \"a backward reference points before the start of the image\")) =\n    Except.map greenResult\n      (match hgreen : codes.green.decodeSymbol r with\n      | Except.error e => Except.error e\n      | Except.ok (greenSym, r₁) =>\n        match classifyGreen greenSym with\n        | GreenSymbol.literal green =>\n          match codes.red.decodeSymbol r₁ with\n          | Except.error e => Except.error e\n          | Except.ok (red, r₂) =>\n            match codes.blue.decodeSymbol r₂ with\n            | Except.error e => Except.error e\n            | Except.ok (blue, r₃) =>\n              match codes.alpha.decodeSymbol r₃ with\n              | Except.error e => Except.error e\n              | Except.ok (alpha, r₄) =>\n                Pixels.decodePixels width sel r₄\n                  (px.set pos\n                    (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue) ⋯)\n                  (cc.insert\n                    (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue))\n                  (pos + 1)\n        | GreenSymbol.cacheRef key hkey =>\n          Pixels.decodePixels width sel r₁ (px.set pos (cc.lookup key hkey) ⋯) (cc.insert (cc.lookup key hkey)) (pos + 1)\n        | GreenSymbol.lengthCode sym hsym =>\n          match Lz77.prefixValue sym ⋯ r₁ with\n          | Except.error e => Except.error e\n          | Except.ok (len, r₂) =>\n            match codes.dist.decodeSymbol r₂ with\n            | Except.error e => Except.error e\n            | Except.ok (distSym, r₃) =>\n              match Lz77.prefixValue ↑distSym ⋯ r₃ with\n              | Except.error e => Except.error e\n              | Except.ok (planeCode, r₄) =>\n                if h : Lz77.planeCodeToDistance width planeCode.val ⋯ ≤ pos then\n                  if h_1 : pos + len.val ≤ n then\n                    Pixels.decodePixels width sel r₄\n                      (Lz77.copyRun px pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯)\n                      (Pixels.insertRun cc\n                        (Lz77.copyRun px pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯) pos len.val\n                        ⋯)\n                      (pos + len.val)\n                  else\n                    Except.error\n                      (ClosedError.invalidReference \"a backward reference would copy past the end of the image\")\n                else\n                  Except.error (ClosedError.invalidReference \"a backward reference points before the start of the image\"))"
+      ]
+    }
+  },
+  "LeanWebP/Decoder/Fast/Pixels.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    }
+  },
+  "LeanWebP/Decoder/Fast/Stream.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    },
+    "goal": {
+      "line_context": "      simp only",
+      "goals_before": [
+        "case e_k.ok.ok\nb : ByteArray\nw h : Nat\nr : BitReader b\ncs : Nat\ncc : ColorCache cs\nbr : BitReader b\nflag : UInt32\nrr : BitReader b\nhv : br.readBits 1 = Except.ok (flag, rr)\nsel : CodeSelector cs\nrd : BitReader b\nhs : readSelector w h cs flag rr = Except.ok (sel, rd)\n⊢ (match Except.ok (sel, rd) with\n    | Except.error err => Except.error err\n    | Except.ok v =>\n      if hz : cs = 0 then\n        if v.fst.precision = 0 ∧ v.snd.bitsRemaining < 10240 then\n          GreenPixels.loop w (hz ▸ v.fst) v.snd (Vector.replicate (w * h) 0) 0\n        else Except.map GreenPixels.greenResult (decodeTopPixels w v.fst v.snd (Vector.replicate (w * h) 0) cc 0)\n      else Except.map GreenPixels.greenResult (decodeTopPixels w v.fst v.snd (Vector.replicate (w * h) 0) cc 0)) =\n    Except.map GreenPixels.greenResult\n      (match Except.ok (sel, rd) with\n      | Except.error err => Except.error err\n      | Except.ok v => decodeTopPixels w v.fst v.snd (Vector.replicate (w * h) 0) cc 0)"
+      ],
+      "goals_after": [
+        "case e_k.ok.ok\nb : ByteArray\nw h : Nat\nr : BitReader b\ncs : Nat\ncc : ColorCache cs\nbr : BitReader b\nflag : UInt32\nrr : BitReader b\nhv : br.readBits 1 = Except.ok (flag, rr)\nsel : CodeSelector cs\nrd : BitReader b\nhs : readSelector w h cs flag rr = Except.ok (sel, rd)\n⊢ (if h_1 : cs = 0 then\n      if sel.precision = 0 ∧ rd.bitsRemaining < 10240 then GreenPixels.loop w (⋯ ▸ sel) rd (Vector.replicate (w * h) 0) 0\n      else Except.map GreenPixels.greenResult (decodeTopPixels w sel rd (Vector.replicate (w * h) 0) cc 0)\n    else Except.map GreenPixels.greenResult (decodeTopPixels w sel rd (Vector.replicate (w * h) 0) cc 0)) =\n    Except.map GreenPixels.greenResult (decodeTopPixels w sel rd (Vector.replicate (w * h) 0) cc 0)"
+      ]
+    }
+  },
+  "LeanWebP/Decoder/Decode.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    },
+    "goal": {
+      "line_context": "  simp only [decode, decodeRef, Fast.decodeBody_eq_ref]",
+      "goals_before": [
+        "cfg : Config\nbytes : ByteArray\n⊢ decode cfg bytes = decodeRef cfg bytes"
+      ],
+      "goals_after": []
+    }
+  },
+  "Tests/GreenEmission.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    }
+  },
+  "Tests/RunSlots.lean": {
+    "diagnostics": {
+      "result": {
+        "partial": false,
+        "success": true,
+        "timed_out": false,
+        "items": []
+      }
+    }
+  }
+}

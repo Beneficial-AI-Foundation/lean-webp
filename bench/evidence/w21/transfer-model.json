@@ -1,0 +1,69 @@
+{
+  "images": {
+    "icon": {
+      "slot_factor": 0.9608174799649101,
+      "green_factor": 1,
+      "combined_factor": 0.9608174799649101,
+      "w20_over_native": 1.5128572591366611,
+      "projected_over_native": 1.4535796992703076
+    },
+    "palette": {
+      "slot_factor": 0.7279616590028333,
+      "green_factor": 1,
+      "combined_factor": 0.7279616590028333,
+      "w20_over_native": 4.724158247325273,
+      "projected_over_native": 3.4390060751148233
+    },
+    "sprite": {
+      "slot_factor": 1,
+      "green_factor": 1,
+      "combined_factor": 1,
+      "w20_over_native": 1.8290619318378796,
+      "projected_over_native": 1.8290619318378796
+    },
+    "photo": {
+      "slot_factor": 1,
+      "green_factor": 1,
+      "combined_factor": 1,
+      "w20_over_native": 3.251120172501579,
+      "projected_over_native": 3.251120172501579
+    },
+    "noise": {
+      "slot_factor": 1,
+      "green_factor": 1,
+      "combined_factor": 1,
+      "w20_over_native": 2.129844206943976,
+      "projected_over_native": 2.129844206943976
+    },
+    "texture": {
+      "slot_factor": 1,
+      "green_factor": 0.655028838450063,
+      "combined_factor": 0.655028838450063,
+      "w20_over_native": 3.1133697474421598,
+      "projected_over_native": 2.039346969332604
+    },
+    "narrow": {
+      "slot_factor": 1,
+      "green_factor": 1,
+      "combined_factor": 1,
+      "w20_over_native": 0.7310855795245088,
+      "projected_over_native": 0.7310855795245088
+    },
+    "large": {
+      "slot_factor": 0.8283649340003777,
+      "green_factor": 1,
+      "combined_factor": 0.8283649340003777,
+      "w20_over_native": 3.3338353905428093,
+      "projected_over_native": 2.761632333255118
+    },
+    "tiled": {
+      "slot_factor": 0.952537914704225,
+      "green_factor": 1,
+      "combined_factor": 0.952537914704225,
+      "w20_over_native": 3.397423149530264,
+      "projected_over_native": 3.2361743622214183
+    }
+  },
+  "projected_ratio_vs_control": 0.9009533436668442,
+  "projected_ratio_vs_native": 1.9969317324589657
+}

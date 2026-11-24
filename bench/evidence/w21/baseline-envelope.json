@@ -1,0 +1,72 @@
+{
+  "images": {
+    "dev-icon": {
+      "total": 996,
+      "present_cache_copied_pixels": 222,
+      "cache_fold": 72,
+      "cache_absent_green_map": 0,
+      "union": 72
+    },
+    "dev-palette": {
+      "total": 1058,
+      "present_cache_copied_pixels": 18377,
+      "cache_fold": 366,
+      "cache_absent_green_map": 0,
+      "union": 366
+    },
+    "dev-sprite": {
+      "total": 969,
+      "present_cache_copied_pixels": 0,
+      "cache_fold": 0,
+      "cache_absent_green_map": 0,
+      "union": 0
+    },
+    "dev-photo": {
+      "total": 998,
+      "present_cache_copied_pixels": 0,
+      "cache_fold": 0,
+      "cache_absent_green_map": 0,
+      "union": 0
+    },
+    "dev-noise": {
+      "total": 1001,
+      "present_cache_copied_pixels": 0,
+      "cache_fold": 0,
+      "cache_absent_green_map": 0,
+      "union": 0
+    },
+    "dev-texture": {
+      "total": 999,
+      "present_cache_copied_pixels": 0,
+      "cache_fold": 0,
+      "cache_absent_green_map": 363,
+      "union": 363
+    },
+    "dev-narrow": {
+      "total": 1006,
+      "present_cache_copied_pixels": 0,
+      "cache_fold": 0,
+      "cache_absent_green_map": 0,
+      "union": 0
+    },
+    "dev-large": {
+      "total": 975,
+      "present_cache_copied_pixels": 786156,
+      "cache_fold": 221,
+      "cache_absent_green_map": 0,
+      "union": 221
+    },
+    "dev-tiled": {
+      "total": 1003,
+      "present_cache_copied_pixels": 131647,
+      "cache_fold": 80,
+      "cache_absent_green_map": 0,
+      "union": 80
+    }
+  },
+  "ideal_mixed_speedup": {
+    "slot": 1.0759881909844247,
+    "green": 1.0580679188790894,
+    "union": 1.1384685859733663
+  }
+}
