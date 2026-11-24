@@ -1,0 +1,273 @@
+{
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "frozen": {
+        "batch_median_us": 131.55647276029055,
+        "median_us": 136.459,
+        "mpixels_s": 1.9459323789142506,
+        "p95_us": 158.75,
+        "peak_rss_kib": 5248
+      },
+      "head": {
+        "batch_median_us": 9.090586384397882,
+        "median_us": 12.0,
+        "mpixels_s": 28.160999651174453,
+        "p95_us": 14.375,
+        "peak_rss_kib": 5104
+      },
+      "head_over_frozen": 0.06906183025768772,
+      "head_over_libwebp": 1.514077088249087,
+      "libwebp": {
+        "batch_median_us": 5.960697866219133,
+        "median_us": 8.125,
+        "mpixels_s": 42.947991283171795,
+        "p95_us": 9.709,
+        "peak_rss_kib": 3024
+      }
+    },
+    "bench/corpus/dev-large.webp": {
+      "frozen": {
+        "batch_median_us": 141809.104,
+        "median_us": 141146.208,
+        "mpixels_s": 7.394278437863905,
+        "p95_us": 145345.167,
+        "peak_rss_kib": 14000
+      },
+      "head": {
+        "batch_median_us": 15312.3565,
+        "median_us": 15540.208,
+        "mpixels_s": 68.4790743998156,
+        "p95_us": 15871.501,
+        "peak_rss_kib": 13824
+      },
+      "head_over_frozen": 0.10807657114156238,
+      "head_over_libwebp": 6.812469741646459,
+      "libwebp": {
+        "batch_median_us": 2248.0555666666664,
+        "median_us": 2281.542,
+        "mpixels_s": 466.4368690649358,
+        "p95_us": 2730.417,
+        "peak_rss_kib": 11328
+      }
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "frozen": {
+        "batch_median_us": 437.95709999999997,
+        "median_us": 436.375,
+        "mpixels_s": 3.514042813782446,
+        "p95_us": 488.375,
+        "peak_rss_kib": 5184
+      },
+      "head": {
+        "batch_median_us": 17.72318254425097,
+        "median_us": 23.083,
+        "mpixels_s": 86.83542000187879,
+        "p95_us": 24.875,
+        "peak_rss_kib": 5104
+      },
+      "head_over_frozen": 0.04051420421923879,
+      "head_over_libwebp": 0.8850321415354199,
+      "libwebp": {
+        "batch_median_us": 19.973095414201183,
+        "median_us": 26.542,
+        "mpixels_s": 77.05365483337886,
+        "p95_us": 27.125,
+        "peak_rss_kib": 3040
+      }
+    },
+    "bench/corpus/dev-noise.webp": {
+      "frozen": {
+        "batch_median_us": 1885.730492063492,
+        "median_us": 1900.084,
+        "mpixels_s": 3.3939102257378746,
+        "p95_us": 2030.458,
+        "peak_rss_kib": 5296
+      },
+      "head": {
+        "batch_median_us": 191.47311683848798,
+        "median_us": 193.292,
+        "mpixels_s": 33.42505781319969,
+        "p95_us": 213.208,
+        "peak_rss_kib": 5248
+      },
+      "head_over_frozen": 0.10282574740910982,
+      "head_over_libwebp": 2.843687284044875,
+      "libwebp": {
+        "batch_median_us": 68.05822053982884,
+        "median_us": 74.791,
+        "mpixels_s": 94.0371339308616,
+        "p95_us": 83.709,
+        "peak_rss_kib": 3104
+      }
+    },
+    "bench/corpus/dev-palette.webp": {
+      "frozen": {
+        "batch_median_us": 765.5822628205127,
+        "median_us": 764.5,
+        "mpixels_s": 24.075792890098995,
+        "p95_us": 836.334,
+        "peak_rss_kib": 5392
+      },
+      "head": {
+        "batch_median_us": 129.08577194752775,
+        "median_us": 133.375,
+        "mpixels_s": 142.78878083862296,
+        "p95_us": 139.917,
+        "peak_rss_kib": 5312
+      },
+      "head_over_frozen": 0.16767100485785602,
+      "head_over_libwebp": 5.489769363392785,
+      "libwebp": {
+        "batch_median_us": 23.39070158366724,
+        "median_us": 24.875,
+        "mpixels_s": 788.0054360092518,
+        "p95_us": 29.833,
+        "peak_rss_kib": 3136
+      }
+    },
+    "bench/corpus/dev-photo.webp": {
+      "frozen": {
+        "batch_median_us": 10912.324666666667,
+        "median_us": 10938.041,
+        "mpixels_s": 3.3781986080937103,
+        "p95_us": 11090.958,
+        "peak_rss_kib": 5728
+      },
+      "head": {
+        "batch_median_us": 2363.210382352941,
+        "median_us": 2364.209,
+        "mpixels_s": 15.599119010003752,
+        "p95_us": 2459.917,
+        "peak_rss_kib": 5584
+      },
+      "head_over_frozen": 0.21755926128398773,
+      "head_over_libwebp": 5.142771937757745,
+      "libwebp": {
+        "batch_median_us": 462.31468340611355,
+        "median_us": 456.166,
+        "mpixels_s": 79.73789568698895,
+        "p95_us": 518.542,
+        "peak_rss_kib": 3232
+      }
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "frozen": {
+        "batch_median_us": 548.4090570776256,
+        "median_us": 557.333,
+        "mpixels_s": 16.80497409927988,
+        "p95_us": 592.541,
+        "peak_rss_kib": 5280
+      },
+      "head": {
+        "batch_median_us": 63.93234603340292,
+        "median_us": 72.5,
+        "mpixels_s": 144.15238250736004,
+        "p95_us": 85.125,
+        "peak_rss_kib": 5184
+      },
+      "head_over_frozen": 0.1168250167568749,
+      "head_over_libwebp": 4.484239879289351,
+      "libwebp": {
+        "batch_median_us": 14.253528971962616,
+        "median_us": 19.083,
+        "mpixels_s": 646.5767192200836,
+        "p95_us": 21.208,
+        "peak_rss_kib": 3088
+      }
+    },
+    "bench/corpus/dev-texture.webp": {
+      "frozen": {
+        "batch_median_us": 214.28105983772818,
+        "median_us": 221.75,
+        "mpixels_s": 95.57540930359966,
+        "p95_us": 248.125,
+        "peak_rss_kib": 5424
+      },
+      "head": {
+        "batch_median_us": 65.37080903866249,
+        "median_us": 67.75,
+        "mpixels_s": 313.2896823701148,
+        "p95_us": 90.542,
+        "peak_rss_kib": 5328
+      },
+      "head_over_frozen": 0.30759137235081224,
+      "head_over_libwebp": 3.7794523153565116,
+      "libwebp": {
+        "batch_median_us": 17.386750244857982,
+        "median_us": 18.042,
+        "mpixels_s": 1177.9084481907034,
+        "p95_us": 23.875,
+        "peak_rss_kib": 3120
+      }
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "frozen": {
+        "batch_median_us": 39650.411375,
+        "median_us": 39660.375,
+        "mpixels_s": 6.611381595028911,
+        "p95_us": 40179.25,
+        "peak_rss_kib": 9568
+      },
+      "head": {
+        "batch_median_us": 4490.375,
+        "median_us": 4551.292,
+        "mpixels_s": 58.379088606185455,
+        "p95_us": 4856.208,
+        "peak_rss_kib": 9472
+      },
+      "head_over_frozen": 0.11361096506025241,
+      "head_over_libwebp": 4.280185074586855,
+      "libwebp": {
+        "batch_median_us": 1053.3930446428571,
+        "median_us": 1049.25,
+        "mpixels_s": 248.85677889479274,
+        "p95_us": 1137.666,
+        "peak_rss_kib": 4976
+      }
+    }
+  },
+  "score": {
+    "frozen": {
+      "aggregate": 0.11633574874014033,
+      "classes": {
+        "icon": 0.06906183025768772,
+        "large": 0.10807657114156238,
+        "narrow": 0.04051420421923879,
+        "noise": 0.10282574740910982,
+        "palette": 0.13801907358957055,
+        "photo": 0.21755926128398773,
+        "sprite": 0.1168250167568749,
+        "texture": 0.30759137235081224
+      },
+      "lower_05": 0.11586930563097346,
+      "slower_images": {},
+      "upper_95": 0.11686527194266716
+    },
+    "libwebp": {
+      "aggregate": 3.199002604299478,
+      "classes": {
+        "icon": 1.514077088249087,
+        "large": 6.812469741646459,
+        "narrow": 0.8850321415354199,
+        "noise": 2.843687284044875,
+        "palette": 4.847394031035437,
+        "photo": 5.142771937757745,
+        "sprite": 4.484239879289351,
+        "texture": 3.7794523153565116
+      },
+      "lower_05": 3.1892943750905296,
+      "slower_images": {
+        "bench/corpus/dev-icon.webp": 1.514077088249087,
+        "bench/corpus/dev-large.webp": 6.812469741646459,
+        "bench/corpus/dev-noise.webp": 2.843687284044875,
+        "bench/corpus/dev-palette.webp": 5.489769363392785,
+        "bench/corpus/dev-photo.webp": 5.142771937757745,
+        "bench/corpus/dev-sprite.webp": 4.484239879289351,
+        "bench/corpus/dev-texture.webp": 3.7794523153565116,
+        "bench/corpus/dev-tiled.webp": 4.280185074586855
+      },
+      "upper_95": 3.209977583384002
+    }
+  },
+  "session_pass": false
+}
