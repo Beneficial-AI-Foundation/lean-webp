@@ -1,5 +1,6 @@
 import LeanWebP.Decoder.Fast.SubimageWord
 import LeanWebP.Reference
+import LeanWebP.Decoder.Fast.GreenPixels
 import LeanWebP.Decoder.Fast.CodeLengths
 import LeanWebP.Decoder.Fast.Transforms
 import LeanWebP.Decoder.Fast.CachedLookup
@@ -59,31 +60,46 @@ theorem decodeTopPixels_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs
     decodeTopPixels width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
   simp [decodeTopPixels, PreparedKernel.decodeAbsent_eq_ref, CachedLookup.decode_eq_ref]
 
+private def readSelector (width height cacheSize : Nat) (useMeta : UInt32) (r : BitReader b) :
+    Except ClosedError (CodeSelector cacheSize × BitReader b) :=
+  if useMeta == 1 then do
+    let (precisionBits, r) ← r.readBits 3
+    let precision := precisionBits.toNat + 2
+    let tilesAcross := Transforms.subSampleSize width precision
+    let tilesDown := Transforms.subSampleSize height precision
+    let (image, r) ← decodeSubImage tilesAcross tilesDown r
+    let entropy := image.toArray.map (fun px : UInt32 => ((px >>> 8) &&& (0xffff : UInt32)).toNat)
+    let groupCount := entropy.foldl (fun m g => max m (g + 1)) 0
+    let (groups, r) ← readGroups cacheSize groupCount r #[]
+    pure (({ groups, entropy, precision, entropyWidth := tilesAcross } :
+      CodeSelector cacheSize), r)
+  else do
+    let (codes, r) ← readGroupCodes cacheSize r
+    pure ((singleGroup codes), r)
+
+@[specialize] private def topWith (width height : Nat) (r : BitReader b)
+    (run : {cs : Nat} → CodeSelector cs → BitReader b → ColorCache cs →
+      Except ClosedError (Vector UInt32 (width * height) × BitReader b)) :=
+  withColorCache r fun cacheSize cache r => do
+    let (useMeta,r) ← r.readBits 1
+    let (sel,r) ← readSelector width height cacheSize useMeta r
+    run sel r cache
+
 def decodeTopImage (width height : Nat) (r : BitReader b) :
     Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
-  withColorCache r fun cacheSize cache r => do
-    let (useMeta, r) ← r.readBits 1
-    let (sel, r) ←
-      if useMeta == 1 then do
-        let (precisionBits, r) ← r.readBits 3
-        let precision := precisionBits.toNat + 2
-        let tilesAcross := Transforms.subSampleSize width precision
-        let tilesDown := Transforms.subSampleSize height precision
-        let (image, r) ← decodeSubImage tilesAcross tilesDown r
-        let entropy := image.toArray.map (fun px : UInt32 => ((px >>> 8) &&& (0xffff : UInt32)).toNat)
-        let groupCount := entropy.foldl (fun m g => max m (g + 1)) 0
-        let (groups, r) ← readGroups cacheSize groupCount r #[]
-        pure (({ groups, entropy, precision, entropyWidth := tilesAcross } :
-          CodeSelector cacheSize), r)
-      else do
-        let (codes, r) ← readGroupCodes cacheSize r
-        pure ((singleGroup codes), r)
-    decodeTopPixels width sel r (Vector.replicate (width * height) 0) cache 0
+  topWith width height r fun sel rd cache =>
+    decodeTopPixels width sel rd (Vector.replicate (width*height) 0) cache 0
 
 theorem decodeTopImage_eq_ref (width height : Nat) (r : BitReader b) :
     decodeTopImage width height r = LeanWebP.decodeTopImage width height r := by
-  simp only [decodeTopImage, LeanWebP.decodeTopImage, decodeSubImage_eq_ref, readGroups_eq_ref,
+  simp only [decodeTopImage, topWith, readSelector, LeanWebP.decodeTopImage, decodeSubImage_eq_ref, readGroups_eq_ref,
     readGroupCodes_eq_ref, decodeTopPixels_eq_ref]
+  congr 1
+  funext cs cache br
+  congr 1
+  funext pair
+  rcases pair with ⟨flag, next⟩
+  by_cases h : flag == 1 <;> simp [h, bind_assoc]
 
 def readTransformList (width height : Nat) (r : BitReader b)
     (fuel seen : Nat) (acc : List Transform) :
@@ -137,21 +153,99 @@ theorem readTransformList_eq_ref (width height : Nat) (r : BitReader b) (fuel se
   | succ fuel ih =>
       simp only [readTransformList, LeanWebP.readTransformList, decodeSubImage_eq_ref, ih]
 
-def decodeStream (width height : Nat) (_hw : 0 < width)
-    (r : BitReader b) : Except ClosedError (Vector UInt32 (width * height)) := do
-  let (transforms, decodedWidth, r) ← readTransformList width height r 4 0 []
-  let (pixels, _) ← decodeTopImage decodedWidth height r
-  let final ← Fast.Transforms.applyAll transforms { width := decodedWidth, pixels := pixels }
-  if h : final.width = width then
-    return cast (by rw [h]) final.pixels
-  else
-    throw (ClosedError.invalidReference
-      "the transform chain did not restore the declared image width")
+private theorem map_cache (r : BitReader b)
+    (k : (cs : Nat) → ColorCache cs → BitReader b → Except ClosedError α) (f : α → β) :
+    withColorCache r (fun cs cc br => (k cs cc br).map f) = (withColorCache r k).map f := by
+  unfold withColorCache
+  rcases h : r.readBits 1 with e|⟨u,br⟩ <;> simp only [Bind.bind, Except.bind]
+  · rfl
+  · split
+    · rcases h2 : br.readBits 4 with e|⟨v,br2⟩ <;> simp only
+      · rfl
+      · split <;> rfl
+    · rfl
+
+/-- Parse the cache and selector once. Use fused writes only on the bounded single-group path. -/
+private def greenTop (w h : Nat) (r : BitReader b) :=
+  topWith w h r fun {cs} sel rd cache =>
+    let px := Vector.replicate (w*h) (0 : UInt32)
+    if hz : cs = 0 then
+      if sel.precision = 0 ∧ rd.bitsRemaining < 10240 then
+        GreenPixels.loop w (hz ▸ sel) rd px 0
+      else (decodeTopPixels w sel rd px cache 0).map GreenPixels.greenResult
+    else (decodeTopPixels w sel rd px cache 0).map GreenPixels.greenResult
+
+private theorem greenTop_eq (w h : Nat) (r : BitReader b) :
+    greenTop w h r = (decodeTopImage w h r).map GreenPixels.greenResult := by
+  unfold greenTop decodeTopImage topWith
+  rw [← map_cache]
+  congr 1
+  funext cs cc br
+  cases hv : br.readBits 1 with
+  | error e => rfl
+  | ok v =>
+    obtain ⟨flag,rr⟩ := v
+    simp only [Bind.bind, Except.bind]
+    cases hs : readSelector w h cs flag rr with
+    | error e => rfl
+    | ok sr =>
+      obtain ⟨sel,rd⟩ := sr
+      simp only
+      split
+      next hz =>
+        subst cs
+        split
+        · have eq := GreenPixels.loop_eq w sel rd (Vector.replicate (w*h) 0) cc 0
+          simpa only [Vector.map_replicate, show Transforms.addGreenToBlueAndRed 0 = 0 by decide,
+            decodeTopPixels_eq_ref] using eq
+        · rfl
+      next => rfl
+
+open LeanWebP.Transforms
+
+private def checkWidth (width : Nat) (s : Stage h) : Except ClosedError (Vector UInt32 (width*h)) :=
+  if e : s.width = width then .ok (cast (by rw [e]) s.pixels)
+  else .error (ClosedError.invalidReference "the transform chain did not restore the declared image width")
+
+private def normal (width h dw : Nat) (ts : List Transform) (r : BitReader b) := do
+  let (px,_) ← Fast.decodeTopImage dw h r
+  let final ← Fast.Transforms.applyAll ts {width := dw, pixels := px}
+  checkWidth width final
+
+private def finish (width h dw : Nat) (ts : List Transform) (r : BitReader b) :=
+  match ts with
+  | [.subtractGreen] =>
+    if 0 < dw then do
+      let (px,_) ← greenTop dw h r
+      checkWidth width { width := dw, pixels := px }
+    else normal width h dw ts r
+  | _ => normal width h dw ts r
+
+private theorem finish_eq (width h dw : Nat) (ts : List Transform) (r : BitReader b) :
+    finish width h dw ts r = normal width h dw ts r := by
+  unfold finish
+  split
+  next =>
+    split
+    next hp =>
+      simp only [greenTop_eq, normal, Fast.Transforms.applyAll_eq_ref]
+      cases e : Fast.decodeTopImage dw h r with
+      | error err => rfl
+      | ok v =>
+        rcases v with ⟨px,rd⟩
+        simp [Except.map, GreenPixels.greenResult, LeanWebP.Transforms.applyAll, LeanWebP.Transforms.apply, hp, Bind.bind, Except.bind, pure, Except.pure]
+    next => rfl
+  next => rfl
+
+def decodeStream (width height : Nat) (_hw : 0 < width) (r : BitReader b) := do
+  let (ts, dw, r) ← Fast.readTransformList width height r 4 0 []
+  finish width height dw ts r
 
 theorem decodeStream_eq_ref (width height : Nat) (hw : 0 < width) (r : BitReader b) :
     decodeStream width height hw r = LeanWebP.decodeStream width height hw r := by
-  simp only [decodeStream, LeanWebP.decodeStream, readTransformList_eq_ref, decodeTopImage_eq_ref,
-    Fast.Transforms.applyAll_eq_ref]
+  simp only [decodeStream, LeanWebP.decodeStream, finish_eq, normal, checkWidth,
+    Fast.readTransformList_eq_ref, Fast.decodeTopImage_eq_ref, Fast.Transforms.applyAll_eq_ref]
+  rfl'
 
 def decodeBody (cfg : Config) (hdr : Header)
     (_hsize : hdr.pixelCount ≤ cfg.maxPixels)
