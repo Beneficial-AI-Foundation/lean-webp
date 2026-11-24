@@ -14,20 +14,21 @@ structure Tables {cs : Nat} (g : GroupCodes cs) where
   alpha : Option (Lookup8.Table g.alpha)
   dist  : Option (Lookup8.Table g.dist)
 
-private def bytes {n : Nat} {pc : PrefixCode n} (table : Option (Lookup8.Table pc)) : Nat :=
+def tablePayloadBytes {n : Nat} {pc : PrefixCode n} (table : Option (Lookup8.Table pc)) : Nat :=
   match table with
   | none => 0
   | some t => t.payload.size
 
 private theorem bytes_le {n : Nat} {pc : PrefixCode n} (t : Option (Lookup8.Table pc)) :
-    bytes t ≤ 512 := by
+    tablePayloadBytes t ≤ 512 := by
   cases t with
-  | none => simp [bytes]
-  | some tbl => simp [bytes, tbl.size_eq]
+  | none => simp [tablePayloadBytes]
+  | some tbl => simp [tablePayloadBytes, tbl.size_eq]
 
 /-- Sum the actual packed payload lengths of the five optional channel tables. -/
 def Tables.payloadBytes {cs : Nat} {g : GroupCodes cs} (ts : Tables g) : Nat :=
-  bytes ts.green + bytes ts.red + bytes ts.blue + bytes ts.alpha + bytes ts.dist
+  tablePayloadBytes ts.green + tablePayloadBytes ts.red + tablePayloadBytes ts.blue +
+    tablePayloadBytes ts.alpha + tablePayloadBytes ts.dist
 
 theorem Tables.payloadBytes_le {cs : Nat} {g : GroupCodes cs} (ts : Tables g) :
     ts.payloadBytes ≤ 2560 := by
@@ -97,7 +98,7 @@ def loop {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize) (table
                             let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
                             loop width codes tables r₄ copied
-                              (Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
+                              (LeanWebP.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
                           else
                             .error (ClosedError.invalidReference
                               "a backward reference would copy past the end of the image")

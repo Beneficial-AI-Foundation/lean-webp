@@ -1,7 +1,7 @@
 import LeanWebP.Reference
 import LeanWebP.Decoder.Fast.CodeLengths
 import LeanWebP.Decoder.Fast.Transforms
-import LeanWebP.Decoder.Fast.MultiLookup
+import LeanWebP.Decoder.Fast.CachedLookup
 
 /-! Public streams use the single-pass prefix histogram, cache hash shift and
 tiled inverse transform shifts. Eligible top-level streams use a bounded symbol lookup. -/
@@ -49,6 +49,16 @@ theorem readGroups_eq_ref (cacheSize count : Nat) (r : BitReader b) (acc : Array
   | zero => rfl
   | succ count ih => simp only [readGroups, LeanWebP.readGroups, readGroupCodes_eq_ref, ih]
 
+def decodeTopPixels {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
+    (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
+  if cs = 0 then MultiLookup.decode width sel r pixels cache pos
+  else CachedLookup.decode width sel r pixels cache pos
+
+theorem decodeTopPixels_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
+    (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
+    decodeTopPixels width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
+  simp [decodeTopPixels, MultiLookup.decode_eq_ref, CachedLookup.decode_eq_ref]
+
 def decodeTopImage (width height : Nat) (r : BitReader b) :
     Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
   withColorCache r fun cacheSize cache r => do
@@ -68,12 +78,12 @@ def decodeTopImage (width height : Nat) (r : BitReader b) :
       else do
         let (codes, r) ← readGroupCodes cacheSize r
         pure ((singleGroup codes), r)
-    MultiLookup.decode width sel r (Vector.replicate (width * height) 0) cache 0
+    decodeTopPixels width sel r (Vector.replicate (width * height) 0) cache 0
 
 theorem decodeTopImage_eq_ref (width height : Nat) (r : BitReader b) :
     decodeTopImage width height r = LeanWebP.decodeTopImage width height r := by
   simp only [decodeTopImage, LeanWebP.decodeTopImage, decodeSubImage_eq_ref, readGroups_eq_ref,
-    readGroupCodes_eq_ref, MultiLookup.decode_eq_ref]
+    readGroupCodes_eq_ref, decodeTopPixels_eq_ref]
 
 def readTransformList (width height : Nat) (r : BitReader b)
     (fuel seen : Nat) (acc : List Transform) :
