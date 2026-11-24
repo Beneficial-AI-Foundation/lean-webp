@@ -1,7 +1,7 @@
 import LeanWebP.Decoder.CodeLengths
 import LeanWebP.Decoder.Fast.PrefixCode
 import LeanWebP.Decoder.Fast.SimpleCode
-import LeanWebP.Decoder.Fast.LengthReservoir
+import LeanWebP.Decoder.Fast.StreamedDescriptors
 
 namespace LeanWebP.Fast.CodeLengths
 
@@ -159,8 +159,8 @@ theorem readSimple_eq (numSymbols : Nat) (r : BitReader b) :
 @[inline] private def readPrefixCodeWith (bits : BitReader b → Nat → Except ClosedError (UInt32 × BitReader b))
     (orderedReader : BitReader b → Nat → Nat → Vector Nat numCodeLengthCodes →
       Except ClosedError (Vector Nat numCodeLengthCodes × BitReader b))
-    (lengthReader : PrefixCode numCodeLengthCodes → (n : Nat) → BitReader b →
-      Except ClosedError (Vector Nat n × BitReader b))
+    (descriptorReader : PrefixCode numCodeLengthCodes → (n : Nat) → BitReader b →
+      Except ClosedError (PrefixCode n × BitReader b))
     (build : Builder)
     (simpleReader : (n : Nat) → BitReader b → Except ClosedError (PrefixCode n × BitReader b))
     (numSymbols : Nat) (r : BitReader b) :
@@ -170,13 +170,11 @@ theorem readSimple_eq (numSymbols : Nat) (r : BitReader b) :
     simpleReader numSymbols r
   else do
     let (clc, r) ← readCodeLengthCodeWith bits orderedReader build r
-    let (lengths, r) ← lengthReader clc numSymbols r
-    let code ← build lengths
-    return (code, r)
+    descriptorReader clc numSymbols r
 
 def readPrefixCode (numSymbols : Nat) (r : BitReader b) :
     Except ClosedError (PrefixCode numSymbols × BitReader b) :=
-  readPrefixCodeWith SmallBits.read ordered LengthReservoir.readLengths (@Fast.PrefixCode.build) readSimple numSymbols r
+  readPrefixCodeWith SmallBits.read ordered StreamedDescriptors.read (@Fast.PrefixCode.build) readSimple numSymbols r
 
 theorem readPrefixCode_eq_ref (numSymbols : Nat) (r : BitReader b) :
     readPrefixCode numSymbols r = LeanWebP.CodeLengths.readPrefixCode numSymbols r := by
@@ -188,9 +186,13 @@ theorem readPrefixCode_eq_ref (numSymbols : Nat) (r : BitReader b) :
     funext n r
     exact readSimple_eq n r
   have bits : @SmallBits.read b = BitReader.readBits := funext fun r => funext (SmallBits.read_eq r)
-  have lens : @LengthReservoir.readLengths b = @LeanWebP.CodeLengths.readLengths b :=
-    funext fun pc => funext fun n => funext (LengthReservoir.readLengths_eq pc n)
-  rw [h, hs, bits, readOrdered_eq_ref, lens]
+  have desc : @StreamedDescriptors.read b = (fun pc n r => do
+      let (v,br) ← LeanWebP.CodeLengths.readLengths pc n r
+      let code ← LeanWebP.PrefixCode.build v
+      pure (code,br)) := by
+    funext pc n r
+    exact StreamedDescriptors.read_eq_ref pc n r
+  rw [h, hs, bits, readOrdered_eq_ref, desc]
   rfl'
 
 end LeanWebP.Fast.CodeLengths

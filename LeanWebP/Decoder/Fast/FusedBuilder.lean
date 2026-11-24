@@ -5,13 +5,13 @@ open LeanWebP.PrefixCode
 
 abbrev Buckets (n : Nat) := Vector (Array (Fin n)) lengthSlots
 
-private def appendSymbol {n} (buckets : Buckets n) (len : Nat) (h : len < lengthSlots)
+def appendSymbol {n} (buckets : Buckets n) (len : Nat) (h : len < lengthSlots)
     (symbol : Fin n) : Buckets n :=
   -- Remove the bucket from its outer vector before growing it, preserving unique ownership.
   let (bucket, rest) := buckets.swapAt len #[] h
   rest.set len (bucket.push symbol) h
 
-private theorem appendSymbol_eq {n} (buckets : Buckets n) (len : Nat) (h : len < lengthSlots)
+theorem appendSymbol_eq {n} (buckets : Buckets n) (len : Nat) (h : len < lengthSlots)
     (symbol : Fin n) :
     appendSymbol buckets len h symbol = buckets.set len (buckets[len].push symbol) h := by
   apply Vector.ext
@@ -216,28 +216,42 @@ theorem scan_size (v : Vector Nat n) (i zeros : Nat) (b : Buckets n)
     omega
 termination_by n - i
 
-/-- Preserve validation, Kraft, then empty/single/incomplete error precedence. -/
+private theorem flatten_size (z : Nat) (b : Buckets n) (j : Nat) (hj : 0 < j) :
+    sumFrom (countsFromBuckets z b) j = (flatten b j).size := by
+  rw [flatten]
+  split
+  next h =>
+    rw [sumFrom_step _ _ h, flatten_size z b (j+1) (by omega),Array.size_append]
+    unfold countsFromBuckets
+    rw [Vector.getElem_set_ne (h := show 0 ≠ j by omega),Vector.getElem_map]
+  next h => rw [sumFrom_done _ _ h]; rfl
+termination_by lengthSlots-j
+
+/-- Complete stable length buckets in the reference validation order. -/
+@[inline] def finish (zeros : Nat) (buckets : Buckets n) : Except ClosedError (PrefixCode n) := do
+  let counts := countsFromBuckets zeros buckets
+  let unused ← kraftWalk counts 1 1
+  let symbols := flatten buckets 1
+  if symbols.isEmpty then
+    throw (ClosedError.invalidHuffman "no symbol is assigned a code")
+  else if symbols.size == 1 then
+    match symbols[0]? with
+    | some s => return .single s
+    | none => throw (ClosedError.invalidHuffman "single-symbol code has no symbol")
+  else if unused != 0 then
+    throw (ClosedError.invalidHuffman
+      "incomplete code: the length assignment does not saturate the code space")
+  else
+    return .canonical counts symbols (Nat.le_of_eq (flatten_size zeros buckets 1 (by decide)))
+
 def build (v : Vector Nat n) : Except ClosedError (PrefixCode n) :=
-  match hs : scan v 0 0 (initial n) with
+  match scan v 0 0 (initial n) with
   | .error e => .error e
-  | .ok (zeros, buckets) => do
-    let counts := countsFromBuckets zeros buckets
-    let unused ← kraftWalk counts 1 1
-    let symbols := flatten buckets 1
-    if symbols.isEmpty then
-      throw (ClosedError.invalidHuffman "no symbol is assigned a code")
-    else if symbols.size == 1 then
-      match symbols[0]? with
-      | some s => return .single s
-      | none => throw (ClosedError.invalidHuffman "single-symbol code has no symbol")
-    else if unused != 0 then
-      throw (ClosedError.invalidHuffman
-        "incomplete code: the length assignment does not saturate the code space")
-    else
-      return .canonical counts symbols (by
-        obtain ⟨hc,ho⟩ := scan_counts_order v _ _ hs
-        simpa only [counts, symbols, hc, ho, sumFrom_countsOf_eq] using
-          Nat.le_refl (canonicalOrder v).size)
+  | .ok (zeros,buckets) => finish zeros buckets
+
+theorem finish_of_scan (v : Vector Nat n) (z : Nat) (b : Buckets n)
+    (h : scan v 0 0 (Vector.replicate lengthSlots #[]) = .ok (z,b)) :
+    finish z b = build v := by simp [build,initial,h]
 
 theorem build_eq_ref (v : Vector Nat n) : build v = LeanWebP.PrefixCode.build v := by
   unfold build
@@ -252,7 +266,7 @@ theorem build_eq_ref (v : Vector Nat n) : build v = LeanWebP.PrefixCode.build v 
   next z b hs =>
     by_cases valid : ValidFrom v 0
     · obtain ⟨hc,ho⟩ := scan_counts_order _ _ _ hs
-      simp only [LeanWebP.PrefixCode.build, check_valid v valid, hc, ho, bind, Except.bind]
+      simp only [finish, LeanWebP.PrefixCode.build, check_valid v valid, hc, ho, bind, Except.bind]
       rfl'
     · rw [scan_invalid _ _ _ _ valid] at hs
       contradiction

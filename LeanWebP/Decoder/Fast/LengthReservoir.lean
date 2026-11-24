@@ -60,16 +60,16 @@ decreasing_by
   · simp only [Array.size_push]; omega
   · simp only [Array.size_append, Array.size_replicate]; omega
 
-private def padded (n : Nat) (a : Array Nat) := a ++ Array.replicate (n-a.size) 0
+def padded (n : Nat) (a : Array Nat) := a ++ Array.replicate (n-a.size) 0
 
-private def finishArray {b} (n : Nat) (value : Except ClosedError (Array Nat × BitReader b)) :
+def finishArray {b} (n : Nat) (value : Except ClosedError (Array Nat × BitReader b)) :
     Except ClosedError (Vector Nat n × BitReader b) := do
   let (out,r) ← value
   let p := padded n out
   if h : p.size = n then return (⟨p,h⟩,r)
   else throw (ClosedError.invalidHuffman "code length count does not match the alphabet")
 
-private theorem seal_ok {n} (v : Vector Nat n) (out : Array Nat) (r : BitReader b)
+theorem seal_ok {n} (v : Vector Nat n) (out : Array Nat) (r : BitReader b)
     (inv : v.toArray = padded n out) :
     finishArray n (.ok (out,r)) = .ok (v,r) := by
   simp [finishArray, bind, Except.bind, pure, Except.pure, ← inv]
@@ -118,7 +118,7 @@ private theorem put_eq {n} (v : Vector Nat n) (out : Array Nat) (k x : Nat)
     omega
   · exact fill_eq v out x k h inv
 
-private theorem symbolAt (pc : PrefixCode numCodeLengthCodes) (base : BitReader b)
+theorem symbolAt (pc : PrefixCode numCodeLengthCodes) (base : BitReader b)
     (hr : PreparedWord.Fits base) (word : UInt64) (hw : word = PreparedWord.gather base hr)
     (off : Nat) (ho : off ≤ 48) (v : Nat)
     (eq : lengthKey pc (PreparedWord.keyAt word (base.pos%8+off)) = v) (hit : v ≠ 0) :
@@ -236,30 +236,30 @@ theorem wordLoop_eq {n} (pc : PrefixCode numCodeLengthCodes)
 termination_by (budget, if used ≤ 40 then 0 else 1)
 decreasing_by all_goals simp_wf <;> first | (apply Prod.Lex.left; omega) | (apply Prod.Lex.right; simp [show ¬used ≤ 40 by omega])
 
-private def originalBody (pc : PrefixCode numCodeLengthCodes) (n : Nat)
+def originalBody (pc : PrefixCode numCodeLengthCodes) (n : Nat)
     (r : BitReader b) (budget : Nat) :=
   finishArray n (scalarLoop pc n r #[] budget defaultCodeLength)
 
 /-- The public VP8L alphabet fits in 2328 entries. Larger abstract callers use
 the reference-compatible scalar path without a speculative output allocation. -/
-private def body (pc : PrefixCode numCodeLengthCodes) (n : Nat) (r : BitReader b) (budget : Nat) :=
+def body (pc : PrefixCode numCodeLengthCodes) (n : Nat) (r : BitReader b) (budget : Nat) :=
   if h : PreparedWord.Fits r ∧ n ≤ numLiteralCodes + numLengthCodes + 2 ^ maxCacheBits then
     wordLoop pc r h.1 (PreparedWord.gather r h.1) rfl 0 (by decide)
       (Vector.replicate n 0) 0 budget defaultCodeLength
   else originalBody pc n r budget
 
-private theorem body_eq : @body b = @originalBody b := by
+theorem body_eq : @body b = @originalBody b := by
   funext pc n r budget
   unfold body
   split
   · exact wordLoop_eq pc r _ _ rfl 0 (by decide) (Vector.replicate n 0) #[] budget defaultCodeLength (by simp [padded])
   · rfl
 
-@[specialize] private def readWith
+@[specialize] def readWith {α : Nat → Type}
     (bits : BitReader b → Nat → Except ClosedError (UInt32 × BitReader b))
     (body : PrefixCode numCodeLengthCodes → (n : Nat) → BitReader b → Nat →
-      Except ClosedError (Vector Nat n × BitReader b)) (clc : PrefixCode numCodeLengthCodes) (numSymbols : Nat) (r : BitReader b) :
-    Except ClosedError (Vector Nat numSymbols × BitReader b) := do
+      Except ClosedError (α n × BitReader b)) (clc : PrefixCode numCodeLengthCodes) (numSymbols : Nat) (r : BitReader b) :
+    Except ClosedError (α numSymbols × BitReader b) := do
   let (useMax, r) ← bits r 1
   let (budget, r) ←
     if useMax == 1 then do
