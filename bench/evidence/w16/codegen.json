@@ -1,0 +1,11 @@
+{
+  "c_sha256": "34c276de61b0b060a2821af9fcad55f3ff8c2756245e6366920b18cfbec12eb8",
+  "object_sha256": "510e92d4108b950bf6229d24f87e7cbc7d8dba9669a6eb8d1ab49f6d2e6505c1",
+  "signature": "lean_object* v_b_699_, lean_object* v_shape_700_, lean_object* v_base_701_, size_t v_sb_702_, size_t v_eb_703_, size_t v_endPx_704_, size_t v_cur_705_, size_t v_px_706_, lean_object* v_v_707_",
+  "machine_indices": 5,
+  "back_edges": 1,
+  "direct_self_calls": 0,
+  "machine_byte_loads": 11,
+  "stores": 1,
+  "exits": 2
+}

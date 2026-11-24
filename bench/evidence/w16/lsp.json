@@ -1,0 +1,58 @@
+{
+  "LeanWebP/Decoder/Lookup8.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/BulkWindow.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/LiteralBurst.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/BurstDecode.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/LookupPixels.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/MultiLookup.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "Tests/Unit.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  }
+}

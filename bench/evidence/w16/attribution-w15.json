@@ -1,0 +1,232 @@
+{
+  "exclusive_mixed_shares": {
+    "LZ copy and run-cache update": 0.14380456337910014,
+    "cache operations": 0.012474549375293574,
+    "group selection": 0.0022317457277018183,
+    "inverse transforms": 0.3115434558040754,
+    "other": 0.044366100048204196,
+    "pixel loop remainder": 0.18819542044076384,
+    "prefix setup": 0.10151981056538975,
+    "symbol and bit operations": 0.16617740213542517,
+    "table setup": 0.0296869525240461
+  },
+  "images": {
+    "dev-icon": {
+      "inclusive": {
+        "generic_fast_builder": 226,
+        "prefix_description_excluding_builder": 145,
+        "simple_prefix_headers": 15
+      },
+      "inside_prepared": {},
+      "samples": 1012,
+      "stages": {
+        "LZ copy and run-cache update": 90,
+        "cache operations": 12,
+        "group selection": 10,
+        "other": 41,
+        "pixel loop remainder": 128,
+        "prefix setup": 377,
+        "symbol and bit operations": 354
+      }
+    },
+    "dev-large": {
+      "inclusive": {
+        "all_transforms": 587,
+        "generic_fast_builder": 4,
+        "predictor_loop": 298,
+        "prefix_description_excluding_builder": 7,
+        "prepared_original_symbol": 8,
+        "simple_prefix_headers": 2,
+        "whole_prepared_loop": 372
+      },
+      "inside_prepared": {
+        "LZ copy and run-cache update": 159,
+        "cache operations": 39,
+        "pixel loop remainder": 155,
+        "symbol and bit operations": 19
+      },
+      "samples": 1010,
+      "stages": {
+        "LZ copy and run-cache update": 160,
+        "cache operations": 39,
+        "inverse transforms": 587,
+        "other": 19,
+        "pixel loop remainder": 155,
+        "prefix setup": 11,
+        "symbol and bit operations": 20,
+        "table setup": 19
+      }
+    },
+    "dev-narrow": {
+      "inclusive": {
+        "all_transforms": 560,
+        "generic_fast_builder": 91,
+        "predictor_loop": 319,
+        "prefix_description_excluding_builder": 80,
+        "simple_prefix_headers": 27
+      },
+      "inside_prepared": {},
+      "samples": 999,
+      "stages": {
+        "LZ copy and run-cache update": 117,
+        "cache operations": 1,
+        "group selection": 1,
+        "inverse transforms": 560,
+        "other": 59,
+        "pixel loop remainder": 28,
+        "prefix setup": 179,
+        "symbol and bit operations": 54
+      }
+    },
+    "dev-noise": {
+      "inclusive": {
+        "generic_fast_builder": 47,
+        "prefix_description_excluding_builder": 9,
+        "single_group_lookup": 35,
+        "single_group_loop": 836
+      },
+      "inside_prepared": {},
+      "samples": 1014,
+      "stages": {
+        "cache operations": 13,
+        "other": 5,
+        "pixel loop remainder": 568,
+        "prefix setup": 56,
+        "symbol and bit operations": 255,
+        "table setup": 117
+      }
+    },
+    "dev-palette": {
+      "inclusive": {
+        "all_transforms": 139,
+        "generic_fast_builder": 32,
+        "prefix_description_excluding_builder": 21
+      },
+      "inside_prepared": {},
+      "samples": 952,
+      "stages": {
+        "LZ copy and run-cache update": 442,
+        "cache operations": 2,
+        "group selection": 2,
+        "inverse transforms": 139,
+        "other": 46,
+        "pixel loop remainder": 43,
+        "prefix setup": 54,
+        "symbol and bit operations": 224
+      }
+    },
+    "dev-photo": {
+      "inclusive": {
+        "all_transforms": 169,
+        "generic_fast_builder": 20,
+        "predictor_loop": 112,
+        "prefix_description_excluding_builder": 12,
+        "prepared_lookup_or_select_frames": 18,
+        "prepared_original_symbol": 152,
+        "simple_prefix_headers": 1,
+        "whole_prepared_loop": 525
+      },
+      "inside_prepared": {
+        "LZ copy and run-cache update": 1,
+        "cache operations": 6,
+        "pixel loop remainder": 338,
+        "symbol and bit operations": 180
+      },
+      "samples": 997,
+      "stages": {
+        "LZ copy and run-cache update": 2,
+        "cache operations": 7,
+        "group selection": 3,
+        "inverse transforms": 169,
+        "other": 11,
+        "pixel loop remainder": 390,
+        "prefix setup": 32,
+        "symbol and bit operations": 322,
+        "table setup": 61
+      }
+    },
+    "dev-sprite": {
+      "inclusive": {
+        "all_transforms": 701,
+        "generic_fast_builder": 26,
+        "predictor_loop": 701,
+        "prefix_description_excluding_builder": 31,
+        "simple_prefix_headers": 7
+      },
+      "inside_prepared": {},
+      "samples": 1013,
+      "stages": {
+        "LZ copy and run-cache update": 154,
+        "cache operations": 1,
+        "group selection": 1,
+        "inverse transforms": 701,
+        "other": 53,
+        "pixel loop remainder": 12,
+        "prefix setup": 57,
+        "symbol and bit operations": 34
+      }
+    },
+    "dev-texture": {
+      "inclusive": {
+        "all_transforms": 299,
+        "generic_fast_builder": 52,
+        "prefix_description_excluding_builder": 21
+      },
+      "inside_prepared": {},
+      "samples": 1039,
+      "stages": {
+        "LZ copy and run-cache update": 364,
+        "group selection": 2,
+        "inverse transforms": 299,
+        "other": 137,
+        "pixel loop remainder": 13,
+        "prefix setup": 73,
+        "symbol and bit operations": 151
+      }
+    },
+    "dev-tiled": {
+      "inclusive": {
+        "all_transforms": 262,
+        "generic_fast_builder": 9,
+        "prefix_description_excluding_builder": 6,
+        "prepared_lookup_or_select_frames": 5,
+        "prepared_original_symbol": 4,
+        "simple_prefix_headers": 2,
+        "whole_prepared_loop": 617
+      },
+      "inside_prepared": {
+        "LZ copy and run-cache update": 101,
+        "cache operations": 54,
+        "pixel loop remainder": 405,
+        "symbol and bit operations": 57
+      },
+      "samples": 1021,
+      "stages": {
+        "LZ copy and run-cache update": 101,
+        "cache operations": 54,
+        "inverse transforms": 262,
+        "other": 25,
+        "pixel loop remainder": 407,
+        "prefix setup": 15,
+        "symbol and bit operations": 71,
+        "table setup": 86
+      }
+    }
+  },
+  "inclusive_mixed_ceilings": {
+    "all_transforms": 1.5727378270685606,
+    "burst_fallback_canonical_or_bit": 1.0,
+    "burst_outside_span": 1.0,
+    "burst_scalar_decode": 1.0,
+    "generic_fast_builder": 1.0669986432723186,
+    "machine_literal_span": 1.0,
+    "predictor_loop": 1.2890301836802587,
+    "prefix_description_excluding_builder": 1.0423329889991684,
+    "prepared_lookup_or_select_frames": 1.0025875572680922,
+    "prepared_original_symbol": 1.0221580706040065,
+    "simple_prefix_headers": 1.0066762214843417,
+    "single_group_lookup": 1.0044004714667607,
+    "single_group_loop": 1.2429459514379446,
+    "whole_prepared_loop": 1.232244831976172
+  }
+}
