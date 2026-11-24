@@ -806,6 +806,47 @@ private def longRedReplay (width : Nat) : String := Id.run do
   | .error e => return e.val.tag
   | .ok (out, after) => return s!"{out[0].toNat} at {after.pos}"
 
+/-- A full comb has one code per width through fourteen and two of width
+fifteen. All-one input selects its last symbol. -/
+private def wideLiteral (channel limit : Nat) : String := Id.run do
+  let lens : Vector Nat Spec.numLiteralCodes := Vector.ofFn fun i =>
+    if i.val < 14 then i.val+1 else if i.val < 16 then 15 else 0
+  let .ok long := Fast.PrefixCode.build lens | return "fixture"
+  let small : PrefixCode Spec.numLiteralCodes := Fast.SimpleCode.pair ⟨0,by decide⟩ ⟨1,by decide⟩
+  let g : GroupCodes 0 := ⟨.single ⟨3,by decide⟩,
+    (if channel == 0 then long else small), (if channel == 1 then long else small),
+    (if channel == 2 then long else small), .single ⟨0,by decide⟩⟩
+  let sel : CodeSelector 0 := ⟨#[g,g],#[],0,0⟩
+  let prepared := Fast.MultiLookup.prepare sel (by change 2 ≤ 16; decide)
+  let data := bytes (List.replicate 16 255)
+  if h : 1 ≤ limit ∧ limit ≤ 16 then
+    let r : BitReader data := ⟨0,limit,7,by change limit ≤ 16; omega,by omega,by omega⟩
+    match Fast.PreparedKernel.run 1 prepared r (Vector.replicate 1 0) ColorCache.absent 0 with
+    | .error e => return e.val.tag
+    | .ok (v,rr) => return s!"{v[0]} at {rr.pos}"
+  else return "fixture"
+
+private def missingWide (lim : Nat) : String := Id.run do
+  let data := bytes (List.replicate 16 255)
+  if h : 0 < lim ∧ lim ≤ 16 then
+    let r : BitReader data := ⟨0,lim,7,by change lim ≤ 16; omega,by omega,by omega⟩
+    let pc : PrefixCode 1 := .canonical (Vector.replicate lengthSlots 0) #[] (by
+      iterate 15 rw [sumFrom_step _ _ (by decide)]
+      rw [sumFrom_done _ _ (by decide)]
+      decide)
+    match WideSymbol.fresh pc none r with
+    | .error e => return e.val.tag
+    | .ok _ => return "unexpected match"
+  else return "fixture"
+
+private def wideChecks : List Check :=
+  [expectEq "fifteen-bit red then two short fields" (wideLiteral 0 16) "17761025 at 24",
+   expectEq "fifteen-bit blue after successful red" (wideLiteral 1 16) "16843535 at 24",
+   expectEq "fifteen-bit alpha after successful red and blue" (wideLiteral 2 16) "251724545 at 24",
+   expectEq "late channel truncated at logical boundary" (wideLiteral 2 2) "truncated",
+   expectEq "no canonical match in fifteen available bits" (missingWide 16) "invalidHuffman",
+   expectEq "short-tail truncation precedes missing code" (missingWide 1) "truncated"]
+
 private def reservoirChecks : List Check :=
   [expectEq "multiple reservoir refills from an unaligned position" (reservoirLiterals 64) "true 167",
    expectEq "reservoir stops at the logical tail before physical trailing bytes"
@@ -1075,7 +1116,7 @@ private def burstChecks : List Check := Id.run do
       (render (decodeAt (2^65))) (render (refAt (2^65)))]
 
 def main : IO UInt32 := do
-  let checks := burstBoundaryChecks ++ burstChecks ++ bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := wideChecks ++ burstBoundaryChecks ++ burstChecks ++ bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)

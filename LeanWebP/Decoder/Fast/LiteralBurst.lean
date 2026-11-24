@@ -1,4 +1,5 @@
 import LeanWebP.Decoder.Fast.LookupPixels
+import LeanWebP.Decoder.WideSymbol
 
 namespace LeanWebP.Fast.LiteralBurst
 
@@ -61,11 +62,106 @@ structure Step {cs : Nat} (codes : GroupCodes cs) (r : BitReader b) where
   correct : ∃ hit : BulkLiteral.Hit codes r,
     hit.argb = argb ∧ hit.after = advance r bits.toNat inWindow
 
+/-- A literal including resolved long channels consumes at most three 15-bit codes. -/
+structure WideStep {cs : Nat} (codes : GroupCodes cs) (r : BitReader b) where
+  argb : UInt32
+  bits : UInt32
+  bounded : bits.toNat ≤ 45
+  inWindow : r.pos + bits.toNat ≤ (r.limit-r.start)*8
+  correct : ∃ hit : BulkLiteral.Hit codes r,
+    hit.argb = argb ∧ hit.after = advance r bits.toNat inWindow
+
+/-- The uncommitted prefix of one literal. A miss carries the exact cursor of the
+first unread channel and the already resolved literal values. -/
+private inductive Stage where
+  | green
+  | red (green : Nat)
+  | blue (green red : Nat)
+
+private def Matched {cs} (codes : GroupCodes cs) (r cur : BitReader b) : Stage → Prop
+  | .green => r = cur
+  | .red g => ∃ s, codes.green.decodeSymbol r = .ok (s,cur) ∧
+      classifyGreen s = .literal (UInt32.ofNat s.val) ∧ s.val = g
+  | .blue g red => ∃ s t rr, codes.green.decodeSymbol r = .ok (s,rr) ∧
+      classifyGreen s = .literal (UInt32.ofNat s.val) ∧ s.val = g ∧
+      codes.red.decodeSymbol rr = .ok (t,cur) ∧ t.val = red
+
+/-- An unresolved table key is already known; decode at the first unread bit. -/
+private def unread {m} (pc : PrefixCode m) (r : BitReader b) :=
+  if hr : PreparedWord.Fits r then
+    WideSymbol.resolve pc r hr (PreparedWord.gather r hr) 0 (by decide)
+  else pc.decodeSymbol r
+
+private theorem unread_eq {m} (pc : PrefixCode m) (r : BitReader b) :
+    unread pc r = pc.decodeSymbol r := by
+  unfold unread
+  split <;> first | apply WideSymbol.resolve_eq | rfl
+
+private def finish {cs} {codes : GroupCodes cs} (shape : Shape codes)
+    (r cur : BitReader b) (g red : Nat) (before : Matched codes r cur (.blue g red))
+    (result : Except ClosedError (Fin Spec.numLiteralCodes × BitReader b))
+    (sound : result = codes.blue.decodeSymbol cur) : Option (WideStep codes r) :=
+  match result with
+  | .error _ => none
+  | .ok (blue,after) =>
+    let width := after.pos-r.pos
+    if h : after.start = r.start ∧ after.limit = r.limit ∧ r.pos ≤ after.pos ∧ width ≤ 45 then
+      let bits := UInt32.ofNat width
+      have hb : bits.toNat = width := by
+        simp only [bits,UInt32.toNat_ofNat',Nat.mod_eq_of_lt (show width < 2^32 by omega)]
+      have atEnd : r.pos+width=after.pos := by dsimp [width]; omega
+      have inWindow : r.pos+bits.toNat ≤ (r.limit-r.start)*8 := by
+        rw [hb,atEnd,← h.1,← h.2.1]; exact after.hpos
+      have cursor : after = advance r bits.toNat inWindow := by
+        cases r; cases after; simp_all [advance]
+      let pixel := shape.alphaBits ||| UInt32.ofNat red <<< 16 ||| UInt32.ofNat g <<< 8 ||| UInt32.ofNat blue.val
+      some ⟨pixel,bits,by omega,inWindow,by
+        obtain ⟨gs,rs,r1,ge,lit,gv,re,rv⟩ := before
+        obtain ⟨alpha,ae,av⟩ := shape.alphaSpec
+        refine ⟨⟨pixel,after,gs,rs,blue,alpha,r1,cur,after,ge,lit,re,?_,?_,?_⟩,rfl,cursor⟩
+        · exact sound.symm
+        · simp [ae,PrefixCode.decodeSymbol]
+        · simp [pixel,av,gv,rv]⟩
+    else none
+
+private def redSuffix {cs} {codes : GroupCodes cs} (shape : Shape codes)
+    (r cur : BitReader b) (g : Nat) (before : Matched codes r cur (.red g))
+    (result : Except ClosedError (Fin Spec.numLiteralCodes × BitReader b))
+    (sound : result = codes.red.decodeSymbol cur) : Option (WideStep codes r) :=
+  match result with
+  | .error _ => none
+  | .ok (red,after) =>
+    finish shape r after g red.val (by
+      obtain ⟨gs,ge,kind,val⟩ := before
+      exact ⟨gs,red,cur,ge,kind,val,sound.symm,rfl⟩)
+      (WideSymbol.fresh codes.blue (some shape.blue) after) (WideSymbol.fresh_eq ..)
+
+/-- Cold continuation for a long green, red or blue. A nonliteral green or a
+failed channel returns to the complete original token at its untouched cursor. -/
+private def cold {cs} {codes : GroupCodes cs} (shape : Shape codes)
+    (r cur : BitReader b) (stage : Stage) (before : Matched codes r cur stage) : Option (WideStep codes r) :=
+  match stage with
+  | .blue g red => finish shape r cur g red before (unread codes.blue cur) (unread_eq ..)
+  | .red g => redSuffix shape r cur g before (unread codes.red cur) (unread_eq ..)
+  | .green =>
+    match e : unread codes.green cur with
+    | .error _ => none
+    | .ok (gs,after) =>
+      if h : gs.val < Spec.numLiteralCodes then
+        redSuffix shape r after gs.val (by
+          obtain rfl := before
+          exact ⟨gs,by rwa [unread_eq] at e,by simp [classifyGreen,h],rfl⟩)
+          (WideSymbol.fresh codes.red (some shape.red) after) (WideSymbol.fresh_eq ..)
+      else none
+
 /-- The runtime arguments are three prepared payloads, constants and native words.
 The reader is used only by erased proofs. -/
-@[inline] def step {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+@[inline] private def stepWith {α : Type} {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
     (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
-    (align : UInt32) (alignEq : align.toNat=r.pos%8) : Option (Step codes r) :=
+    (align : UInt32) (alignEq : align.toNat=r.pos%8)
+    (short : Step codes r → Option α)
+    (miss : (off : UInt32) → (hin : r.pos + off.toNat ≤ (r.limit-r.start)*8) → (stage : Stage) →
+      Matched codes r (advance r off.toNat hin) stage → Option α) : Option α :=
   let g := raw shape.green (readKey word align)
   if hg : g ≠ 0 ∧ g < 4096 then
     let k1 := g%16
@@ -86,7 +182,7 @@ The reader is used only by erased proofs. -/
         have used3 : k3.toNat=k2.toNat+(blue%16).toNat := toNat_add32 _ _ (by omega)
         have total : k3.toNat≤24 := by omega
         let argb := shape.alphaBits ||| ((red/16) <<< 16) ||| ((g/16) <<< 8) ||| (blue/16)
-        some ⟨argb,k3,total,by have := BulkWindow.room hf; omega, by
+        short ⟨argb,k3,total,by have := BulkWindow.room hf; omega, by
           obtain ⟨gs,gv,ge⟩ := symbol shape.green r hf 0 (by decide) word wEq align
             (by simpa using alignEq) g rfl hg.1 gw
           obtain ⟨rs,rv,re⟩ := symbol shape.red r hf k1.toNat (by omega) word wEq o2 off2 red rfl hr rwid
@@ -105,9 +201,44 @@ The reader is used only by erased proofs. -/
           · simpa only [used3] using be
           · simp [ha,PrefixCode.decodeSymbol,used3,used2]
           · simp only [argb,av,rv,gv,bv,symbolValue_eq]⟩
-      else none
-    else none
-  else none
+      else
+        miss k2 (by have := BulkWindow.room hf; omega)
+          (.blue (g.toNat/16) (red.toNat/16)) (by
+            obtain ⟨gs,gv,ge⟩ := symbol shape.green r hf 0 (by decide) word wEq align
+              (by simpa using alignEq) g rfl hg.1 gw
+            obtain ⟨rs,rv,re⟩ := symbol shape.red r hf k1.toNat (by omega) word wEq o2 off2 red rfl hr rwid
+            have small : gs.val < Spec.numLiteralCodes := by
+              have h : g.toNat < 4096 := hg.2
+              change gs.val < 256; omega
+            exact ⟨gs,rs,advance r k1.toNat (by have := BulkWindow.room hf; omega),
+              by simpa [advance,k1] using ge,by simp [classifyGreen,small],gv,by simpa [used2] using re,rv⟩)
+    else
+      miss k1 (by have := BulkWindow.room hf; omega)
+        (.red (g.toNat/16)) (by
+          obtain ⟨gs,gv,ge⟩ := symbol shape.green r hf 0 (by decide) word wEq align
+            (by simpa using alignEq) g rfl hg.1 gw
+          have small : gs.val < Spec.numLiteralCodes := by
+            have h : g.toNat < 4096 := hg.2
+            change gs.val < 256; omega
+          exact ⟨gs,by simpa [advance,k1] using ge,by simp [classifyGreen,small],gv⟩)
+  else if g = 0 then miss 0 (by simpa using r.hpos) .green (by cases r; rfl) else none
+
+/-- Retain the original short-table contract, including its 24-bit bound. -/
+@[inline] def step {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+    (align : UInt32) (alignEq : align.toNat=r.pos%8) : Option (Step codes r) :=
+  stepWith shape r hf word wEq align alignEq some fun _ _ _ _ => none
+
+@[inline] private def widen {cs : Nat} {codes : GroupCodes cs} {r : BitReader b}
+    (hit : Step codes r) : Option (WideStep codes r) :=
+  some ⟨hit.argb, hit.bits, Nat.le_trans hit.bounded (by decide), hit.inWindow, hit.correct⟩
+
+/-- One literal transaction from a materialized reader. -/
+@[inline] def stepWide {cs : Nat} {codes : GroupCodes cs} (shape : Shape codes)
+    (r : BitReader b) (hf : Fits r) (word : UInt64) (wEq : word=gather r hf)
+    (align : UInt32) (alignEq : align.toNat=r.pos%8) : Option (WideStep codes r) :=
+  stepWith shape r hf word wEq align alignEq widen fun off hin stage known =>
+    cold shape r (advance r off.toNat hin) stage known
 
 @[inline] private def put {n : Nat} (v : Vector UInt32 n) (i : USize) (x : UInt32)
     (h : i.toNat<n) : Vector UInt32 n :=
@@ -133,6 +264,14 @@ theorem consumed {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
 @[inline] def reader (base : BitReader b) (cur : USize)
     (h : cur.toNat ≤ (base.limit-base.start)*8) : BitReader b :=
   {base with pos:=cur.toNat,hpos:=h}
+
+/-- Materialize the reader only at the first unresolved channel. Ordinary
+short-table hits carry just the machine cursor through the span. -/
+@[noinline] private def resumeAt {cs} {codes : GroupCodes cs} (shape : Shape codes)
+    (base : BitReader b) (cur : USize) (window : cur.toNat ≤ (base.limit-base.start)*8)
+    (off : UInt32) (hin : cur.toNat + off.toNat ≤ (base.limit-base.start)*8) (stage : Stage)
+    (known : Matched codes (reader base cur window) (advance (reader base cur window) off.toNat hin) stage) :=
+  cold shape (reader base cur window) (advance (reader base cur window) off.toNat hin) stage known
 
 structure State (b : ByteArray) (n : Nat) where
   r : BitReader b
@@ -186,12 +325,14 @@ structure Next {cs : Nat} (codes : GroupCodes cs) (base : BitReader b)
       simp only [align,USize.toNat_toUInt32,USize.toNat_mod,ofNat_small (n:=8) (by decide)]
       change cur.toNat%8%4294967296=cur.toNat%8
       omega
-    match step shape r hf word wordEq align alignEq with
+    match stepWith shape r hf word wordEq align alignEq widen (resumeAt shape base cur window) with
     | none => none
     | some hit =>
       let next := cur + hit.bits.toUSize
       have nbit : next.toNat=cur.toNat+hit.bits.toNat := by
         have l := base.hwin; have bd := hit.bounded
+        have room := hit.inWindow
+        change cur.toNat + hit.bits.toNat ≤ (base.limit-base.start)*8 at room
         rw [toNat_add, UInt32.toNat_toUSize]
         rw [UInt32.toNat_toUSize]; omega
       have nextWin : next.toNat ≤ (base.limit-base.start)*8 := by

@@ -1,8 +1,8 @@
 import LeanWebP.Decoder.Fast.MultiLookup
-import LeanWebP.Decoder.PreparedWord
+import LeanWebP.Decoder.WideSymbol
 
 /-! A prepared token can commit a literal or a cache reference without building
-intermediate readers. A miss replays all channels at the token's original cursor.
+intermediate readers. A miss resumes at the first undecoded channel.
 Only a completed token changes the output, cache and logical bit offset. -/
 namespace LeanWebP.Fast.PreparedKernel
 
@@ -40,18 +40,36 @@ private def Writes {cs} (g : GroupCodes cs) (cache : ColorCache cs)
   (∃ green key, ∃ (hk : key < cs), g.green.decodeSymbol before = .ok (green,after) ∧
     classifyGreen green = .cacheRef key hk ∧ pixel = cache.lookup key hk)
 
+/-- The first undecoded channel and literal components already consumed. -/
+private inductive Stage where
+  | green
+  | red (g : UInt32)
+  | blue (g : UInt32) (r : Nat)
+  | alpha (g : UInt32) (r b : Nat)
+  | run (sym : Nat) (hs : sym < numLengthCodes)
+
+private def Matched {cs} (g : GroupCodes cs) (start cur : BitReader b) : Stage → Prop
+  | .green => cur = start
+  | .red v => ∃ s, g.green.decodeSymbol start = .ok (s,cur) ∧ classifyGreen s = .literal v
+  | .blue v r => ∃ s a rr, g.green.decodeSymbol start = .ok (s,rr) ∧
+      classifyGreen s = .literal v ∧ g.red.decodeSymbol rr = .ok (a,cur) ∧ a.val = r
+  | .alpha v r b => ∃ s a z rr rb, g.green.decodeSymbol start = .ok (s,rr) ∧
+      classifyGreen s = .literal v ∧ g.red.decodeSymbol rr = .ok (a,rb) ∧ a.val = r ∧
+      g.blue.decodeSymbol rb = .ok (z,cur) ∧ z.val = b
+  | .run sym hs => ∃ s, g.green.decodeSymbol start = .ok (s,cur) ∧ classifyGreen s = .lengthCode sym hs
+
 @[inline] private def withToken {cs} {α : Type} (g : PreparedGroup cs) (cache : ColorCache cs)
     (base : BitReader b) (room : Fits base) (word : UInt64) (hw : word = gather base room)
-    (off : Nat) (hoff : off ≤ 24) (miss : Unit → α)
+    (off : Nat) (hoff : off ≤ 24) (miss : (atBit : Nat) → (ha : atBit ≤ 48) → (stage : Stage) →
+      Matched g.codes (cursor base room off (by omega)) (cursor base room atBit (by omega)) stage → α)
     (hit : (pixel : UInt32) → (off' : Nat) → (h : off' ≤ 56) →
       Writes g.codes cache (cursor base room off (by omega)) (cursor base room off' h) pixel → α) : α :=
-  let align := base.pos % 8
+  let align := base.pos%8
   let green := entry g.codes.green g.tables.green (keyAt word (align+off))
   if valid : green ≠ 65535 then
     have wg : green%16 ≤ 8 := entry_width _ _ _ valid
     let o1 := off+green%16
     have h1 : o1 ≤ 32 := by dsimp [o1]; omega
-    -- Entries pack the symbol above a four-bit width. Literal symbols are below 256.
     if lit : green < 4096 then
       let red := entry g.codes.red g.tables.red (keyAt word (align+o1))
       if vr : red ≠ 65535 then
@@ -76,9 +94,18 @@ private def Writes {cs} (g : GroupCodes cs) (cache : ColorCache cs)
               obtain ⟨bs,bv,be⟩ := symbolAt g.codes.blue g.tables.blue base room word hw o2 (by omega) blue rfl vb (by omega)
               obtain ⟨asym,av,ae⟩ := symbolAt g.codes.alpha g.tables.alpha base room word hw o3 h3 alpha rfl va h4
               exact Or.inl ⟨gs,rs,bs,asym,_,_,_,ge,by simp [classifyGreen,show gs.val < numLiteralCodes by change gs.val < 256; omega],re,be,ae,by simp [pixel,gv,rv,bv,av]⟩)
-          else miss ()
-        else miss ()
-      else miss ()
+          else miss o3 h3 (.alpha (UInt32.ofNat (green/16)) (red/16) (blue/16)) (by
+            obtain ⟨gs,gv,ge⟩ := symbolAt g.codes.green g.tables.green base room word hw off (by omega) green rfl valid (by omega)
+            obtain ⟨rs,rv,re⟩ := symbolAt g.codes.red g.tables.red base room word hw o1 (by omega) red rfl vr (by omega)
+            obtain ⟨bs,bv,be⟩ := symbolAt g.codes.blue g.tables.blue base room word hw o2 (by omega) blue rfl vb (by omega)
+            exact ⟨gs,rs,bs,_,_,ge,by simp [classifyGreen,gv,show green/16 < numLiteralCodes by change green/16 < 256; omega],re,rv,be,bv⟩)
+        else miss o2 (by omega) (.blue (UInt32.ofNat (green/16)) (red/16)) (by
+          obtain ⟨gs,gv,ge⟩ := symbolAt g.codes.green g.tables.green base room word hw off (by omega) green rfl valid (by omega)
+          obtain ⟨rs,rv,re⟩ := symbolAt g.codes.red g.tables.red base room word hw o1 (by omega) red rfl vr (by omega)
+          exact ⟨gs,rs,_,ge,by simp [classifyGreen,gv,show green/16 < numLiteralCodes by change green/16 < 256; omega],re,rv⟩)
+      else miss o1 (by omega) (.red (UInt32.ofNat (green/16))) (by
+        obtain ⟨gs,gv,ge⟩ := symbolAt g.codes.green g.tables.green base room word hw off (by omega) green rfl valid (by omega)
+        exact ⟨gs,ge,by simp [classifyGreen,gv,show green/16 < numLiteralCodes by change green/16 < 256; omega]⟩)
     else if code : cacheCodeBase ≤ green/16 then
       have proof := symbolAt g.codes.green g.tables.green base room word hw off (by omega) green rfl valid (by omega)
       have keyBound : green/16-cacheCodeBase < cs := by
@@ -91,93 +118,125 @@ private def Writes {cs} (g : GroupCodes cs) (cache : ColorCache cs)
         obtain ⟨s,hs,he⟩ := proof
         have h0 : ¬s.val < numLiteralCodes := by change ¬s.val < 256; omega
         exact Or.inr ⟨s,_,keyBound,he,by simp [classifyGreen,hs,show ¬green/16 < numLiteralCodes by simpa [hs] using h0,Nat.not_lt_of_ge code],rfl⟩)
-    else miss ()
-  else miss ()
+    else
+      have bounds : green/16 - numLiteralCodes < numLengthCodes := by
+        simp only [cacheCodeBase,numLiteralCodes,numLengthCodes] at *; omega
+      miss o1 (by omega) (.run _ bounds) (by
+        obtain ⟨gs,gv,ge⟩ := symbolAt g.codes.green g.tables.green base room word hw off (by omega) green rfl valid (by omega)
+        have hl : ¬ gs.val < numLiteralCodes := by change ¬gs.val < 256; omega
+        exact ⟨gs,ge,by simp [classifyGreen,gv,show ¬ green / 16 < numLiteralCodes by change ¬ green / 16 < 256; omega,Nat.lt_of_not_ge code]⟩)
+  else miss off (by omega) .green rfl
 
 private theorem withToken_spec {cs} {α : Type} (g : PreparedGroup cs) (cache : ColorCache cs)
     (base : BitReader b) (room : Fits base) (word : UInt64) (hw : word = gather base room)
-    (off : Nat) (hoff : off ≤ 24) (miss : Unit → α) (hit) (P : α → Prop)
-    (hm : P (miss ())) (hh : ∀ px k hk sound, P (hit px k hk sound)) :
+    (off : Nat) (hoff : off ≤ 24) (miss : (atBit : Nat) → (ha : atBit ≤ 48) → (stage : Stage) →
+      Matched g.codes (cursor base room off (by omega)) (cursor base room atBit (by omega)) stage → α) (hit) (P : α → Prop)
+    (hm : ∀ k hk stage ok, P (miss k hk stage ok)) (hh : ∀ px k hk sound, P (hit px k hk sound)) :
     P (withToken g cache base room word hw off hoff miss hit) := by
   unfold withToken
   dsimp only
   repeat' split
-  all_goals first | apply hh | exact hm
+  all_goals first | apply hh | apply hm
 
-/-- Decode precisely one complete token at its unconsumed cursor, then re-enter
-the reservoir kernel. Only this miss path uses the ordinary reader intermediates. -/
-@[inline] private def scalarStep {n cs} (width : Nat) (group : PreparedGroup cs)
-    (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat)
-    (hpos : pos < n)
+private abbrev Reader (b : ByteArray) := {n : Nat} → (pc : PrefixCode n) → Option (Table pc) →
+  BitReader b → Except ClosedError (Fin n × BitReader b)
+
+@[inline] private def coldWith {n cs} (read : Reader b)
+    (first : {m : Nat} → (pc : PrefixCode m) → Option (Table pc) → Except ClosedError (Fin m × BitReader b))
+    (width : Nat) (group : PreparedGroup cs) (cur : BitReader b) (stage : Stage)
+    (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) (hp : pos < n)
     (next : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
-      Except ClosedError (Vector UInt32 n × BitReader b)) :
-    Except ClosedError (Vector UInt32 n × BitReader b) :=
-  match Lookup8.decode group.codes.green group.tables.green r with
-  | .error e => .error e
-  | .ok (greenSym, r₁) =>
-      match classifyGreen greenSym with
-      | .literal green =>
-          match Lookup8.decode group.codes.red group.tables.red r₁ with
-          | .error e => .error e
-          | .ok (red, r₂) =>
-              match Lookup8.decode group.codes.blue group.tables.blue r₂ with
-              | .error e => .error e
-              | .ok (blue, r₃) =>
-                  match Lookup8.decode group.codes.alpha group.tables.alpha r₃ with
-                  | .error e => .error e
-                  | .ok (alpha, r₄) =>
-                      let argb :=
-                        (UInt32.ofNat alpha.val <<< 24) |||
-                        (UInt32.ofNat red.val <<< 16) |||
-                        (green <<< 8) |||
-                        UInt32.ofNat blue.val
-                      next r₄ (pixels.set pos argb hpos)
-                        (Fast.ColorCache.insert cache argb) (pos + 1) (by omega)
-      | .cacheRef key hkey =>
-          let argb := cache.lookup key hkey
-          next r₁ (pixels.set pos argb hpos)
-            (Fast.ColorCache.insert cache argb) (pos + 1) (by omega)
-      | .lengthCode sym hsym =>
-          have hdistAlphabet : sym < numDistanceCodes :=
-            Nat.lt_of_lt_of_le hsym (by decide)
-          match Lz77.prefixValue sym hdistAlphabet r₁ with
-          | .error e => .error e
-          | .ok (len, r₂) =>
-              match Lookup8.decode group.codes.dist group.tables.dist r₂ with
-              | .error e => .error e
-              | .ok (distSym, r₃) =>
-                  match Lz77.prefixValue distSym.val distSym.isLt r₃ with
-                  | .error e => .error e
-                  | .ok (planeCode, r₄) =>
-                      let dist :=
-                        Lz77.planeCodeToDistance width planeCode.val planeCode.property
-                      if hback : dist ≤ pos then
-                        if hend : pos + len.val ≤ n then
-                          have hd : 0 < dist :=
-                            Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
-                          let copied := WordCopy.copy pixels pos dist hd hback len.val hend
-                          have hlen : 0 < len.val := len.property
-                          next r₄ copied
-                            (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val) (by omega)
-                        else
-                          .error (ClosedError.invalidReference
-                            "a backward reference would copy past the end of the image")
-                      else
-                        .error (ClosedError.invalidReference
-                          "a backward reference points before the start of the image")
+      Except ClosedError (Vector UInt32 n × BitReader b)) : Except ClosedError (Vector UInt32 n × BitReader b) :=
+  let alpha (g : UInt32) (red blue : Nat) (result : Except ClosedError (Fin numLiteralCodes × BitReader b)) : Except ClosedError (Vector UInt32 n × BitReader b) :=
+    match result with
+    | .error e => .error e
+    | .ok (a,rr) =>
+      let px := UInt32.ofNat a.val <<< 24 ||| UInt32.ofNat red <<< 16 ||| g <<< 8 ||| UInt32.ofNat blue
+      next rr (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) (by omega)
+  let blue (g : UInt32) (red : Nat) (result : Except ClosedError (Fin numLiteralCodes × BitReader b)) : Except ClosedError (Vector UInt32 n × BitReader b) :=
+    match result with
+    | .error e => .error e
+    | .ok (v,rr) => alpha g red v.val (read group.codes.alpha group.tables.alpha rr)
+  let red (g : UInt32) (result : Except ClosedError (Fin numLiteralCodes × BitReader b)) : Except ClosedError (Vector UInt32 n × BitReader b) :=
+    match result with
+    | .error e => .error e
+    | .ok (v,rr) => blue g v.val (read group.codes.blue group.tables.blue rr)
+  let run (sym : Nat) (hsym : sym < numLengthCodes) (r₁ : BitReader b) : Except ClosedError (Vector UInt32 n × BitReader b) :=
+    have hdistAlphabet : sym < numDistanceCodes :=
+      Nat.lt_of_lt_of_le hsym (by decide)
+    match Lz77.prefixValue sym hdistAlphabet r₁ with
+    | .error e => .error e
+    | .ok (len, r₂) =>
+        match read group.codes.dist group.tables.dist r₂ with
+        | .error e => .error e
+        | .ok (distSym, r₃) =>
+            match Lz77.prefixValue distSym.val distSym.isLt r₃ with
+            | .error e => .error e
+            | .ok (planeCode, r₄) =>
+                let dist :=
+                  Lz77.planeCodeToDistance width planeCode.val planeCode.property
+                if hback : dist ≤ pos then
+                  if hend : pos + len.val ≤ n then
+                    have hd : 0 < dist :=
+                      Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
+                    let copied := WordCopy.copy pixels pos dist hd hback len.val hend
+                    have hlen : 0 < len.val := len.property
+                    next r₄ copied
+                      (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val) (by omega)
+                  else
+                    .error (ClosedError.invalidReference
+                      "a backward reference would copy past the end of the image")
+                else
+                  .error (ClosedError.invalidReference
+                    "a backward reference points before the start of the image")
+  match stage with
+  | .green =>
+    match first group.codes.green group.tables.green with
+    | .error e => .error e
+    | .ok (v,rr) =>
+      match classifyGreen v with
+      | .literal g => red g (read group.codes.red group.tables.red rr)
+      | .cacheRef k hk =>
+        let px := cache.lookup k hk
+        next rr (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) (by omega)
+      | .lengthCode sym hs => run sym hs rr
+  | .red g => red g (first group.codes.red group.tables.red)
+  | .blue g r => blue g r (first group.codes.blue group.tables.blue)
+  | .alpha g r b => alpha g r b (first group.codes.alpha group.tables.alpha)
+  | .run sym hs => run sym hs cur
 
-private theorem scalarStep_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
-    (group : PreparedGroup cs) (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs)
-    (pos : Nat) (hp : pos < n) (hg : groups.select width pos = some group) (next)
+private def firstAt {m} (base : BitReader b) (hr : Fits base) (word : UInt64) (off : Nat)
+    (ho : off ≤ 48) (pc : PrefixCode m) (t : Option (Table pc)) :=
+  if h : off ≤ 40 then WideSymbol.resolve pc base hr word off h
+  else WideSymbol.fresh pc t (cursor base hr off (by omega))
+
+private theorem firstAt_eq {m} (base : BitReader b) (hr : Fits base) (off : Nat) (ho : off ≤ 48)
+    (pc : PrefixCode m) (t : Option (Table pc)) :
+    firstAt base hr (gather base hr) off ho pc t = pc.decodeSymbol (cursor base hr off (by omega)) := by
+  unfold firstAt
+  split <;> first | apply WideSymbol.resolve_eq | apply WideSymbol.fresh_eq
+
+private theorem cold_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+    (group : PreparedGroup cs) (r base : BitReader b) (hr : Fits base) (off : Nat) (ho : off ≤ 48)
+    (stage : Stage) (ok : Matched group.codes r (cursor base hr off (by omega)) stage)
+    (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) (hp : pos < n)
+    (hg : groups.select width pos = some group) (next)
     (after : ∀ rr v c j h, next rr v c j h = MultiLookup.loop width groups rr v c j) :
-    scalarStep width group r pixels cache pos hp next = MultiLookup.loop width groups r pixels cache pos := by
+    coldWith (fun pc t rr => WideSymbol.fresh pc t rr) (fun pc t => firstAt base hr (gather base hr) off ho pc t)
+      width group (cursor base hr off (by omega)) stage pixels cache pos hp next =
+      MultiLookup.loop width groups r pixels cache pos := by
   have eq : next = (fun rr v c j _ => MultiLookup.loop width groups rr v c j) := by
     funext rr v c j h
     exact after rr v c j h
   subst next
   rw [MultiLookup.loop]
-  simp only [Nat.not_le_of_lt hp, dite_false, hg]
-  rfl
+  simp only [Nat.not_le_of_lt hp,dite_false,hg,Lookup8.decode_eq_decodeSymbol]
+  cases stage with
+  | green => obtain rfl := ok; simp only [coldWith,firstAt_eq,WideSymbol.fresh_eq]; rfl
+  | red g => obtain ⟨_,e,h⟩ := ok; simp only [coldWith,firstAt_eq,WideSymbol.fresh_eq,e,h]; rfl
+  | blue g r => obtain ⟨_,_,_,e,h,e2,rfl⟩ := ok; simp only [coldWith,firstAt_eq,WideSymbol.fresh_eq,e,h,e2]; rfl
+  | alpha g r b => obtain ⟨_,_,_,_,_,e,h,e2,rfl,e3,rfl⟩ := ok; simp only [coldWith,firstAt_eq,e,h,e2,e3]; rfl
+  | run sym hs => obtain ⟨_,e,h⟩ := ok; simp only [coldWith,WideSymbol.fresh_eq,e,h]; rfl
 
 private theorem writes_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
     (group : PreparedGroup cs) (r after : BitReader b) (pixels : Vector UInt32 n)
@@ -228,7 +287,8 @@ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
       (fun group =>
       have hp : pos < n := by omega
       withToken group cache base room word hw used.toNat ready
-        (fun _ => scalarStep width group (cursor base room used.toNat hu) pixels cache pos hp
+        (fun k hk stage _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
+          (fun pc t => firstAt base room word k hk pc t) width group (cursor base room k (by omega)) stage pixels cache pos hp
           (fun rr v c j hj => if hr : Fits rr then
               go width groups rr hr (gather rr hr) rfl 0 (by decide) v c j
             else MultiLookup.loop width groups rr v c j))
@@ -258,7 +318,9 @@ private theorem go_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim
       | some group =>
         dsimp only
         apply withToken_spec group cache base room word hw used.toNat ready _ _ (fun result => result = MultiLookup.loop width groups (cursor base room used.toNat hu) pixels cache pos)
-        · apply scalarStep_eq _ _ _ _ _ _ _ _ hg
+        · intro k hk stage ok
+          subst word
+          apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
           intro rr v c j hj
           split
           · exact go_eq width groups rr _ _ rfl 0 (by decide) v c j
