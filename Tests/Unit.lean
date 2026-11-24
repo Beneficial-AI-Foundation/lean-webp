@@ -945,7 +945,7 @@ private def sharedNonliteral (green : Fin (greenAlphabetSize 1)) (pos : Fin 2) :
   let r := BitReader.ofByteArray (bytes [1,2,3,4,5])
   let hit := (BulkLiteral.attempt codes tables.green tables.red tables.blue tables.alpha r).isSome
   let cache : ColorCache 1 := {ColorCache.empty 0 (by decide) with slots := #v[42]}
-  match Fast.LookupPixels.loop 1 codes tables r #v[91,0] cache pos.val with
+  match Fast.LiteralBurst.dispatch 1 codes tables r #v[91,0] cache pos.val with
   | .ok (out, after) => s!"{hit} {out.toArray.toList} at {after.pos}"
   | .error e => s!"{hit} {e.val.message}"
 
@@ -987,8 +987,95 @@ private def sharedLiteralChecks : List Check :=
       (sharedNonliteral ⟨256, by decide⟩ ⟨0, by decide⟩)
       "false invalid backward reference: a backward reference points before the start of the image"]
 
+/-- Run a whole burst on an all-ones stream. Canonical symbols of width
+nine force a miss; zero selects an unprepared zero-width singleton. -/
+private def burstRGB (g r b : Nat) (align limit : Nat) (absentRed := false) : String := Id.run do
+  let .ok green := literalTestCode (n := greenAlphabetSize 0) (by decide) g | return "green fixture"
+  let .ok red := literalTestCode (n := Spec.numLiteralCodes) (by decide) r | return "red fixture"
+  let .ok blue := literalTestCode (n := Spec.numLiteralCodes) (by decide) b | return "blue fixture"
+  let codes : GroupCodes 0 :=
+    ⟨green, red, blue, .single ⟨255, by decide⟩, .single ⟨0, by decide⟩⟩
+  let prepared := Fast.LookupPixels.prepare codes
+  let tables := if absentRed then {prepared with red := none} else prepared
+  let data := ByteArray.mk (Array.replicate 32 255)
+  if h : 1 ≤ limit ∧ limit ≤ 32 ∧ align ≤ (limit - 1) * 8 then
+    let reader : BitReader data := ⟨1,limit,align,h.2.1,h.1,h.2.2⟩
+    match Fast.LiteralBurst.dispatch 3 codes tables reader (Vector.replicate 3 0) ColorCache.absent 0 with
+    | .error e => return e.val.message
+    | .ok (out, after) => return s!"{out.toArray.toList} at {after.start}/{after.limit}/{after.pos}"
+  return "invalid fixture"
+
+private def burstBoundaryChecks : List Check :=
+  let alignments := (List.range 8).map fun align =>
+    expectEq s!"three machine RGB writes from bit offset {align}" (burstRGB 1 1 1 align 16)
+      s!"[4278255873, 4278255873, 4278255873] at 1/16/{align+9}"
+  let missCases := [(9,1,1),(1,9,1),(1,1,9)].map fun (g,r,b) =>
+    let pixel := 255*16777216 + r*65536 + g*256 + b
+    expectEq s!"late table miss at widths {g}/{r}/{b}" (burstRGB g r b 3 16)
+      s!"[{pixel}, {pixel}, {pixel}] at 1/16/36"
+  alignments ++ missCases ++ [
+    expectEq "missing red table replays with the same data" (burstRGB 1 1 1 1 16 true)
+      "[4278255873, 4278255873, 4278255873] at 1/16/10",
+    expectEq "three zero-width pixels terminate at logical end" (burstRGB 0 0 0 0 1)
+      "[4278190080, 4278190080, 4278190080] at 1/1/0",
+    expectEq "failed wide blue at a bounded logical tail" (burstRGB 1 1 9 3 2)
+      "input ended before the format's required fields",
+    expectEq "last native input length with headroom" (toString (decide
+      (Fast.LiteralBurst.Capacity (USize.size / 8 - 5) (USize.size - 1)))) "true",
+    expectEq "first native input length without headroom" (toString (decide
+      (Fast.LiteralBurst.Capacity (USize.size / 8 - 4) 0))) "false",
+    expectEq "native output extent may not wrap" (toString (decide
+      (Fast.LiteralBurst.Capacity 0 USize.size))) "false"]
+
+private def burstChecks : List Check := Id.run do
+  let lengths (n a z : Nat) : Vector Nat n :=
+    Vector.ofFn fun i => if i.val=a || i.val=z then 1 else 0
+  let .ok green := Fast.PrefixCode.build (lengths (greenAlphabetSize 0) 3 4) | return [some "green code"]
+  let .ok red := Fast.PrefixCode.build (lengths Spec.numLiteralCodes 11 12) | return [some "red code"]
+  let .ok blue := Fast.PrefixCode.build (lengths Spec.numLiteralCodes 12 13) | return [some "blue code"]
+  let a : Fin Spec.numLiteralCodes := ⟨255,by decide⟩
+  let codes : GroupCodes 0 := ⟨green,red,blue,.single a,.single ⟨0,by decide⟩⟩
+  let tables := Fast.LookupPixels.prepare codes
+  let some gt := tables.green | return [some "green table"]
+  let some rt := tables.red | return [some "red table"]
+  let some bt := tables.blue | return [some "blue table"]
+  let shape : Fast.LiteralBurst.Shape codes := ⟨gt,rt,bt,0xff000000,⟨a,rfl,by decide⟩⟩
+  let data := bytes [170,0,0,0,0,0,255,255,255]
+  let r : BitReader data := ⟨1,6,1,by decide,by decide,by decide⟩
+  let buffer : Vector UInt32 7 := Vector.replicate 7 0
+  let st := (Fast.LiteralBurst.span shape r (USize.ofNat 1) (USize.ofNat 6) (USize.ofNat 7)
+    (USize.ofNat 1) (USize.ofNat 0) (BulkWindow.ofNat_small (by decide)) (BulkWindow.ofNat_small (by decide))
+    (BulkWindow.ofNat_small (by decide)) (by change 9*8+32 < USize.size; rcases USize.size_eq with h|h <;> omega)
+    (by rw [BulkWindow.ofNat_small (by decide)]; decide) buffer).val
+  let observed := s!"{st.pos}/{st.r.start}/{st.r.limit}/{st.r.pos}/{st.pixels.toArray.toList}"
+  let render (v : Except ClosedError (Vector UInt32 7 × BitReader data)) :=
+    match v with
+    | .error e => e.val.tag
+    | .ok (p,endR) => s!"{p.toArray.toList} at {endR.pos}"
+  let decodeAt (p : Nat) := Fast.LiteralBurst.dispatch 7 codes tables r buffer ColorCache.absent p
+  let refAt (p : Nat) := Fast.LookupPixels.loop 7 codes tables r buffer ColorCache.absent p
+  let .ok copyGreen := Fast.PrefixCode.build (lengths (greenAlphabetSize 0) 0 259)
+    | return [some "copy green"]
+  let copyCodes : GroupCodes 0 := {codes with green:=copyGreen, dist:=.single ⟨1,by decide⟩}
+  let copyTables := Fast.LookupPixels.prepare copyCodes
+  let stream := bytes [8,0,0,0,0,0,0]
+  let copyAt (p : Nat) (hp : p≤56) :=
+    let cursor : BitReader stream := ⟨0,7,p,by decide,by decide,hp⟩
+    match Fast.LiteralBurst.dispatch 7 copyCodes copyTables cursor buffer ColorCache.absent 0 with
+    | .error e => e.val.tag
+    | .ok (out,after) => s!"{out.toArray.toList} at {after.pos}"
+  return [
+    expectEq "burst stops before a copy, then resumes after its four pixels" (copyAt 0 (by decide))
+      "[4278910988, 4278910988, 4278910988, 4278910988, 4278910988, 4278910988, 4278910988] at 10",
+    expectEq "a nonliteral before any output returns the original reference error" (copyAt 3 (by decide)) "invalidReference",
+    expectEq "three native hits and original short-window fallback cursor" observed
+      "3/1/6/10/[4278911756, 4278911756, 4278911756, 0, 0, 0, 0]",
+    expectEq "short window resumes the original token path" (render (decodeAt 0)) (render (refAt 0)),
+    expectEq "unrepresentable initial output position is already finished"
+      (render (decodeAt (2^65))) (render (refAt (2^65)))]
+
 def main : IO UInt32 := do
-  let checks := bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := burstBoundaryChecks ++ burstChecks ++ bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)

@@ -307,4 +307,57 @@ theorem entry_width {n : Nat} (pc : PrefixCode n) (tbl : Option (Table pc))
       obtain ⟨_, _, _, hw⟩ := unpack (t.correct k) hn
       exact hw
 
+/-- Native table entry. Two indexed bytes form the same 16-bit word as the P6 table. -/
+private theorem slot0 (k : UInt8) : (k.toUSize * 2).toNat = 2 * k.toNat := by
+  rw [USize.toNat_mul, USize.toNat_ofNat_of_lt (n := 2) (by rcases USize.size_eq with h|h <;> omega)]
+  change (k.toUSize.toNat * 2) % USize.size = _
+  rw [UInt8.toNat_toUSize, Nat.mod_eq_of_lt]
+  · omega
+  · have := k.toNat_lt; rcases USize.size_eq with h|h <;> omega
+
+private theorem slot1 (k : UInt8) : (k.toUSize * 2 + 1).toNat = 2 * k.toNat + 1 := by
+  rw [USize.toNat_add, USize.toNat_ofNat_of_lt (n := 1) (by rcases USize.size_eq with h|h <;> omega)]
+  change ((k.toUSize*2).toNat+1)%USize.size = _
+  rw [slot0, Nat.mod_eq_of_lt]
+  have := k.toNat_lt; rcases USize.size_eq with h|h <;> omega
+
+@[inline] def raw {n : Nat} {pc : PrefixCode n} (t : Table pc) (k : UInt8) : UInt32 :=
+  let i := k.toUSize * 2
+  let a := t.payload.uget i (by dsimp [i]; rw [slot0,t.size_eq]; have := k.toNat_lt; omega)
+  let b := t.payload.uget (i+1) (by dsimp [i]; rw [slot1,t.size_eq]; have := k.toNat_lt; omega)
+  a.toUInt32 + b.toUInt32 * 256
+
+theorem raw_eq {n : Nat} {pc : PrefixCode n} (t : Table pc) (k : UInt8) :
+    (raw t k).toNat = wordAt t.payload t.size_eq k := by
+  unfold raw wordAt
+  simp only [UInt32.toNat_add, UInt32.toNat_mul, UInt8.toNat_toUInt32, UInt32.reduceToNat]
+  change ((t.payload[(k.toUSize*2).toNat]'(by rw [slot0,t.size_eq]; have := k.toNat_lt; omega)).toNat +
+      ((t.payload[(k.toUSize*2+1).toNat]'(by rw [slot1,t.size_eq]; have := k.toNat_lt; omega)).toNat * 256)%4294967296)%4294967296 = _
+  simp only [slot0,slot1]
+  have a := (t.payload[2*k.toNat]'(by rw [t.size_eq]; have := k.toNat_lt; omega)).toNat_lt
+  have b := (t.payload[2*k.toNat+1]'(by rw [t.size_eq]; have := k.toNat_lt; omega)).toNat_lt
+  omega
+
+theorem entry_of_raw {n : Nat} {pc : PrefixCode n} (t : Table pc) (k : UInt8)
+    (h : raw t k ≠ 0) : entry pc (some t) k = (raw t k).toNat := by
+  have hn : (raw t k).toNat ≠ 0 := by
+    intro eq
+    exact h (UInt32.toNat_inj.mp eq)
+  simp only [entry, ← raw_eq, ite_eq_right hn]
+
+theorem raw_width {n : Nat} {pc : PrefixCode n} (t : Table pc) (k : UInt8)
+    (h : raw t k ≠ 0) : (raw t k % 16).toNat ≤ 8 := by
+  have eq := entry_of_raw t k h
+  have ok : entry pc (some t) k ≠ 65535 := by
+    unfold entry
+    have nz : wordAt t.payload t.size_eq k ≠ 0 := by
+      rw [← raw_eq]; exact fun hz => h (UInt32.toNat_inj.mp hz)
+    simp only [ite_eq_right nz]
+    intro bad
+    have correct := t.correct k
+    have unpacked := unpack correct nz
+    obtain ⟨_,_,_,hw⟩ := unpacked
+    omega
+  simpa only [eq,UInt32.toNat_mod, UInt32.reduceToNat] using entry_width pc (some t) k ok
+
 end LeanWebP.Lookup8

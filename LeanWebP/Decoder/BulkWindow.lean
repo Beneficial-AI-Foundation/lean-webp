@@ -74,4 +74,35 @@ theorem keyAt_eq {b : ByteArray} (r : BitReader b) (h : Fits r) (n : Nat) (hn : 
     | simp [show off/8 = 2 by omega]
     | simp [show off/8 = 3 by omega]
 
+theorem toNat_add (x y : USize) (h : x.toNat+y.toNat < USize.size) :
+    (x+y).toNat = x.toNat+y.toNat := by
+  rw [USize.toNat_add, Nat.mod_eq_of_lt h]
+
+theorem ofNat_small {n : Nat} (h : n ≤ 65536) : (USize.ofNat n).toNat = n := by
+  rw [USize.toNat_ofNat', Nat.mod_eq_of_lt]
+  change n < USize.size
+  rcases USize.size_eq with eq|eq <;> omega
+
+private theorem offset (i : USize) (d : Nat) (hd : d ≤ 4) (hi : i.toNat+4 < USize.size) :
+    (i+USize.ofNat d).toNat = i.toNat+d := by
+  have hx := ofNat_small (n := d) (by omega)
+  rw [toNat_add, hx]
+  omega
+
+@[inline] def gatherU (b : ByteArray) (i : USize) (h : i.toNat+4 < b.size)
+    (hw : i.toNat+4 < USize.size) : UInt64 :=
+  pack (b.uget i (by omega))
+    (b.uget (i+USize.ofNat 1) (by rw [offset i 1 (by decide) hw]; omega))
+    (b.uget (i+USize.ofNat 2) (by rw [offset i 2 (by decide) hw]; omega))
+    (b.uget (i+USize.ofNat 3) (by rw [offset i 3 (by decide) hw]; omega))
+    (b.uget (i+USize.ofNat 4) (by rw [offset i 4 (by decide) hw]; omega))
+
+theorem gatherU_eq {b : ByteArray} (r : BitReader b) (i : USize)
+    (ix : i.toNat = r.start+r.pos/8) (hf : Fits r) (hw : i.toNat+4 < USize.size) :
+    gatherU b i (by have lim := r.hwin; unfold Fits at hf; omega) hw = gather r hf := by
+  unfold gatherU gather
+  have get (j : USize) (hj : j.toNat < b.size) : b.uget j hj = b[j.toNat]'hj := rfl
+  simp only [get, offset i 1 (by decide) hw, offset i 2 (by decide) hw,
+    offset i 3 (by decide) hw, offset i 4 (by decide) hw, ix]
+
 end LeanWebP.BulkWindow

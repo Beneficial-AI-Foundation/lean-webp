@@ -1,4 +1,4 @@
-import LeanWebP.Decoder.Fast.LookupPixels
+import LeanWebP.Decoder.Fast.BurstDecode
 
 namespace LeanWebP.Fast.MultiLookup
 
@@ -203,7 +203,7 @@ abbrev Eligible (cacheSize precision groups pixels remainingBits : Nat) : Prop :
     (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
   if h : Eligible cs sel.precision sel.groups.size n r.bitsRemaining then
     preparedLoop width (prepare sel h.2.2.2.1) r pixels cache pos
-  else LookupPixels.decode width sel r pixels cache pos
+  else LiteralBurst.decode width sel r pixels cache pos
 
 def decode {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
@@ -216,7 +216,7 @@ theorem decode_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : Bi
   split
   · apply loop_eq_ref
     exact select_eq_codesFor sel _ width
-  · exact LookupPixels.decode_eq_ref ..
+  · exact LiteralBurst.decode_eq_ref ..
 
 private theorem sumPayloadBytes_le {cs : Nat} (groups : List (PreparedGroup cs)) :
     (groups.map fun g => g.tables.payloadBytes).sum ≤ groups.length * 2560 := by
