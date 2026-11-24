@@ -1,0 +1,5 @@
+Release CodeLengths.c SHA-256 5efc8e0ffe26f7d32227c571229650afb9e7feb29b2a2416bd8470407c9b56d5
+Release SimpleCode.c SHA-256 b588e10bb4e48abbd6edd181c4f195e85aafa7e744cfb44b4a2f3979117432ff
+PAMs verified 9
+word=8 array_header=24 constructor_header=8
+Release C reserves 16 histogram slots and two symbol slots; singleton has one field, canonical form two.

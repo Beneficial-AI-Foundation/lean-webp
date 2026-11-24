@@ -1,0 +1,201 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "avoided_length_entries": 296,
+    "by_alphabet": {
+      "40": {
+        "normal": 0,
+        "pair": 1,
+        "single": 0
+      },
+      "256": {
+        "normal": 2,
+        "single": 1
+      },
+      "284": {
+        "normal": 1
+      }
+    },
+    "forms": {
+      "normal": 3,
+      "pair": 1,
+      "single": 1
+    }
+  },
+  "bench/corpus/dev-large.webp": {
+    "avoided_length_entries": 6624,
+    "by_alphabet": {
+      "40": {
+        "normal": 2,
+        "pair": 5,
+        "single": 7
+      },
+      "256": {
+        "normal": 18,
+        "pair": 2,
+        "single": 22
+      },
+      "280": {
+        "normal": 3
+      },
+      "1304": {
+        "normal": 11
+      }
+    },
+    "forms": {
+      "normal": 34,
+      "pair": 7,
+      "single": 29
+    }
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "avoided_length_entries": 2424,
+    "by_alphabet": {
+      "40": {
+        "normal": 0,
+        "single": 3
+      },
+      "256": {
+        "normal": 0,
+        "pair": 2,
+        "single": 7
+      },
+      "280": {
+        "normal": 3
+      }
+    },
+    "forms": {
+      "normal": 3,
+      "pair": 2,
+      "single": 10
+    }
+  },
+  "bench/corpus/dev-noise.webp": {
+    "avoided_length_entries": 296,
+    "by_alphabet": {
+      "40": {
+        "normal": 0,
+        "single": 1
+      },
+      "256": {
+        "normal": 2,
+        "single": 1
+      },
+      "280": {
+        "normal": 1
+      }
+    },
+    "forms": {
+      "normal": 3,
+      "single": 2
+    }
+  },
+  "bench/corpus/dev-palette.webp": {
+    "avoided_length_entries": 256,
+    "by_alphabet": {
+      "40": {
+        "normal": 1
+      },
+      "256": {
+        "normal": 2,
+        "single": 1
+      },
+      "296": {
+        "normal": 1
+      }
+    },
+    "forms": {
+      "normal": 4,
+      "single": 1
+    }
+  },
+  "bench/corpus/dev-photo.webp": {
+    "avoided_length_entries": 3392,
+    "by_alphabet": {
+      "40": {
+        "normal": 0,
+        "pair": 7,
+        "single": 1
+      },
+      "256": {
+        "normal": 12,
+        "single": 12
+      },
+      "280": {
+        "normal": 8
+      }
+    },
+    "forms": {
+      "normal": 20,
+      "pair": 7,
+      "single": 13
+    }
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "avoided_length_entries": 1360,
+    "by_alphabet": {
+      "40": {
+        "normal": 0,
+        "pair": 2,
+        "single": 0
+      },
+      "256": {
+        "normal": 1,
+        "pair": 2,
+        "single": 3
+      },
+      "280": {
+        "normal": 2
+      }
+    },
+    "forms": {
+      "normal": 3,
+      "pair": 4,
+      "single": 3
+    }
+  },
+  "bench/corpus/dev-texture.webp": {
+    "avoided_length_entries": 256,
+    "by_alphabet": {
+      "40": {
+        "normal": 1
+      },
+      "256": {
+        "normal": 2,
+        "single": 1
+      },
+      "280": {
+        "normal": 1
+      }
+    },
+    "forms": {
+      "normal": 4,
+      "single": 1
+    }
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "avoided_length_entries": 29344,
+    "by_alphabet": {
+      "40": {
+        "normal": 1,
+        "pair": 17,
+        "single": 19
+      },
+      "256": {
+        "normal": 2,
+        "pair": 1,
+        "single": 108
+      },
+      "280": {
+        "normal": 2
+      },
+      "288": {
+        "normal": 35
+      }
+    },
+    "forms": {
+      "normal": 40,
+      "pair": 18,
+      "single": 127
+    }
+  }
+}
