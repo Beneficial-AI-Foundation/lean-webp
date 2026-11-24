@@ -78,6 +78,37 @@ def reference_decode(src: Path, tmp: Path):
         return None
 
 
+# The decode pipeline, in order. The page draws these as a diagram and marks how
+# far a file actually got.
+STAGES = ["Container", "Header", "Size limit", "Decoding tables", "Pixels"]
+
+# Which stage a refusal belongs to. Container and header failures are told apart
+# by whether `info` (which stops after the header) succeeded, so this is the real
+# stopping point rather than a guess.
+STAGE_OF = {
+    "notWebP": 0, "notLossless": 0, "unverifiableContainer": 0,
+    "badVp8lSignature": 1, "unsupportedVersion": 1,
+    "tooLarge": 2,
+    "invalidHuffman": 3,
+    "invalidReference": 4,
+}
+
+
+def run(args, timeout=30):
+    return subprocess.run([str(VERIFY), *args], capture_output=True,
+                          text=True, timeout=timeout)
+
+
+def parse_reject(stdout: str):
+    """Pull (tag, message) out of `REJECT  <tag>: <message>`."""
+    for line in stdout.splitlines():
+        line = line.strip()
+        if line.startswith("REJECT"):
+            tag, _, msg = line[len("REJECT"):].strip().partition(":")
+            return tag.strip(), msg.strip()
+    return "error", stdout.strip()
+
+
 def decode(data: bytes) -> dict:
     """Run the verified binary on `data` and report what it did."""
     if not VERIFY.exists():
@@ -86,16 +117,18 @@ def decode(data: bytes) -> dict:
         tmp = Path(tmp)
         src = tmp / "in.webp"
         src.write_bytes(data)
+        # `info` stops after the header, so its result separates a container or
+        # header failure from everything later.
+        header_ok = run(["info", str(src)]).returncode == 0
+
         out = tmp / "out.pam"
         start = time.monotonic()
-        res = subprocess.run(
-            [str(VERIFY), "decode", str(src), "-o", str(out)],
-            capture_output=True, text=True, timeout=30)
+        res = run(["decode", str(src), "-o", str(out)])
         ms = (time.monotonic() - start) * 1000.0
 
         if res.returncode == 0 and out.exists():
             result = {"ok": True, "ms": round(ms, 1), "exit": 0,
-                      "bytes": len(data)}
+                      "bytes": len(data), "stage": None, "stages": STAGES}
             try:
                 w, h, rgba = read_pam(out.read_bytes())
                 result["width"], result["height"] = w, h
@@ -112,17 +145,17 @@ def decode(data: bytes) -> dict:
                 result["render_error"] = str(e)
             return result
 
-        # Refused. The binary prints "REJECT  <tag>: <message>".
-        tag, message = "error", res.stdout.strip() or res.stderr.strip()
-        for line in res.stdout.splitlines():
-            line = line.strip()
-            if line.startswith("REJECT"):
-                rest = line[len("REJECT"):].strip()
-                tag, _, message = rest.partition(":")
-                tag, message = tag.strip(), message.strip()
-                break
+        # Refused. Work out how far it got before stopping.
+        tag, message = parse_reject(res.stdout)
+        if tag == "truncated":
+            # "ran out of input" can happen at either end of the pipeline; the
+            # header result says which.
+            stage = 4 if header_ok else 1
+        else:
+            stage = STAGE_OF.get(tag, 1 if header_ok else 0)
         return {"ok": False, "tag": tag, "message": message,
-                "exit": res.returncode, "ms": round(ms, 1), "bytes": len(data)}
+                "exit": res.returncode, "ms": round(ms, 1), "bytes": len(data),
+                "stage": stage, "stages": STAGES}
 
 
 class Handler(BaseHTTPRequestHandler):
