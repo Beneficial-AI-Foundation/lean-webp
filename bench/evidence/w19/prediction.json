@@ -1,0 +1,65 @@
+{
+  "registered_targets": {
+    "dev-photo": 0.85,
+    "dev-noise": 0.85,
+    "mixed": 0.97
+  },
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "sha256": "206cb5a3a9307526e16776c52839c7bb74fb284dfb6bfe2b78f3391f0b3be8ad",
+      "share": 0.0,
+      "speedup_ceiling": 1.0
+    },
+    "bench/corpus/dev-palette.webp": {
+      "sha256": "f5af309aa6695287340e7fdc51acc9dcbce7bd9ec9dd1f6664c6edd9cfea288b",
+      "share": 0.0,
+      "speedup_ceiling": 1.0
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "sha256": "4540c8363add6dcf24d894233854f9dd92d5ebb3069d387c4a249bba81a0d17a",
+      "share": 0.04505386875612145,
+      "speedup_ceiling": 1.0471794871794873
+    },
+    "bench/corpus/dev-photo.webp": {
+      "sha256": "df1426d9e1d415dd24fa8746281c752cf2f8296104ac57d1754401a2ad50dc18",
+      "share": 0.3798994974874372,
+      "speedup_ceiling": 1.6126418152350082
+    },
+    "bench/corpus/dev-noise.webp": {
+      "sha256": "b573703e1ea6fef1e5f83382e227407c861846b7fdcdec3dbbef2de12e1da968",
+      "share": 0.2844400396432111,
+      "speedup_ceiling": 1.3975069252077563
+    },
+    "bench/corpus/dev-texture.webp": {
+      "sha256": "b1a3b4fabff95eb0155fdccb8f9de2828c4dbdfb83c58982fac5888cc32424d0",
+      "share": 0.0,
+      "speedup_ceiling": 1.0
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "sha256": "f468f684a08fc1e4f192b7cb08fbc4b4eb4a00a72fc13df4d0d0b983276296ff",
+      "share": 0.030845771144278607,
+      "speedup_ceiling": 1.0318275154004106
+    },
+    "bench/corpus/dev-large.webp": {
+      "sha256": "00be702dbd4115708cc356f4d8d2396f3d8cd6f9f6e45de4249d733fe59f929a",
+      "share": 0.02654867256637168,
+      "speedup_ceiling": 1.0272727272727273
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "sha256": "7e6721b70fb02bc891922e99b37cc04e0ff4d9753c54aefdea41b3aa96b40f25",
+      "share": 0.053838484546360914,
+      "speedup_ceiling": 1.0569020021074815
+    }
+  },
+  "class_ceilings": {
+    "icon": 1.0,
+    "palette": 1.0280573924190621,
+    "sprite": 1.0471794871794873,
+    "photo": 1.6126418152350082,
+    "noise": 1.3975069252077563,
+    "texture": 1.0,
+    "narrow": 1.0318275154004106,
+    "large": 1.0272727272727273
+  },
+  "mixed_ceiling": 1.1253248373522993
+}

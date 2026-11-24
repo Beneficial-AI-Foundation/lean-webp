@@ -1,0 +1,90 @@
+{
+  "burst": {
+    "call_sites": {
+      "first_unread": 1,
+      "fresh_reads": 2,
+      "word_reads": 1
+    },
+    "module": "Fast/LiteralBurst",
+    "sha256": "cd1d903075c293261b7359fe769b9e1fc988ee9ef018f2ca323184acfccf90ed",
+    "tail_backedges": 1,
+    "workers": [
+      {
+        "backedges": 1,
+        "closure_calls": 0,
+        "name": "lp_lean_x2dwebp_LeanWebP_Fast_LiteralBurst_span___redArg",
+        "signature": "lean_object* v_b_1570_, lean_object* v_codes_1571_, lean_object* v_shape_1572_, lean_object* v_base_1573_, size_t v_sb_1574_, size_t v_eb_1575_, size_t v_endPx_1576_, size_t v_cur_1577_, size_t v_px_1578_, lean_object* v_v_1579_",
+        "word_copy_calls": 0
+      },
+      {
+        "backedges": 0,
+        "closure_calls": 0,
+        "name": "lp_lean_x2dwebp_LeanWebP_Fast_LiteralBurst_span",
+        "signature": "lean_object* v_b_1754_, lean_object* v_n_1755_, lean_object* v_cs_1756_, lean_object* v_codes_1757_, lean_object* v_shape_1758_, lean_object* v_base_1759_, size_t v_sb_1760_, size_t v_eb_1761_, size_t v_endPx_1762_, size_t v_cur_1763_, size_t v_px_1764_, lean_object* v_hs_1765_, lean_object* v_he_1766_, lean_object* v_hen_1767_, lean_object* v_capacity_1768_, lean_object* v_window_1769_, lean_object* v_v_1770_",
+        "word_copy_calls": 0
+      }
+    ]
+  },
+  "prepared": {
+    "call_sites": {
+      "first_unread": 1,
+      "fresh_reads": 5,
+      "word_reads": 1
+    },
+    "module": "Fast/PreparedKernel",
+    "sha256": "2a772abffea03cb62bfdf10ae213d621fb12b5f83c2d7b8e7dbc2be1b4adf54c",
+    "tail_backedges": 3,
+    "workers": [
+      {
+        "backedges": 3,
+        "closure_calls": 0,
+        "name": "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg",
+        "signature": "lean_object* v_b_1281_, lean_object* v_n_1282_, lean_object* v_cs_1283_, lean_object* v_width_1284_, lean_object* v_groups_1285_, lean_object* v_base_1286_, uint64_t v_word_1287_, uint8_t v_used_1288_, lean_object* v_pixels_1289_, lean_object* v_cache_1290_, lean_object* v_pos_1291_",
+        "word_copy_calls": 1
+      },
+      {
+        "backedges": 0,
+        "closure_calls": 0,
+        "name": "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go",
+        "signature": "lean_object* v_b_1772_, lean_object* v_n_1773_, lean_object* v_cs_1774_, lean_object* v_lim_1775_, lean_object* v_width_1776_, lean_object* v_groups_1777_, lean_object* v_base_1778_, lean_object* v_room_1779_, uint64_t v_word_1780_, lean_object* v_hw_1781_, uint8_t v_used_1782_, lean_object* v_hu_1783_, lean_object* v_pixels_1784_, lean_object* v_cache_1785_, lean_object* v_pos_1786_",
+        "word_copy_calls": 0
+      }
+    ]
+  },
+  "subimage": {
+    "call_sites": {
+      "activated_subimages": 1,
+      "word_reads": 8
+    },
+    "module": "Fast/SubimageWord",
+    "sha256": "8b72953b484385ef0b0471377e949afa441f739d9e682746d24424367f0d5001",
+    "tail_backedges": 4,
+    "workers": [
+      {
+        "backedges": 4,
+        "closure_calls": 0,
+        "name": "lp_lean_x2dwebp_LeanWebP_Fast_SubimageWord_loop",
+        "signature": "lean_object* v_b_262_, lean_object* v_n_263_, lean_object* v_cacheSize_264_, lean_object* v_width_265_, lean_object* v_codes_266_, lean_object* v_r_267_, lean_object* v_pixels_268_, lean_object* v_cache_269_, lean_object* v_pos_270_",
+        "word_copy_calls": 1
+      }
+    ]
+  },
+  "wide": {
+    "call_sites": {
+      "depth9_entries": 1,
+      "total_word_reads": 1
+    },
+    "module": "WideSymbol",
+    "sha256": "55a15e8bf7470d1b3221485099f8742c61a65dc3ee981ea756fb3f3e885c76ec",
+    "tail_backedges": 1,
+    "workers": [
+      {
+        "backedges": 1,
+        "closure_calls": 0,
+        "name": "lp_lean_x2dwebp___private_LeanWebP_Decoder_WideSymbol_0__LeanWebP_WideSymbol_scan___redArg",
+        "signature": "lean_object* v_counts_156_, lean_object* v_syms_157_, lean_object* v_r_158_, lean_object* v_off_159_, uint8_t v_lo_160_, uint8_t v_hi_161_, lean_object* v_depth_162_, lean_object* v_code_163_, lean_object* v_first_164_, lean_object* v_index_165_",
+        "word_copy_calls": 0
+      }
+    ]
+  }
+}

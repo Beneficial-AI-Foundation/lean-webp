@@ -1,0 +1,73 @@
+{
+  "LeanWebP/Decoder/WideSymbol.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/PreparedKernel.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/LiteralBurst.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/SubimageWord.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/Stream.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "Tests/BurstWide.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "Tests/SubimageWord.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Decode.lean:14": {
+    "line_context": "  simp only [decode, decodeRef, Fast.decodeBody_eq_ref]",
+    "goals_before": [
+      "cfg : Config\nbytes : ByteArray\n⊢ decode cfg bytes = decodeRef cfg bytes"
+    ],
+    "goals_after": []
+  },
+  "LeanWebP/Decoder/Fast/SubimageWord.lean:139": {
+    "line_context": "  · rfl",
+    "goals_before": [
+      "case isTrue\nb : ByteArray\nn cs width : Nat\ncodes : GroupCodes cs\nr : BitReader b\nv : Vector UInt32 n\ncache : ColorCache cs\npos : Nat\nselect : (singleGroup codes).codesFor width pos = some codes\nh✝ : n ≤ pos\n⊢ Except.ok (v, r) = Except.ok (v, r)",
+      "case isFalse\nb : ByteArray\nn cs width : Nat\ncodes : GroupCodes cs\nr : BitReader b\nv : Vector UInt32 n\ncache : ColorCache cs\npos : Nat\nselect : (singleGroup codes).codesFor width pos = some codes\nh✝ : ¬n ≤ pos\n⊢ (match first codes.green r (load r) with\n    | Except.error e => Except.error e\n    | Except.ok (greenSym, r₁) =>\n      match classifyGreen greenSym with\n      | GreenSymbol.literal green =>\n        match channel codes.red r r₁ (load r) with\n        | Except.error e => Except.error e\n        | Except.ok (red, r₂) =>\n          match channel codes.blue r r₂ (load r) with\n          | Except.error e => Except.error e\n          | Except.ok (blue, r₃) =>\n            match channel codes.alpha r r₃ (load r) with\n            | Except.error e => Except.error e\n            | Except.ok (alpha, r₄) =>\n              loop width codes r₄\n                (v.set pos\n                  (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue) ⋯)\n                (ColorCache.insert cache\n                  (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue))\n                (pos + 1)\n      | GreenSymbol.cacheRef key hkey =>\n        loop width codes r₁ (v.set pos (cache.lookup key hkey) ⋯) (ColorCache.insert cache (cache.lookup key hkey))\n          (pos + 1)\n      | GreenSymbol.lengthCode sym hsym =>\n        match Lz77.prefixValue sym ⋯ r₁ with\n        | Except.error e => Except.error e\n        | Except.ok (len, r₂) =>\n          match codes.dist.decodeSymbol r₂ with\n          | Except.error e => Except.error e\n          | Except.ok (distSym, r₃) =>\n            match Lz77.prefixValue ↑distSym ⋯ r₃ with\n            | Except.error e => Except.error e\n            | Except.ok (planeCode, r₄) =>\n              if h : Lz77.planeCodeToDistance width planeCode.val ⋯ ≤ pos then\n                if h_1 : pos + len.val ≤ n then\n                  loop width codes r₄ (Lz77.copyRun v pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯)\n                    (Pixels.insertRun cache\n                      (Lz77.copyRun v pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯) pos len.val ⋯)\n                    (pos + len.val)\n                else\n                  Except.error (ClosedError.invalidReference \"a backward reference would copy past the end of the image\")\n              else\n                Except.error (ClosedError.invalidReference \"a backward reference points before the start of the image\")) =\n    match (singleGroup codes).codesFor width pos with\n    | none =>\n      Except.error (ClosedError.invalidHuffman \"the entropy image names a prefix code group the stream did not supply\")\n    | some codes_1 =>\n      match hgreen : codes_1.green.decodeSymbol r with\n      | Except.error e => Except.error e\n      | Except.ok (greenSym, r₁) =>\n        match classifyGreen greenSym with\n        | GreenSymbol.literal green =>\n          match codes_1.red.decodeSymbol r₁ with\n          | Except.error e => Except.error e\n          | Except.ok (red, r₂) =>\n            match codes_1.blue.decodeSymbol r₂ with\n            | Except.error e => Except.error e\n            | Except.ok (blue, r₃) =>\n              match codes_1.alpha.decodeSymbol r₃ with\n              | Except.error e => Except.error e\n              | Except.ok (alpha, r₄) =>\n                LeanWebP.Pixels.decodePixels width (singleGroup codes) r₄\n                  (v.set pos\n                    (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue) ⋯)\n                  (cache.insert\n                    (UInt32.ofNat ↑alpha <<< 24 ||| UInt32.ofNat ↑red <<< 16 ||| green <<< 8 ||| UInt32.ofNat ↑blue))\n                  (pos + 1)\n        | GreenSymbol.cacheRef key hkey =>\n          LeanWebP.Pixels.decodePixels width (singleGroup codes) r₁ (v.set pos (cache.lookup key hkey) ⋯)\n            (cache.insert (cache.lookup key hkey)) (pos + 1)\n        | GreenSymbol.lengthCode sym hsym =>\n          match Lz77.prefixValue sym ⋯ r₁ with\n          | Except.error e => Except.error e\n          | Except.ok (len, r₂) =>\n            match codes_1.dist.decodeSymbol r₂ with\n            | Except.error e => Except.error e\n            | Except.ok (distSym, r₃) =>\n              match Lz77.prefixValue ↑distSym ⋯ r₃ with\n              | Except.error e => Except.error e\n              | Except.ok (planeCode, r₄) =>\n                if h : Lz77.planeCodeToDistance width planeCode.val ⋯ ≤ pos then\n                  if h_1 : pos + len.val ≤ n then\n                    LeanWebP.Pixels.decodePixels width (singleGroup codes) r₄\n                      (Lz77.copyRun v pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯)\n                      (LeanWebP.Pixels.insertRun cache\n                        (Lz77.copyRun v pos (Lz77.planeCodeToDistance width planeCode.val ⋯) ⋯ ⋯ len.val ⋯) pos len.val ⋯)\n                      (pos + len.val)\n                  else\n                    Except.error\n                      (ClosedError.invalidReference \"a backward reference would copy past the end of the image\")\n                else\n                  Except.error (ClosedError.invalidReference \"a backward reference points before the start of the image\")"
+    ],
+    "goals_after": []
+  }
+}
