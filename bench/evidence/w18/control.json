@@ -1,0 +1,110 @@
+{
+  "binary_sha256": "d7efd9ccd46274d502238fbb2dc6f0489297d90bcb7d49b760b622a65acdfc2c",
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "fill_pixels": 26,
+      "fill_runs": 4,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 4,
+      "pixels": 222,
+      "runs": 18
+    },
+    "bench/corpus/dev-large.webp": {
+      "fill_pixels": 20937,
+      "fill_runs": 469,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 606,
+      "pixels": 795240,
+      "runs": 1267
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "fill_pixels": 1791,
+      "fill_runs": 3,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 3,
+      "pixels": 1791,
+      "runs": 3
+    },
+    "bench/corpus/dev-noise.webp": {
+      "fill_pixels": 0,
+      "fill_runs": 0,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "bench/corpus/dev-palette.webp": {
+      "fill_pixels": 0,
+      "fill_runs": 0,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 22,
+      "pixels": 18377,
+      "runs": 108
+    },
+    "bench/corpus/dev-photo.webp": {
+      "fill_pixels": 1966,
+      "fill_runs": 194,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 194,
+      "pixels": 5935,
+      "runs": 530
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "fill_pixels": 7586,
+      "fill_runs": 7,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 9,
+      "pixels": 9346,
+      "runs": 10
+    },
+    "bench/corpus/dev-texture.webp": {
+      "fill_pixels": 0,
+      "fill_runs": 0,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 15,
+      "pixels": 20468,
+      "runs": 28
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "fill_pixels": 2042,
+      "fill_runs": 297,
+      "fill_shared": 0,
+      "fill_writes": 0,
+      "general_shared": 0,
+      "general_writes": 0,
+      "overlap_runs": 305,
+      "pixels": 132538,
+      "runs": 2428
+    }
+  },
+  "saved_objects": {
+    "liblean_x2dwebp_Bench.a": "547064bfbd5dc4ac9a587705c90f0c3a616f163caf28fda72d1aac5782140570",
+    "liblean_x2dwebp_LeanWebP.a": "17b909e8c66b5bf73c4cbe45602341e8399d596f5e15ef5b2aeaa617e68f4dd1",
+    "libwebpdecoder.a": "4dbe2056602f593405c60fb75480dea4542defb9b973ad1a77d160fb914ef9a6",
+    "runner.o": "70e7ee668211b8932d8b01615412a5dc7d7515b0181fa778f12dbd6d7aa1df3c"
+  }
+}
