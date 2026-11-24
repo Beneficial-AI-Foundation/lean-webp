@@ -1,0 +1,14 @@
+{
+  "core": 6,
+  "end": "2026-11-24T08:13:56.435450+00:00",
+  "hash": {
+    "both": "3acd03e7024c943c9f568b0656b48c6bb3620e9553d9654230400fb4ddfeaf30",
+    "control": "ca8a7ef2d5aca053e7afde8d14c66767ddb522026749fccbba7be32de0951b14",
+    "raw": "7a957c4f1833f31c38b253c4e9ba2e4061877c03f4e33504330c8ea67d15f0c1",
+    "restored": "79e55deb27ac775fd1f1ad1bb4bac5123c46cadaf762290f2611fcee61c35104"
+  },
+  "rounds": 4,
+  "seed": 604221,
+  "sessions": 6,
+  "start": "2026-11-24T08:11:39.215949+00:00"
+}

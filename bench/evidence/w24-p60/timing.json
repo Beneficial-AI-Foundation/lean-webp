@@ -1,0 +1,47 @@
+{
+  "affinity": [
+    6
+  ],
+  "core": 6,
+  "coverage": "aca851090a772bcc17082754abdbfafa2ad82d2b40c9a2198b56c8f79e439253",
+  "end_ns": 1795507895357117125,
+  "engines": {
+    "both": [
+      "both",
+      "head"
+    ],
+    "control": [
+      "control",
+      "head"
+    ],
+    "frozen": [
+      "both",
+      "frozen"
+    ],
+    "native": [
+      "both",
+      "libwebp"
+    ],
+    "raw": [
+      "raw",
+      "head"
+    ],
+    "restored": [
+      "restored",
+      "head"
+    ]
+  },
+  "manifest": "ac45cebc54901540c3eb581eb8de58d9c8a6e640485b97246a367e50aa4d9219",
+  "native_archive": "4dbe2056602f593405c60fb75480dea4542defb9b973ad1a77d160fb914ef9a6",
+  "rounds": 12,
+  "seed": 20261124,
+  "sha256": {
+    "both": "3acd03e7024c943c9f568b0656b48c6bb3620e9553d9654230400fb4ddfeaf30",
+    "control": "ca8a7ef2d5aca053e7afde8d14c66767ddb522026749fccbba7be32de0951b14",
+    "frozen": "3acd03e7024c943c9f568b0656b48c6bb3620e9553d9654230400fb4ddfeaf30",
+    "native": "3acd03e7024c943c9f568b0656b48c6bb3620e9553d9654230400fb4ddfeaf30",
+    "raw": "7a957c4f1833f31c38b253c4e9ba2e4061877c03f4e33504330c8ea67d15f0c1",
+    "restored": "79e55deb27ac775fd1f1ad1bb4bac5123c46cadaf762290f2611fcee61c35104"
+  },
+  "start_ns": 1795507800096032496
+}

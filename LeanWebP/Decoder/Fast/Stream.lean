@@ -1,3 +1,4 @@
+import LeanWebP.Decoder.Fast.DeferredGreen
 import LeanWebP.Decoder.Fast.SubimageWord
 import LeanWebP.Reference
 import LeanWebP.Decoder.Fast.GreenPixels
@@ -53,12 +54,24 @@ theorem readGroups_eq_ref (cacheSize count : Nat) (r : BitReader b) (acc : Array
 def decodeTopPixels {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
   if cs = 0 then PreparedKernel.decodeAbsent width sel r pixels cache pos
+  else if h : sel.precision = 0 ∧ sel.groups.size = 1 ∧
+      2048 ≤ n-pos ∧ 4*r.bitsRemaining ≤ n-pos then
+    DeferredCache.loop width sel.groups[0] r pixels cache pos pos (by omega) (by omega)
   else CachedLookup.decode width sel r pixels cache pos
 
 theorem decodeTopPixels_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
     decodeTopPixels width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
-  simp [decodeTopPixels, PreparedKernel.decodeAbsent_eq_ref, CachedLookup.decode_eq_ref]
+  unfold decodeTopPixels
+  split
+  · exact PreparedKernel.decodeAbsent_eq_ref ..
+  · split
+    next h =>
+      apply DeferredCache.loop_eq_ref
+      · intro i
+        simp [CodeSelector.codesFor, h.1, Array.getElem?_eq_getElem (show 0 < sel.groups.size by omega)]
+      · simp [DeferredCache.pending, LeanWebP.Pixels.insertRun]
+    next => exact CachedLookup.decode_eq_ref ..
 
 private def readSelector (width height cacheSize : Nat) (useMeta : UInt32) (r : BitReader b) :
     Except ClosedError (CodeSelector cacheSize × BitReader b) :=
@@ -173,6 +186,8 @@ private def greenTop (w h : Nat) (r : BitReader b) :=
       if sel.precision = 0 ∧ rd.bitsRemaining < 10240 then
         GreenPixels.loop w (hz ▸ sel) rd px 0
       else (decodeTopPixels w sel rd px cache 0).map GreenPixels.greenResult
+    else if admitted : sel.precision = 0 ∧ sel.groups.size = 1 ∧ 2048 ≤ w*h ∧ 4*rd.bitsRemaining ≤ w*h then
+      GreenFuseCopy.deferred w sel.groups[0] rd px cache 0 0 (Nat.le_refl _) (Nat.zero_le _)
     else (decodeTopPixels w sel rd px cache 0).map GreenPixels.greenResult
 
 private theorem greenTop_eq (w h : Nat) (r : BitReader b) :
@@ -199,7 +214,21 @@ private theorem greenTop_eq (w h : Nat) (r : BitReader b) :
           simpa only [Vector.map_replicate, show Transforms.addGreenToBlueAndRed 0 = 0 by decide,
             decodeTopPixels_eq_ref] using eq
         · rfl
-      next => rfl
+      next hc =>
+        split
+        next admitted =>
+          let start := Vector.replicate (w*h) (0 : UInt32)
+          let group := sel.groups[0]'(by omega)
+          have e := GreenFuseCopy.deferred_eq w group rd start cc 0 0 (Nat.le_refl _) (Nat.zero_le _)
+          have selected : ∀ i, sel.codesFor w i = some group := by
+            intro i
+            simp [group,CodeSelector.codesFor,admitted.1,Array.getElem?_eq_getElem (show 0 < sel.groups.size by omega)]
+          have raw := DeferredCache.loop_eq_ref w sel group selected rd start cc cc 0 0 (Nat.le_refl _) (Nat.zero_le _) (by
+            simp [DeferredCache.pending, LeanWebP.Pixels.insertRun])
+          rw [raw] at e
+          simpa only [start, group, Vector.map_replicate, show Transforms.addGreenToBlueAndRed 0 = 0 by decide,
+            decodeTopPixels_eq_ref] using e
+        next => rfl
 
 open LeanWebP.Transforms
 

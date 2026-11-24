@@ -20,3 +20,5 @@ lake env lean --run Tests/StreamedDescriptors.lean
 lake env lean --run Tests/PaletteMap.lean
 lake env lean --run Tests/PixelMap.lean
 lake env lean --run Tests/SpeculativeLiteral.lean
+lake env lean --run Tests/DeferredCache.lean
+lake env lean --run Tests/DeferredGreen.lean

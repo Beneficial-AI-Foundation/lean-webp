@@ -186,3 +186,9 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.PaletteIndex.mappedLoop
 #print axioms LeanWebP.Fast.PixelMap.map_eq
 #print axioms LeanWebP.Fast.LiteralBurst.stepWith_eq_ordered
+#print axioms LeanWebP.Fast.DeferredCache.search_sound
+#print axioms LeanWebP.Fast.DeferredCache.loop_eq_ref
+#print axioms LeanWebP.GreenFuseCopy.encoded_restore
+#print axioms LeanWebP.GreenFuseCopy.reverseSearch_eq
+#print axioms LeanWebP.GreenFuseCopy.flushEncoded_eq
+#print axioms LeanWebP.GreenFuseCopy.deferred_eq
