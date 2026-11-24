@@ -815,8 +815,62 @@ private def reservoirChecks : List Check :=
     expectEq s!"red width {width} replays the entire partially decoded literal"
       (longRedReplay width) s!"{width * 65536 + 256} at {width + 1}"
 
+private def describeLengths (sym : Fin Spec.numCodeLengthCodes) (n start limit : Nat) (byte : UInt8) : String := Id.run do
+  let data := ByteArray.mk (Array.replicate 64 byte)
+  if h : limit ≤ 64 ∧ start ≤ limit*8 then
+    let r : BitReader data := ⟨0,limit,start,h.1,by omega,by simpa using h.2⟩
+    match Fast.LengthReservoir.readLengths (.single sym) n r with
+    | .error e =>
+      match e.val with
+      | .invalidHuffman text => return text
+      | other => return other.tag
+    | .ok (v,after) => return s!"{v.toArray.toList} at {after.pos}"
+  else return "invalid fixture"
+
+/-- Abstract callers can supply a code-length code wider than the 3-bit
+description format permits. Its miss must replay at the same cursor. -/
+private def longLengthKey (cut : Bool) : String := Id.run do
+  let lengths : Vector Nat Spec.numCodeLengthCodes := Vector.ofFn fun i =>
+    if i.val < 8 then i.val+1 else if i.val < 10 then 9 else 0
+  let .ok pc := Fast.PrefixCode.build lengths | return "invalid fixture"
+  let data := ByteArray.mk ((Array.replicate 64 255).set! 0 254)
+  let limit := if cut then 1 else 64
+  let r : BitReader data := ⟨0,limit,0,by cases cut <;> decide,by omega,by omega⟩
+  match Fast.LengthReservoir.readLengths pc 1 r with
+  | .error e => return e.val.tag
+  | .ok (v,after) => return s!"{v.toArray.toList} at {after.pos}"
+
+/-- A nonzero length, 28 zero literals, then a repeat of the last nonzero
+length. The repeat begins in the next word and must still use length five. -/
+private def repeatedLengthAcrossRefill : Bool := Id.run do
+  let lens : Vector Nat Spec.numCodeLengthCodes := Vector.ofFn fun i =>
+    if [0, 5, 16, 17].contains i.val then 2 else 0
+  let .ok pc := Fast.PrefixCode.build lens | return false
+  let bytes := ByteArray.mk (((Array.replicate 16 0).set! 0 4).set! 7 8)
+  let .ok (out, after) := Fast.LengthReservoir.readLengths pc 32 (BitReader.ofByteArray bytes) | return false
+  return after.pos == 63 && out.toArray == #[5] ++ Array.replicate 28 0 ++ #[5, 5, 5]
+
+private def prefixReservoirChecks : List Check :=
+  [expectEq "repeat after a word refill remembers the last nonzero length"
+      (toString repeatedLengthAcrossRefill) "true",
+   expectEq "wide canonical miss replays its first bit" (longLengthKey false) "[9] at 10",
+   expectEq "wide canonical miss at a logical tail" (longLengthKey true) "truncated",
+   expectEq "zero-width singleton lengths advance symbols" (describeLengths ⟨5,by decide⟩ 4 0 32 0) "[5, 5, 5, 5] at 1",
+   expectEq "final flag bit suffices for four zero-width symbols"
+     (describeLengths ⟨5,by decide⟩ 4 7 1 0) "[5, 5, 5, 5] at 8",
+   expectEq "empty alphabet accepts a complete budget flag" (describeLengths ⟨0,by decide⟩ 0 0 1 0) "[] at 1",
+   expectEq "initial previous length eight, two repeats" (describeLengths ⟨16,by decide⟩ 6 0 32 0) "[8, 8, 8, 8, 8, 8] at 5",
+   expectEq "skip three zero slots" (describeLengths ⟨17,by decide⟩ 3 0 32 0) "[0, 0, 0] at 4",
+   expectEq "repeat overshoot on a full window" (describeLengths ⟨18,by decide⟩ 1 0 32 0)
+     "a repeat run would extend past the end of the alphabet",
+   expectEq "truncated extra precedes overshoot despite trailing bytes" (describeLengths ⟨18,by decide⟩ 1 7 1 0) "truncated",
+   expectEq "zero alphabet still reads budget flag" (describeLengths ⟨0,by decide⟩ 0 0 0 0) "truncated",
+   expectEq "two-token max budget pads remaining slots" (describeLengths ⟨5,by decide⟩ 5 0 32 1) "[5, 5, 0, 0, 0] at 6",
+   expectEq "max budget checked before decoding lengths" (describeLengths ⟨18,by decide⟩ 1 0 32 1)
+     "max_symbol 2 exceeds the 1-symbol alphabet"]
+
 def main : IO UInt32 := do
-  let checks := normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)

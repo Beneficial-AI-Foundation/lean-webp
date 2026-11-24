@@ -126,3 +126,9 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.PreparedKernel.withGroup_eq
 #print axioms LeanWebP.Fast.PreparedKernel.run_eq
 #print axioms LeanWebP.Fast.PreparedKernel.decodeAbsent_eq_ref
+#print axioms LeanWebP.SmallBits.read_eq
+#print axioms LeanWebP.Lookup8.lengthKey_sound
+#print axioms LeanWebP.Fast.LengthReservoir.readField
+#print axioms LeanWebP.Fast.LengthReservoir.wordLoop_eq
+#print axioms LeanWebP.Fast.LengthReservoir.readLengths_eq
+#print axioms LeanWebP.Fast.CodeLengths.readOrdered_eq_ref
