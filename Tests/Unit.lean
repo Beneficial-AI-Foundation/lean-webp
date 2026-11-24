@@ -115,6 +115,47 @@ def readPrefixCodeOf (numSymbols : Nat) (bs : List UInt8) : String :=
       s!"canonical {syms.map Fin.val |>.toList}, {r.pos} bits"
   | .error e => s!"error {e.val.tag}"
 
+/-- Place the low `available` bits of a simple prefix header at the exact end
+of a logical byte window. The backing array always contains trailing bytes. -/
+private def simpleWindow (alphabet header available : Nat) : String := Id.run do
+  let offset := (8 - available % 8) % 8
+  let word := header <<< offset
+  let data := bytes [0xff, word.toUInt8, (word >>> 8).toUInt8, (word >>> 16).toUInt8,
+                     (word >>> 24).toUInt8, 0xff]
+  let limit := 1 + (offset + available) / 8
+  if h : limit ≤ data.size ∧ 1 ≤ limit ∧ offset ≤ (limit - 1) * 8 then
+    let reader : BitReader data := ⟨1, limit, offset, h.1, h.2.1, h.2.2⟩
+    match Fast.CodeLengths.readPrefixCode alphabet reader with
+    | .error e =>
+      match e.val with
+      | .invalidHuffman reason => return reason
+      | other => return other.tag
+    | .ok (.single symbol, after) =>
+      match (PrefixCode.single symbol).decodeSymbol after with
+      | .ok (value, next) => return s!"single {value.val}, consumed {after.pos - offset}+{next.pos - after.pos}"
+      | .error e => return e.val.tag
+    | .ok (.canonical counts order _, after) =>
+      return s!"{order.map Fin.val |>.toList}, uncoded {counts[0]}, consumed {after.pos - offset}"
+  return "invalid test window"
+
+private def simpleHeaderChecks : List Check :=
+  -- Low bits 111 select the simple, two-symbol, wide-first form.
+  let pair := 7 + (255 <<< 3) + (42 <<< 11)
+  [expectEq "wide pair reverses header order" (simpleWindow 280 pair 19)
+      "[42, 255], uncoded 278, consumed 19",
+   expectEq "wide second matches first at end of window" (simpleWindow 256 (7 + (255 <<< 3) + (255 <<< 11)) 19)
+      "single 255, consumed 19+0",
+   expectEq "wide singleton at maximum byte value" (simpleWindow 256 (5 + (255 <<< 3)) 11)
+      "single 255, consumed 11+0",
+   expectEq "zero symbol in empty alphabet" (simpleWindow 0 1 4)
+      "simple code names symbol 0, outside the 0-symbol alphabet",
+   expectEq "first symbol error precedes missing second field" (simpleWindow 255 pair 11)
+      "simple code names symbol 255, outside the 255-symbol alphabet",
+   expectEq "second symbol error retains exact payload" (simpleWindow 42 (3 + (42 <<< 4)) 12)
+      "simple code names symbol 42, outside the 42-symbol alphabet"] ++
+  (List.range 19).map fun available =>
+    expectEq s!"truncated wide pair with {available} remaining bits" (simpleWindow 256 pair available) "truncated"
+
 /-- Read a prefix code, then decode `count` symbols with it. -/
 def readThenDecode (numSymbols : Nat) (bs : List UInt8) (count : Nat) : String :=
   let b := bytes bs
@@ -753,7 +794,7 @@ private def reservoirChecks : List Check :=
       (longRedReplay width) s!"{width * 65536 + 256} at {width + 1}"
 
 def main : IO UInt32 := do
-  let checks := reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
