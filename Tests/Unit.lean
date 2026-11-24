@@ -365,11 +365,40 @@ def attackChecks : IO (List Check) := do
     | _ => pure ()
   return results
 
+/-- Compare the full observable result, including error payloads, on frozen fixtures. -/
+def agrees (cfg : Config) (b : ByteArray) : Bool :=
+  match decode cfg b, decodeRef cfg b with
+  | .ok a, .ok z => a.width == z.width && a.height == z.height && a.pixels.toArray == z.pixels.toArray
+  | .error a, .error z => a == z
+  | _, _ => false
+
+def referenceChecks : IO (List Check) := do
+  let mut checks := []
+  for dir in ["tests/samples", "tests/attacks"] do
+    for entry in ← (System.FilePath.mk dir).readDir do
+      if entry.path.extension == some "webp" then
+        let data ← IO.FS.readBinFile entry.path
+        checks := expectEq s!"reference {entry.path}" (toString (agrees {} data)) "true" :: checks
+  let data ← IO.FS.readBinFile "tests/samples/lossless-64x48.webp"
+  for limit in [3071, 3072, 3073] do
+    let cfg := { maxPixels := limit : Config }
+    checks := expectEq s!"reference maxPixels={limit}" (toString (agrees cfg data)) "true" :: checks
+    let observed := match decode cfg data with
+      | .ok _ => "decoded"
+      | .error e => e.tag
+    checks := expectEq s!"limit boundary {limit}" observed (if limit < 3072 then "tooLarge" else "decoded") :: checks
+  -- Declare only the five header bytes in VP8L and leave the original entropy bytes behind it.
+  let cut := (((data.set! 16 5).set! 17 0).set! 18 0).set! 19 0
+  let cutResult := match decode {} cut with
+    | .error .truncated => agrees {} cut
+    | _ => false
+  return expectEq "chunk boundary with trailing bytes" (toString cutResult) "true" :: checks
+
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks
-                ++ (← fileChecks) ++ (← attackChecks)
+                ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"

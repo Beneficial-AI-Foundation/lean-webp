@@ -15,3 +15,8 @@ root = "Cli.Main"
 [[lean_exe]]
 name = "webp-test"
 root = "Tests.Unit"
+
+# Native benchmark bindings are built only by the benchmark driver.
+[[lean_lib]]
+name = "Bench"
+roots = ["Bench.Bindings"]

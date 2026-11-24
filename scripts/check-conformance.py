@@ -3,9 +3,7 @@
 compare pixel for pixel.
 
 Agreement with libwebp is the claim users actually depend on, and it is a TEST
-result, not a theorem. This script is what produces it. Images this decoder
-refuses as unsupported are reported separately from mismatches: a refusal is a
-known scope gap, a mismatch is a bug.
+result, not a theorem. This script is what produces it. Every generated image is in scope and must match.
 
 Usage: check-conformance.py [--count N] [--size N] [--seed N]
 """
@@ -39,15 +37,22 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     args = ap.parse_args()
 
+    if args.count < 1 or args.size < 1:
+        ap.error("count and size must be positive")
+
     cwebp, dwebp = REF / "cwebp", REF / "dwebp"
     for tool in (cwebp, dwebp, VERIFY):
         if not tool.exists():
             print(f"missing {tool.relative_to(ROOT)}; run scripts/fetch-reference-tools.sh"
                   " and lake build")
-            return 0
+            return 1
+    for tool in (cwebp, dwebp):
+        version = subprocess.check_output([tool, "-version"], text=True).splitlines()[0]
+        if version != "1.3.2":
+            sys.exit(f"expected {tool.name} 1.3.2, found {version}")
 
     rng = random.Random(args.seed)
-    matched = unsupported = 0
+    matched = 0
     failures = []
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -79,9 +84,6 @@ def main():
             ours = tmp / f"ours{i}.pam"
             res = subprocess.run([VERIFY, "decode", str(webp), "-o", str(ours)],
                                  capture_output=True, text=True)
-            if res.returncode == 3:
-                unsupported += 1
-                continue
             if res.returncode != 0:
                 # The decoder is complete, so refusing a file libwebp itself wrote
                 # is a failure, whatever the reason.
@@ -99,20 +101,23 @@ def main():
                 failures.append(f"image {i}: size {ho['WIDTH']}x{ho['HEIGHT']}"
                                 f" vs {ht['WIDTH']}x{ht['HEIGHT']}")
             elif po != pt:
-                bad = next(k for k in range(min(len(po), len(pt))) if po[k] != pt[k])
+                if len(po) != len(pt):
+                    failures.append(f"image {i}: output length {len(po)} vs {len(pt)}")
+                    continue
+                bad = next(k for k in range(len(po)) if po[k] != pt[k])
                 failures.append(f"image {i} ({w}x{h}, -z {z}): first difference at byte {bad}"
                                 f" (ours {po[bad]}, libwebp {pt[bad]})")
             else:
                 matched += 1
 
-    total = matched + unsupported + len(failures)
+    total = args.count
     print(f"{matched}/{total} matched libwebp exactly")
     if failures:
         print(f"\n{len(failures)} FAILURES", file=sys.stderr)
         for f in failures[:20]:
             print("  " + f, file=sys.stderr)
         return 1
-    return 0
+    return int(matched != total)
 
 
 if __name__ == "__main__":
