@@ -1,4 +1,4 @@
-import LeanWebP.Decoder.Lookup8
+import LeanWebP.Decoder.BulkLiteral
 import LeanWebP.Decoder.Fast.Pixels
 
 namespace LeanWebP.Fast.LookupPixels
@@ -44,7 +44,8 @@ def prepare {cs : Nat} (g : GroupCodes cs) : Tables g :=
   ⟨Lookup8.prepare 1 g.green, Lookup8.prepare 1 g.red, Lookup8.prepare 1 g.blue,
    Lookup8.prepare 1 g.alpha, Lookup8.prepare 1 g.dist⟩
 
-/-- Decode a single prepared group and update the cache after each completed copy. -/
+/-- Try all four literal channels from one word. A miss leaves the original
+reader available for the complete symbol decoder, including copies and cache references. -/
 def loop {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize) (tables : Tables codes)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cacheSize)
     (pos : Nat) : Except ClosedError (Vector UInt32 n × BitReader b) :=
@@ -52,59 +53,63 @@ def loop {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize) (table
     .ok (pixels, r)
   else
     have hpos : pos < n := by omega
-    match Lookup8.decode codes.green tables.green r with
-    | .error e => .error e
-    | .ok (greenSym, r₁) =>
-        match classifyGreen greenSym with
-        | .literal green =>
-            match Lookup8.decode codes.red tables.red r₁ with
-            | .error e => .error e
-            | .ok (red, r₂) =>
-                match Lookup8.decode codes.blue tables.blue r₂ with
-                | .error e => .error e
-                | .ok (blue, r₃) =>
-                    match Lookup8.decode codes.alpha tables.alpha r₃ with
-                    | .error e => .error e
-                    | .ok (alpha, r₄) =>
-                        let argb :=
-                          (UInt32.ofNat alpha.val <<< 24) |||
-                          (UInt32.ofNat red.val <<< 16) |||
-                          (green <<< 8) |||
-                          UInt32.ofNat blue.val
-                        loop width codes tables r₄ (pixels.set pos argb hpos)
-                          (cache.insert argb) (pos + 1)
-        | .cacheRef key hkey =>
-            let argb := cache.lookup key hkey
-            loop width codes tables r₁ (pixels.set pos argb hpos)
-              (cache.insert argb) (pos + 1)
-        | .lengthCode sym hsym =>
-            have hdistAlphabet : sym < numDistanceCodes :=
-              Nat.lt_of_lt_of_le hsym (by decide)
-            match Lz77.prefixValue sym hdistAlphabet r₁ with
-            | .error e => .error e
-            | .ok (len, r₂) =>
-                match Lookup8.decode codes.dist tables.dist r₂ with
-                | .error e => .error e
-                | .ok (distSym, r₃) =>
-                    match Lz77.prefixValue distSym.val distSym.isLt r₃ with
-                    | .error e => .error e
-                    | .ok (planeCode, r₄) =>
-                        let dist :=
-                          Lz77.planeCodeToDistance width planeCode.val planeCode.property
-                        if hback : dist ≤ pos then
-                          if hend : pos + len.val ≤ n then
-                            have hd : 0 < dist :=
-                              Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
-                            let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
-                            have hlen : 0 < len.val := len.property
-                            loop width codes tables r₄ copied
-                              (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
+    match BulkLiteral.attempt codes tables.green tables.red tables.blue tables.alpha r with
+    | some hit =>
+      loop width codes tables hit.after (pixels.set pos hit.argb hpos) (cache.insert hit.argb) (pos + 1)
+    | none =>
+      match Lookup8.decode codes.green tables.green r with
+      | .error e => .error e
+      | .ok (greenSym, r₁) =>
+          match classifyGreen greenSym with
+          | .literal green =>
+              match Lookup8.decode codes.red tables.red r₁ with
+              | .error e => .error e
+              | .ok (red, r₂) =>
+                  match Lookup8.decode codes.blue tables.blue r₂ with
+                  | .error e => .error e
+                  | .ok (blue, r₃) =>
+                      match Lookup8.decode codes.alpha tables.alpha r₃ with
+                      | .error e => .error e
+                      | .ok (alpha, r₄) =>
+                          let argb :=
+                            (UInt32.ofNat alpha.val <<< 24) |||
+                            (UInt32.ofNat red.val <<< 16) |||
+                            (green <<< 8) |||
+                            UInt32.ofNat blue.val
+                          loop width codes tables r₄ (pixels.set pos argb hpos)
+                            (cache.insert argb) (pos + 1)
+          | .cacheRef key hkey =>
+              let argb := cache.lookup key hkey
+              loop width codes tables r₁ (pixels.set pos argb hpos)
+                (cache.insert argb) (pos + 1)
+          | .lengthCode sym hsym =>
+              have hdistAlphabet : sym < numDistanceCodes :=
+                Nat.lt_of_lt_of_le hsym (by decide)
+              match Lz77.prefixValue sym hdistAlphabet r₁ with
+              | .error e => .error e
+              | .ok (len, r₂) =>
+                  match Lookup8.decode codes.dist tables.dist r₂ with
+                  | .error e => .error e
+                  | .ok (distSym, r₃) =>
+                      match Lz77.prefixValue distSym.val distSym.isLt r₃ with
+                      | .error e => .error e
+                      | .ok (planeCode, r₄) =>
+                          let dist :=
+                            Lz77.planeCodeToDistance width planeCode.val planeCode.property
+                          if hback : dist ≤ pos then
+                            if hend : pos + len.val ≤ n then
+                              have hd : 0 < dist :=
+                                Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
+                              let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
+                              have hlen : 0 < len.val := len.property
+                              loop width codes tables r₄ copied
+                                (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
+                            else
+                              .error (ClosedError.invalidReference
+                                "a backward reference would copy past the end of the image")
                           else
                             .error (ClosedError.invalidReference
-                              "a backward reference would copy past the end of the image")
-                        else
-                          .error (ClosedError.invalidReference
-                            "a backward reference points before the start of the image")
+                              "a backward reference points before the start of the image")
 termination_by n - pos
 decreasing_by all_goals omega
 
@@ -118,49 +123,63 @@ theorem loop_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
   split
   · rfl
   · simp only [selected, Lookup8.decode_eq_decodeSymbol]
-    cases hg : codes.green.decodeSymbol r with
-    | error e => rfl
-    | ok p =>
-      obtain ⟨g, rr⟩ := p
+    cases trial : BulkLiteral.attempt codes tables.green tables.red tables.blue tables.alpha r with
+    | some hit =>
+      obtain ⟨g, red, blue, alpha, r1, r2, r3, hg, hc, hr, hb, ha, hx⟩ := hit.sound
       simp only
-      cases hc : classifyGreen g with
-      | literal green =>
+      split
+      · rename_i _ he
+        rw [hg] at he
+        contradiction
+      · rename_i gs rr he
+        rw [hg] at he
+        cases he
+        simp only [hc, hr, hb, ha, hx]
+        apply loop_eq_ref width sel codes tables selected
+    | none =>
+      cases hg : codes.green.decodeSymbol r with
+      | error e => rfl
+      | ok p =>
+        obtain ⟨g, rr⟩ := p
         simp only
-        cases hred : codes.red.decodeSymbol rr with
-        | error e => rfl
-        | ok redR =>
-          obtain ⟨red, r2⟩ := redR
+        cases hc : classifyGreen g with
+        | literal green =>
           simp only
-          cases hblue : codes.blue.decodeSymbol r2 with
+          cases hred : codes.red.decodeSymbol rr with
           | error e => rfl
-          | ok blueR =>
-            obtain ⟨blue, r3⟩ := blueR
+          | ok redR =>
+            obtain ⟨red, r2⟩ := redR
             simp only
-            cases ha : codes.alpha.decodeSymbol r3 with
+            cases hblue : codes.blue.decodeSymbol r2 with
             | error e => rfl
-            | ok alphaR =>
-              obtain ⟨alpha, r4⟩ := alphaR
+            | ok blueR =>
+              obtain ⟨blue, r3⟩ := blueR
               simp only
-              apply loop_eq_ref width sel codes tables selected
-      | cacheRef key hkey => apply loop_eq_ref width sel codes tables selected
-      | lengthCode sym hsym =>
-        simp only
-        cases hl : Lz77.prefixValue sym (Nat.lt_of_lt_of_le hsym (by decide)) rr with
-        | error e => rfl
-        | ok lenR =>
-          obtain ⟨len, r2⟩ := lenR
+              cases ha : codes.alpha.decodeSymbol r3 with
+              | error e => rfl
+              | ok alphaR =>
+                obtain ⟨alpha, r4⟩ := alphaR
+                simp only
+                apply loop_eq_ref width sel codes tables selected
+        | cacheRef key hkey => apply loop_eq_ref width sel codes tables selected
+        | lengthCode sym hsym =>
           simp only
-          cases hd : codes.dist.decodeSymbol r2 with
+          cases hl : Lz77.prefixValue sym (Nat.lt_of_lt_of_le hsym (by decide)) rr with
           | error e => rfl
-          | ok distR =>
-            obtain ⟨distSym, r3⟩ := distR
+          | ok lenR =>
+            obtain ⟨len, r2⟩ := lenR
             simp only
-            cases hd2 : Lz77.prefixValue distSym.val distSym.isLt r3 with
+            cases hd : codes.dist.decodeSymbol r2 with
             | error e => rfl
-            | ok planeR =>
-              obtain ⟨planeCode, r4⟩ := planeR
+            | ok distR =>
+              obtain ⟨distSym, r3⟩ := distR
               simp only
-              repeat' first | rfl | rw [Fast.Pixels.insertRun_eq_ref] | apply loop_eq_ref width sel codes tables selected | split
+              cases hd2 : Lz77.prefixValue distSym.val distSym.isLt r3 with
+              | error e => rfl
+              | ok planeR =>
+                obtain ⟨planeCode, r4⟩ := planeR
+                simp only
+                repeat' first | rfl | rw [Fast.Pixels.insertRun_eq_ref] | apply loop_eq_ref width sel codes tables selected | split
 termination_by n - pos
 decreasing_by all_goals omega
 

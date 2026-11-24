@@ -869,8 +869,126 @@ private def prefixReservoirChecks : List Check :=
    expectEq "max budget checked before decoding lengths" (describeLengths ⟨18,by decide⟩ 1 0 32 1)
      "max_symbol 2 exceeds the 1-symbol alphabet"]
 
+/-- Two one-bit channels and two zero-bit singleton channels, with a nonzero
+window start and an unaligned initial bit. The chosen bits cross a byte. -/
+private def bulkChecks : List Check := Id.run do
+  let greenLengths : Vector Nat (greenAlphabetSize 0) :=
+    Vector.ofFn fun i => if i.val = 3 || i.val = 4 then 1 else 0
+  let blueLengths : Vector Nat Spec.numLiteralCodes :=
+    Vector.ofFn fun i => if i.val = 12 || i.val = 13 then 1 else 0
+  let .ok green := Fast.PrefixCode.build greenLengths | return [some "green fixture"]
+  let .ok blue := Fast.PrefixCode.build blueLengths | return [some "blue fixture"]
+  let codes : GroupCodes 0 := ⟨green, .single ⟨11,by decide⟩, blue,
+    .single ⟨255,by decide⟩, .single ⟨0,by decide⟩⟩
+  let tables := Fast.LookupPixels.prepare codes
+  let data := bytes [255,128,0,0,0,0,255,255]
+  let r : BitReader data := ⟨1,6,7,by decide,by decide,by decide⟩
+  let short : BitReader data := ⟨1,5,7,by decide,by decide,by decide⟩
+  let test (r : BitReader data) :=
+    match BulkLiteral.attempt codes tables.green tables.red tables.blue tables.alpha r with
+    | some h => s!"{h.argb} at {h.after.pos} within {h.after.start}..{h.after.limit}"
+    | none => "fallback"
+  let missing := BulkLiteral.attempt codes tables.green tables.red none tables.alpha r
+  let nonliteral : GroupCodes 0 := { codes with green := .single ⟨256,by decide⟩ }
+  let nonliteralTables := Fast.LookupPixels.prepare nonliteral
+  let nr := BulkLiteral.attempt nonliteral nonliteralTables.green nonliteralTables.red
+    nonliteralTables.blue nonliteralTables.alpha r
+  -- A copied canonical code in alpha is presented without a table, after two
+  -- earlier one-bit channels succeeded. Public fallback restarts at bit seven.
+  let late : GroupCodes 0 := { codes with alpha := blue }
+  let lateTables := Fast.LookupPixels.prepare late
+  let miss := BulkLiteral.attempt late lateTables.green lateTables.red lateTables.blue none r
+  let actual := match Fast.LookupPixels.loop 1 late {lateTables with alpha := none} r
+      (Vector.replicate 1 0) ColorCache.absent 0 with
+    | .ok (out, after) => s!"{out.toArray.toList} at {after.pos}"
+    | .error e => e.val.tag
+  return [
+    expectEq "unaligned literal gathers distinct bits on either side of a byte boundary"
+      (test r) "4278912012 at 9 within 1..6",
+    expectEq "short logical window takes the symbol path" (test short) "fallback",
+    expectEq "absent canonical blue table" (toString missing.isNone) "true",
+    expectEq "nonliteral green precedes channel lookup" (toString nr.isNone) "true",
+    expectEq "absent canonical alpha table" (toString miss.isNone) "true",
+    expectEq "late missing table replays previously read channels" actual "[202048524] at 10"]
+
+/-- On an all-ones stream the last canonical symbol has value and width
+`width`. With width zero the alphabet is a singleton. -/
+private def literalTestCode {n : Nat} (nonempty : 0 < n) (width : Nat) :=
+  if width = 0 then Except.ok (.single ⟨0, nonempty⟩ : PrefixCode n)
+  else Fast.PrefixCode.build (Vector.ofFn (n := n) fun i =>
+    if i.val + 1 < width then i.val + 1 else if i.val ≤ width then width else 0)
+
+/-- Check both whether the speculative transaction committed and how the
+complete loop handled the same token, including the logical cursor. -/
+private def sharedLiteralCase (widths : Nat × Nat × Nat × Nat) (offset limit : Nat) :
+    String := Id.run do
+  let (wg, wr, wb, wa) := widths
+  let .ok green := literalTestCode (n := greenAlphabetSize 0) (by decide) wg | return "green fixture"
+  let .ok red := literalTestCode (n := Spec.numLiteralCodes) (by decide) wr | return "red fixture"
+  let .ok blue := literalTestCode (n := Spec.numLiteralCodes) (by decide) wb | return "blue fixture"
+  let .ok alpha := literalTestCode (n := Spec.numLiteralCodes) (by decide) wa | return "alpha fixture"
+  let codes : GroupCodes 0 := ⟨green, red, blue, alpha, .single ⟨0, by decide⟩⟩
+  let tables := Fast.LookupPixels.prepare codes
+  let data := ByteArray.mk (Array.replicate 8 255)
+  if h : 1 ≤ limit ∧ limit ≤ 8 ∧ offset ≤ (limit - 1) * 8 then
+    let r : BitReader data := ⟨1,limit,offset,h.2.1,h.1,h.2.2⟩
+    let hit := (BulkLiteral.attempt codes tables.green tables.red tables.blue tables.alpha r).isSome
+    match Fast.LookupPixels.loop 1 codes tables r (Vector.replicate 1 0) ColorCache.absent 0 with
+    | .ok (out, after) => return s!"{hit} {out[0].toNat} at {after.pos} within {after.start}..{after.limit}"
+    | .error e => return s!"{hit} {e.val.tag}"
+  return "invalid test window"
+
+private def sharedNonliteral (green : Fin (greenAlphabetSize 1)) (pos : Fin 2) : String :=
+  let codes : GroupCodes 1 := ⟨.single green, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩,
+    .single ⟨0, by decide⟩, .single ⟨1, by decide⟩⟩
+  let tables := Fast.LookupPixels.prepare codes
+  let r := BitReader.ofByteArray (bytes [1,2,3,4,5])
+  let hit := (BulkLiteral.attempt codes tables.green tables.red tables.blue tables.alpha r).isSome
+  let cache : ColorCache 1 := {ColorCache.empty 0 (by decide) with slots := #v[42]}
+  match Fast.LookupPixels.loop 1 codes tables r #v[91,0] cache pos.val with
+  | .ok (out, after) => s!"{hit} {out.toArray.toList} at {after.pos}"
+  | .error e => s!"{hit} {e.val.message}"
+
+private def sharedLiteralChecks : List Check :=
+  let alignments := (List.range 8).map fun i =>
+    expectEq s!"four eight-bit keys at alignment {i}" (sharedLiteralCase (8,8,8,8) i 6)
+      s!"true 134744072 at {i + 32} within 1..6"
+  let misses := (List.range 4).flatMap fun channel => (List.range 7).map fun k =>
+    let w := 9+k
+    let g := if channel == 0 then w else 1
+    let r := if channel == 1 then w else 1
+    let b := if channel == 2 then w else 1
+    let a := if channel == 3 then w else 1
+    expectEq s!"width {w} miss in channel {channel} replays the original cursor"
+      (sharedLiteralCase (g,r,b,a) 7 6)
+      s!"false {a*16777216 + r*65536 + g*256 + b} at {10+w} within 1..6"
+  let singletons := (List.range 16).map fun mask =>
+    let g := mask % 2
+    let r := mask / 2 % 2
+    let b := mask / 4 % 2
+    let a := mask / 8 % 2
+    expectEq s!"zero-width and one-bit channel mask {mask}"
+      (sharedLiteralCase (g,r,b,a) 7 6)
+      s!"true {a*16777216 + r*65536 + g*256 + b} at {7+g+r+b+a} within 1..6"
+  alignments ++ misses ++ singletons ++ [
+    expectEq "zero-width entries for all four channels" (sharedLiteralCase (0,0,0,0) 5 6)
+      "true 0 at 5 within 1..6",
+    expectEq "zero-width literal at the logical end" (sharedLiteralCase (0,0,0,0) 0 1)
+      "false 0 at 0 within 1..1",
+    expectEq "logical tail contains the whole four-channel token" (sharedLiteralCase (1,1,1,1) 4 2)
+      "false 16843009 at 8 within 1..2",
+    expectEq "logical tail truncates the final channel with physical bytes remaining"
+      (sharedLiteralCase (1,1,1,1) 5 2) "false truncated",
+    expectEq "cache-reference green replays and reads the populated slot"
+      (sharedNonliteral ⟨280, by decide⟩ ⟨1, by decide⟩) "false [91, 42] at 0",
+    expectEq "copy green replays and reads the previous output"
+      (sharedNonliteral ⟨256, by decide⟩ ⟨1, by decide⟩) "false [91, 91] at 0",
+    expectEq "nonliteral copy at start preserves the original error"
+      (sharedNonliteral ⟨256, by decide⟩ ⟨0, by decide⟩)
+      "false invalid backward reference: a backward reference points before the start of the image"]
+
 def main : IO UInt32 := do
-  let checks := prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
