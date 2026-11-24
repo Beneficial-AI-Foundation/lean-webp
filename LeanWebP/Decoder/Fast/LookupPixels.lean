@@ -190,27 +190,45 @@ def worthPreparing (cacheSize precision groups pixels : Nat) (r : BitReader b) :
   cacheSize == 0 && precision == 0 && groups == 1 &&
     pixels ≥ 256 * 8 && r.bitsRemaining ≥ 5 * 256 * 8
 
-def decode {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
+@[specialize] def decodeWith {n cs : Nat}
+    (runGroup : Nat → (g : GroupCodes cs) → Tables g → BitReader b → Vector UInt32 n →
+      ColorCache cs → Nat → Except ClosedError (Vector UInt32 n × BitReader b))
+    (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
   if worthPreparing cs sel.precision sel.groups.size n r then
     match sel.groups[0]? with
-    | some codes => loop width codes (prepare codes) r pixels cache pos
+    | some codes => runGroup width codes (prepare codes) r pixels cache pos
     | none => Fast.Pixels.decodePixels width sel r pixels cache pos
   else Fast.Pixels.decodePixels width sel r pixels cache pos
 
-theorem decode_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
+theorem decodeWith_eq_ref {n cs : Nat}
+    (runGroup : Nat → (g : GroupCodes cs) → Tables g → BitReader b → Vector UInt32 n →
+      ColorCache cs → Nat → Except ClosedError (Vector UInt32 n × BitReader b))
+    (correct : ∀ width (sel : CodeSelector cs) codes tables,
+      (∀ i, sel.codesFor width i = some codes) → ∀ r pixels cache pos,
+      runGroup width codes tables r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos)
+    (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
-    decode width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
-  unfold decode
+    decodeWith runGroup width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
+  unfold decodeWith
   split
   · rename_i h
     simp only [worthPreparing, Bool.and_eq_true, beq_iff_eq, and_assoc] at h
     split
     · rename_i codes hcodes
-      apply loop_eq_ref
+      apply correct
       intro i
       simpa [CodeSelector.codesFor, h.2.1] using hcodes
     · exact Fast.Pixels.decodePixels_eq_ref ..
   · exact Fast.Pixels.decodePixels_eq_ref ..
+
+def decode {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
+    (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
+  decodeWith loop width sel r pixels cache pos
+
+theorem decode_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
+    (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
+    decode width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos :=
+  decodeWith_eq_ref loop loop_eq_ref ..
 
 end LeanWebP.Fast.LookupPixels
