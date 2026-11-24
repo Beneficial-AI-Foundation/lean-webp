@@ -59,6 +59,9 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.PrefixCode.build_eq_ref
 #print axioms LeanWebP.Fast.CodeLengths.readPrefixCode_eq_ref
 #print axioms LeanWebP.Fast.readGroupCodes_eq_ref
+#print axioms LeanWebP.Fast.ColorCache.hashKey_eq_ref
+#print axioms LeanWebP.Fast.ColorCache.insert_eq_ref
+#print axioms LeanWebP.Fast.Pixels.decodePixels_eq_ref
 #print axioms LeanWebP.Fast.decodeSubImage_eq_ref
 #print axioms LeanWebP.Fast.readGroups_eq_ref
 #print axioms LeanWebP.Fast.decodeTopImage_eq_ref
