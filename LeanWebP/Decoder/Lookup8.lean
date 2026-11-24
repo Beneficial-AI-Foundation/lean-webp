@@ -74,6 +74,60 @@ private theorem candidate_sound {n : Nat} {b : ByteArray} (pc : PrefixCode n)
   | canonical counts symbols hf =>
     exact walk_sound counts symbols r hp sym w hw 8 0 0 0 0 (by decide) (by simpa using hf) hit
 
+/-- On-demand canonical decoding for small descriptions. The low nibble is the
+consumed width, and the remaining bits encode one plus the symbol. Zero is a miss. -/
+private def scanKey {n} (counts : Vector Nat lengthSlots) (symbols : Array (Fin n))
+    (k : UInt8) : (fuel depth code first index : Nat) → depth + fuel ≤ 8 →
+    index + sumFrom counts (depth+1) ≤ symbols.size → Nat
+  | 0, _, _, _, _, _, _ => 0
+  | fuel+1, depth, code, first, index, hd, hf =>
+    have hl : depth+1 < lengthSlots := by change _ < 16; omega
+    let next := code ||| ((k >>> UInt8.ofNat depth) &&& 1).toNat
+    let count := counts[depth+1]'hl
+    if hm : first ≤ next ∧ next-first < count then
+      have hi : index+(next-first) < symbols.size := by have := count_le_sumFrom counts _ hl; omega
+      (symbols[index+(next-first)]'hi).val * 16 + 16 + (depth+1)
+    else scanKey counts symbols k fuel (depth+1) (next*2) ((first+count)*2) (index+count)
+      (by omega) (by rw [sumFrom_step counts _ hl] at hf; omega)
+
+private theorem scanKey_hit {n} (counts : Vector Nat lengthSlots) (symbols : Array (Fin n))
+    (k : UInt8) (fuel depth code first index : Nat) (hd : depth+fuel ≤ 8)
+    (hf : index+sumFrom counts (depth+1) ≤ symbols.size) (v : Nat)
+    (eq : scanKey counts symbols k fuel depth code first index hd hf = v) (hit : v ≠ 0) :
+    ∃ s, walk counts symbols k fuel depth code first index hd hf = some (s,v%16) ∧
+      s.val = v/16-1 ∧ v%16 ≤ 8 := by
+  induction fuel generalizing depth code first index with
+  | zero => simp [scanKey] at eq; omega
+  | succ fuel ih =>
+    rw [scanKey] at eq
+    rw [walk]
+    split at eq <;> rename_i hm
+    · rw [dite_eq_left hm]
+      dsimp only at eq
+      have w : v%16 = depth+1 := by omega
+      rw [w]
+      exact ⟨_,rfl,by omega,by omega⟩
+    · rw [dite_eq_right hm]
+      exact ih _ _ _ _ _ _ eq
+
+@[inline] def lengthKey {n} (pc : PrefixCode n) (k : UInt8) : Nat :=
+  match pc with
+  | .single s => s.val*16+16
+  | .canonical counts syms hf => scanKey counts syms k 8 0 0 0 0 (by decide) (by simpa using hf)
+
+theorem lengthKey_sound {n b} (pc : PrefixCode n) (r : BitReader b) (hr : HasPair r) (v : Nat)
+    (eq : lengthKey pc (key r hr) = v) (hit : v ≠ 0) :
+    ∃ (s : Fin n) (hw : v%16 ≤ 8), s.val = v/16-1 ∧
+      pc.decodeSymbol r = .ok (s, advance r (v%16) (by have := room hr; omega)) := by
+  cases pc with
+  | single s =>
+    simp only [lengthKey] at eq
+    have w : v%16 = 0 := by omega
+    exact ⟨s,by omega,by omega,by simp [PrefixCode.decodeSymbol,advance,w]⟩
+  | canonical counts syms hf =>
+    obtain ⟨s,hwalk,hval,hw⟩ := scanKey_hit counts syms (key r hr) 8 0 0 0 0 (by decide) (by simpa using hf) v eq hit
+    exact ⟨s,hw,hval,candidate_sound (.canonical counts syms hf) r hr s _ hw hwalk⟩
+
 /-- Zero marks a miss. The low nibble contains the number of bits consumed,
 and the other twelve bits contain the symbol. Larger abstract symbols fall back. -/
 private def pack {n : Nat} : Option (Fin n × Nat) → Nat
