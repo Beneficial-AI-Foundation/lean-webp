@@ -1,0 +1,44 @@
+{
+  "control": {
+    "runner": "5bf3f0af5414a776e7f9af44857a6efcd6647e675c81a992754ae7f46213d214",
+    "text_symbols": {
+      "lp_lean_x2dwebp_LeanWebP_Fast_FusedBuilder_scan": 808,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LengthReservoir_0__LeanWebP_Fast_LengthReservoir_wordLoop___redArg": 6228,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_build___redArg___lam__0": 192,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_build___redArg___lam__0___boxed": 148
+    }
+  },
+  "direct": {
+    "runner": "4fa10e4b13be2622b75cf3429ae6ab973d007cb7a5145665780ebd91bfa6977b",
+    "text_symbols": {
+      "lp_lean_x2dwebp_LeanWebP_Fast_FusedBuilder_scan": 808,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LengthReservoir_0__LeanWebP_Fast_LengthReservoir_wordLoop___redArg": 6228,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_emitCode___redArg": 800,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_emitCode___redArg___lam__0": 1512
+    }
+  },
+  "descriptors": {
+    "runner": "3edfc9f10a1c5097b412522c749f6ba7cd360e6f91c6f7940b8a36fda270e6cc",
+    "text_symbols": {
+      "_init_lp_lean_x2dwebp_LeanWebP_Fast_StreamedDescriptors_body___closed__0": 16,
+      "lp_lean_x2dwebp_LeanWebP_Fast_FusedBuilder_scan": 808,
+      "lp_lean_x2dwebp_LeanWebP_Fast_StreamedDescriptors_body": 1628,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_StreamBuckets_0__LeanWebP_Fast_StreamBuckets_appendRange___redArg": 476,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_StreamedDescriptors_0__LeanWebP_Fast_StreamedDescriptors_wordLoop___redArg": 7616,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_build___redArg___lam__0": 192,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_build___redArg___lam__0___boxed": 148
+    }
+  },
+  "both": {
+    "runner": "b36c2bae3dbedad486c29a4fa52331dd915c2ec8700a41c3c8a609f2923c2299",
+    "text_symbols": {
+      "_init_lp_lean_x2dwebp_LeanWebP_Fast_StreamedDescriptors_body___closed__0": 16,
+      "lp_lean_x2dwebp_LeanWebP_Fast_FusedBuilder_scan": 808,
+      "lp_lean_x2dwebp_LeanWebP_Fast_StreamedDescriptors_body": 1628,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_StreamBuckets_0__LeanWebP_Fast_StreamBuckets_appendRange___redArg": 476,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_StreamedDescriptors_0__LeanWebP_Fast_StreamedDescriptors_wordLoop___redArg": 7616,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_emitCode___redArg": 800,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_emitCode___redArg___lam__0": 1512
+    }
+  }
+}
