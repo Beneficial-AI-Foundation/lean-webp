@@ -1,0 +1,16 @@
+{
+  "core": 7,
+  "end_utc": "2026-11-24T04:31:00.418621+00:00",
+  "hashes": {
+    "w12": "ebc478fe77e2f1d859ab5d1ed561222697ca219d762b39b59b69f2aa8adaad2a",
+    "w13": "1d724e4b8373275d7b2dfd717fe5306d34f68d68e11b3e54a171c7fcd2f9275b"
+  },
+  "independent_sessions": 8,
+  "individual_rounds": 60,
+  "mixed_rounds": 24,
+  "mixed_seed": 79313,
+  "repeat_seed": 13913,
+  "repeat_start_utc": "2026-11-24T04:29:29.205960+00:00",
+  "rounds_per_session": 4,
+  "start_utc": "2026-11-24T04:28:31.093860+00:00"
+}

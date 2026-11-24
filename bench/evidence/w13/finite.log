@@ -1,0 +1,4 @@
+'LeanWebP.Fast.FusedBuilder.build_eq_ref' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LeanWebP.Fast.PrefixCode.build_eq_ref' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LeanWebP.Fast.CodeLengths.readPrefixCode_eq_ref' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LeanWebP.decode_eq_ref' depends on axioms: [propext, Classical.choice, Quot.sound]
