@@ -1,0 +1,12 @@
+{
+  "core": 6,
+  "end_ns": 1795513513755017163,
+  "rounds": 4,
+  "runners": {
+    "control": "3acd03e7024c943c9f568b0656b48c6bb3620e9553d9654230400fb4ddfeaf30",
+    "threshold": "404a9f29c61e32a6c55ce69c6277b8a7f55cbc202a7804a2207d7d3304953984"
+  },
+  "seed": 861203,
+  "sessions": 6,
+  "start_ns": 0
+}
