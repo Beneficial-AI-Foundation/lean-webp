@@ -1,0 +1,11 @@
+{
+  "c_sha256": "f7e64b563860aa46f713ee3f5a1fbb2ca1d8e878a6c97489378b795b39803b23",
+  "object_sha256": "d0386ac552fcc49d4ba5ec844da1ea488918136e04b13f9ccd05ac094d8f3ac7",
+  "signature": "LEAN_EXPORT lean_object* lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LengthReservoir_0__LeanWebP_Fast_LengthReservoir_wordLoop___redArg(lean_object* v_b_278_, lean_object* v_n_279_, lean_object* v_pc_280_, lean_object* v_base_281_, uint64_t v_word_282_, lean_object* v_used_283_, lean_object* v_v_284_, lean_object* v_pos_285_, lean_object* v_budget_286_, lean_object* v_prev_287_){",
+  "back_edges": 4,
+  "direct_self_calls": 0,
+  "in_place_literal": true,
+  "bounded_canonical_scan": true,
+  "table_construction": false,
+  "allocation_after_admission": true
+}
