@@ -34,8 +34,7 @@ def PreparedSelector.select {cs : Nat} (g : PreparedSelector cs) (width pos : Na
     Option (PreparedGroup cs) :=
   if g.precision == 0 then g.groups[0]?
   else
-    let tile := (pos / width / 2 ^ g.precision) * g.entropyWidth +
-      (pos % width / 2 ^ g.precision)
+    let tile := Fast.Pixels.entropyTileIndex width pos g.precision g.entropyWidth
     match g.entropy[tile]? with
     | none => none
     | some i => g.groups[i]?
@@ -43,7 +42,7 @@ def PreparedSelector.select {cs : Nat} (g : PreparedSelector cs) (width pos : Na
 theorem select_eq_codesFor {cs : Nat} (sel : CodeSelector cs) (h : sel.groups.size ≤ maxGroups)
     (width pos : Nat) :
     ((prepare sel h).select width pos).map PreparedGroup.codes = sel.codesFor width pos := by
-  simp only [prepare, PreparedSelector.select, CodeSelector.codesFor]
+  simp only [prepare, PreparedSelector.select, CodeSelector.codesFor, Fast.Pixels.entropyTileIndex_eq]
   by_cases hp : sel.precision == 0
   · simp [hp, Array.getElem?_map, Option.map_map, Function.comp_def]
   · simp only [hp, Bool.false_eq_true, ↓reduceIte]

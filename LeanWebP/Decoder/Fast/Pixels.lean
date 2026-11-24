@@ -29,6 +29,29 @@ namespace LeanWebP.Fast.Pixels
 
 open LeanWebP.Spec
 
+/-- Entropy tiles are squares of side `2 ^ precision` in row-major pixel order. -/
+@[inline] def entropyTileIndex (width pos precision entropyWidth : Nat) : Nat :=
+  ((pos / width) >>> precision) * entropyWidth + ((pos % width) >>> precision)
+
+theorem entropyTileIndex_eq (width pos precision entropyWidth : Nat) :
+    entropyTileIndex width pos precision entropyWidth =
+      (pos / width / 2 ^ precision) * entropyWidth + (pos % width / 2 ^ precision) := by
+  simp only [entropyTileIndex, Nat.shiftRight_eq_div_pow]
+
+def selectGroup {size : Nat} (sel : CodeSelector size) (width pos : Nat) : Option (GroupCodes size) :=
+  if sel.precision == 0 then sel.groups[0]?
+  else
+    let tile := entropyTileIndex width pos sel.precision sel.entropyWidth
+    match sel.entropy[tile]? with
+    | none => none
+    | some group => sel.groups[group]?
+
+theorem selectGroup_eq {size : Nat} (sel : CodeSelector size) (width : Nat) :
+    selectGroup sel width = sel.codesFor width := by
+  funext pos
+  simp only [selectGroup, CodeSelector.codesFor, entropyTileIndex_eq]
+  rfl'
+
 /-- Insert the completed run in forward order so the latest colliding pixel wins. -/
 @[specialize] private def insertRunWith {n size : Nat}
     (put : ColorCache size → UInt32 → ColorCache size) (cache : ColorCache size)
@@ -42,14 +65,14 @@ open LeanWebP.Spec
 /-- Decode pixels from `pos` to the end of the image. -/
 @[specialize] private def decodePixelsWith {b : ByteArray} {n cacheSize : Nat}
     (put : ColorCache cacheSize → UInt32 → ColorCache cacheSize)
-    (width : Nat) (sel : CodeSelector cacheSize) (r : BitReader b)
+    (width : Nat) (groupAt : Nat → Option (GroupCodes cacheSize)) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cacheSize) (pos : Nat) :
     Except ClosedError (Vector UInt32 n × BitReader b) :=
   if hdone : n ≤ pos then
     .ok (pixels, r)
   else
     have hpos : pos < n := by omega
-    match sel.codesFor width pos with
+    match groupAt pos with
     | none =>
         .error (ClosedError.invalidHuffman
           "the entropy image names a prefix code group the stream did not supply")
@@ -73,11 +96,11 @@ open LeanWebP.Spec
                           (UInt32.ofNat red.val <<< 16) |||
                           (green <<< 8) |||
                           UInt32.ofNat blue.val
-                        decodePixelsWith put width sel r₄ (pixels.set pos argb hpos)
+                        decodePixelsWith put width groupAt r₄ (pixels.set pos argb hpos)
                           (put cache argb) (pos + 1)
         | .cacheRef key hkey =>
             let argb := cache.lookup key hkey
-            decodePixelsWith put width sel r₁ (pixels.set pos argb hpos)
+            decodePixelsWith put width groupAt r₁ (pixels.set pos argb hpos)
               (put cache argb) (pos + 1)
         | .lengthCode sym hsym =>
             have hdistAlphabet : sym < numDistanceCodes :=
@@ -99,7 +122,7 @@ open LeanWebP.Spec
                               Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
                             let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
-                            decodePixelsWith put width sel r₄ copied
+                            decodePixelsWith put width groupAt r₄ copied
                               (insertRunWith put cache copied pos len.val hend) (pos + len.val)
                           else
                             .error (ClosedError.invalidReference
@@ -113,10 +136,10 @@ decreasing_by all_goals omega
 def decodePixels {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
     Except ClosedError (Vector UInt32 n × BitReader b) :=
-  if size = 0 then
+  if size = 0 ∧ sel.precision = 0 then
     LeanWebP.Pixels.decodePixels width sel r pixels cache pos
   else
-    decodePixelsWith Fast.ColorCache.insert width sel r pixels cache pos
+    decodePixelsWith Fast.ColorCache.insert width (selectGroup sel width) r pixels cache pos
 
 theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : CodeSelector size)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache size) (pos : Nat) :
@@ -127,7 +150,7 @@ theorem decodePixels_eq_ref {b : ByteArray} {n size : Nat} (width : Nat) (sel : 
   unfold decodePixels
   split
   · rfl
-  · rw [hinsert]
+  · rw [selectGroup_eq, hinsert]
     rfl'
 
 end LeanWebP.Fast.Pixels

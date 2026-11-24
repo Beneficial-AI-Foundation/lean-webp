@@ -64,6 +64,8 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.ColorCache.hashKey_eq_ref
 #print axioms LeanWebP.Fast.ColorCache.insert_eq_ref
 #print axioms LeanWebP.Fast.Pixels.decodePixels_eq_ref
+#print axioms LeanWebP.Fast.Pixels.entropyTileIndex_eq
+#print axioms LeanWebP.Fast.Pixels.selectGroup_eq
 #print axioms LeanWebP.Fast.decodeSubImage_eq_ref
 #print axioms LeanWebP.Fast.readGroups_eq_ref
 #print axioms LeanWebP.Fast.decodeTopImage_eq_ref
