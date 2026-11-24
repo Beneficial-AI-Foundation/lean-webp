@@ -1,14 +1,14 @@
 # VP8L optimization progress
 
-**Current decision: DRAFT.** The accepted decoder is the original `8c58edf5ee716d93cd3b06d6256b97807c8514ae`. No optimized implementation has been promoted. The qualifying PR-head/libwebp ratio is **unmeasured**. The [plan](plan.md) defines the all-input equivalence theorem and the performance threshold for requesting review.
+**DRAFT.** W0 established the reference and measured the public decoder at **27.935× libwebp time** on the development set. The accepted implementation at `41aa320` has the original decoder's behavior. Final qualification is pending. [Performance contract](plan.md)
 
 | Dispatch field | Current value |
 |---|---|
 | Integration branch and base | `perf/verified-vp8l-optimization` → `main` |
-| Next assignment | **W0**, freeze `decodeRef` and establish the three-way benchmark on a named host |
-| W0 deliverables | Reference dependency boundary, public entry-point wiring, benchmark command, manifest and holdout hashes, raw paired timings, profile, and initial memory baseline |
+| Next assignment | **W1**, replace the 16 alphabet scans in prefix-code histogram construction with one pass. Prove every slot equals the reference count, then compose through the public entry point. |
+| W0 deliverables | [Commands and corpus contract](bench/README.md), [measurements, resource baseline and profiles](bench/evidence/w0/README.md) |
 | Performance comparator | libwebp `v1.6.0`, upstream commit `4fa21912338357f89e4fd51cf2368325b59e9bd9`. Existing conformance comparator is `1.3.2`. |
-| Next decision | Select W1 only after W0 identifies which stage consumes the most recoverable time. Preserve the W0 baseline data for comparison throughout the PR. |
+| Next decision | Compare W1 with `41aa320` using `python3 -I bench/run.py quick`. Test for a 15% reduction on icons and narrow rows and an improved mixed score. |
 
 ## Recorded runs
 
@@ -18,6 +18,7 @@
 | P1 · 2026-11-24 | Installed `lean-lsp-mcp==0.33.0` using uv and registered the `lean-lsp` stdio server in local Codex. Queried `LeanWebP/Proofs/SizeLimits.lean` over MCP. | `lean_diagnostic_messages` returned success and zero items. `lean_goal` at line 32 showed the obligation `decode cfg b = Except.error (DecodeError.tooLarge hdr.pixelCount)` under the inspect and oversize hypotheses. Starting the server with the checked-in MCP config also returned the public signature of `LeanWebP.decode` via `lean_hover_info`. | Proof tooling is working against this checkout. Use the worktree's absolute file path in each worker session. |
 | P2 · 2026-11-24 | Pre-optimization conformance at `e3e5292`, with decoder sources identical to `8c58edf`. Ran `lake build`, `./scripts/fetch-reference-tools.sh` and `python3 -I scripts/check-conformance.py --count 1000 --size 96 --seed 1`. | `1000/1000 matched libwebp exactly` with dwebp 1.3.2. The comparison checked dimensions and every PAM pixel byte. | Baseline passes the seeded RGB comparison. Repeat at the qualification head. |
 | P3 · 2026-11-24 | Sampling preflight at `e3e5292`. Encoded a 768×768 P6 raster from Python `random.Random(1).randbytes(768*768*3)` with cwebp 1.3.2 `-lossless -z 1`. Encoded SHA-256 `f99bfa8fa7ac1ca6aee1438615e06847e2b5966588e8236b99d81cfbb5613cdf`. Ran `perf record -e cpu-clock:u -F 999 -g -- .lake/build/bin/webp-verify decode <noise.webp>` without PAM output. | Of 174 samples, 37.93% landed in `PrefixCode.step` and 28.16% in `BitReader.readBit` (self time). The generated C for a successful bit read allocates a pair and an `Except.ok` wrapper. | Collect profiles on the mixed in-memory workload before choosing W1. On this host `perf` requires `LD_PRELOAD=/lib/aarch64-linux-gnu/libtinfo.so.6` to resolve libslang's `tgetflag`. |
+| W0 · 2026-11-24 | Clean code `41aa320`, manifest v1, AArch64 host `lean`, CPU 7. Two independent quick runs of six paired rounds. | Head/libwebp **27.935×** and **28.299×**, one-sided upper bounds 28.036× and 28.584×. Head/frozen **1.0014×** and **1.0107×**. The latter run showed a small positive timing offset (bootstrap 5th–95th percentiles 1.0031–1.0190). Verified all 14 reference files against the original commit after the entry-point rename. All 17 successful PAMs and 11 refusals passed. | Accept W0. Histogram setup leads the class-balanced profile at 30.3%, with an ideal aggregate speedup ceiling of 1.57×. Dispatch W1. [W0 results](bench/evidence/w0/README.md) · [Integration rerun archive](bench/evidence/w0-integration/quick.tar.gz) |
 
 The historical figures are 355 ms versus 13 ms on 512×512 noise, and 29 ms versus 3.5 ms on a 180×180 gradient. These are two measurements from the repository and are excluded from the new benchmark series. The host's pkg-config reports libwebp 1.5.0, so the W0 speed runner must verify which library it actually loads. [Historical measurements](LIMITS.md)
 
