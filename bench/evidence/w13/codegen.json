@@ -1,0 +1,9 @@
+{
+  "release_c_sha256": "beed48117ec073519b6b7518aaf5513bd8918dd36989c4af8b6b6faf62b95f3d",
+  "object_sha256": "c29d7dae172646af85b34cd964e5155362e07131a4ada9127dff068bceb0b0e5",
+  "tail_back_edges": 2,
+  "self_calls": 0,
+  "top_level_scan_calls": 1,
+  "kraft_before_flatten": true,
+  "proof_collection_called": false
+}
