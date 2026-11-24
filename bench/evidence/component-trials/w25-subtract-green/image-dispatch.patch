@@ -1,0 +1,153 @@
+diff --git a/LeanWebP/Decoder/Fast/Transforms.lean b/LeanWebP/Decoder/Fast/Transforms.lean
+index f0a4653..a325405 100644
+--- a/LeanWebP/Decoder/Fast/Transforms.lean
++++ b/LeanWebP/Decoder/Fast/Transforms.lean
+@@ -463,6 +463,71 @@ independent, but the tile lookup still needs the row and column. -/
+ termination_by n - pos
+ decreasing_by all_goals omega
+ 
++private def greenAddFast (argb : UInt32) : UInt32 :=
++  let green : UInt32 := (argb >>> 8) &&& 0xff
++  let redBlue : UInt32 := (argb &&& (0x00ff00ff : UInt32)) + ((green <<< 16) ||| green)
++  (argb &&& (0xff00ff00 : UInt32)) ||| (redBlue &&& (0x00ff00ff : UInt32))
++
++private theorem greenAddFast_eq (argb : UInt32) :
++    greenAddFast argb = LeanWebP.Transforms.addGreenToBlueAndRed argb := by rfl
++
++private structure GreenFrontier {n p : Nat} (raw current : Vector UInt32 n) : Prop where
++  done : ∀ i (hi : i < n), i < p → current[i] = greenAddFast raw[i]
++  pending : ∀ i (hi : i < n), p ≤ i → current[i] = raw[i]
++
++private theorem greenFrontier_put {n p : Nat} {raw current : Vector UInt32 n}
++    (rel : GreenFrontier (p := p) raw current) (hp : p < n) :
++    GreenFrontier (p := p+1) raw (current.set p (greenAddFast raw[p])) := by
++  constructor
++  · intro i hi lt
++    by_cases eq : i = p
++    · subst i
++      simp
++    · have ne : p ≠ i := by omega
++      simpa [Vector.getElem_set, ne] using rel.done i hi (by omega)
++  · intro i hi ge
++    have ne : p ≠ i := by omega
++    simpa [Vector.getElem_set, ne] using rel.pending i hi (by omega)
++
++private theorem natSweep_green_frontier {n p k lag : Nat} (raw current : Vector UInt32 n)
++    (left : UInt32) (hp : p + k ≤ n) (rel : GreenFrontier (p := p) raw current) :
++    GreenFrontier (p := p+k) raw
++      (natSweep (fun px _ _ => greenAddFast px) current p lag left k hp) := by
++  induction k generalizing current p left with
++  | zero => simpa [natSweep] using rel
++  | succ k ih =>
++    have hpos : p < n := by omega
++    have same : current[p] = raw[p] := rel.pending p hpos (Nat.le_refl _)
++    have next := greenFrontier_put rel hpos
++    have px : greenAddFast current[p] = greenAddFast raw[p] := by rw [same]
++    simp only [natSweep, px]
++    simpa only [Nat.add_assoc, Nat.one_add] using
++      ih (current := current.set p (greenAddFast raw[p]))
++        (p := p+1) (left := greenAddFast raw[p]) (hp := by omega) (rel := next)
++
++private theorem natSweep_green_eq {n : Nat} (pixels : Vector UInt32 n) :
++    natSweep (fun px _ _ => greenAddFast px) pixels 0 0 0 n (by omega) =
++      pixels.map LeanWebP.Transforms.addGreenToBlueAndRed := by
++  have rel : GreenFrontier (p := 0) pixels pixels := by
++    constructor
++    · intro i hi lt
++      omega
++    · intro i hi _
++      rfl
++  have h := natSweep_green_frontier (p := 0) (k := n) (lag := 0)
++    pixels pixels 0 (by omega) rel
++  apply Vector.ext
++  intro i hi
++  simpa only [Vector.getElem_map, greenAddFast_eq] using h.done i hi (by omega)
++
++private def greenMapFast {n : Nat} (pixels : Vector UInt32 n) : Vector UInt32 n :=
++  enterSweep (fun px _ _ => greenAddFast px) pixels 0 0 n 0 (by omega) (by omega)
++
++private theorem greenMapFast_eq {n : Nat} (pixels : Vector UInt32 n) :
++    greenMapFast pixels = pixels.map LeanWebP.Transforms.addGreenToBlueAndRed := by
++  rw [greenMapFast, enterSweep_eq]
++  exact natSweep_green_eq pixels
++
+ @[specialize] private def applyWithColor (restoreColor : UInt32 → UInt32 → UInt32)
+     (coord : Nat → Nat → Nat) {height : Nat}
+     (t : Transform) (st : Stage height) : Except ClosedError (Stage height) :=
+@@ -475,8 +540,8 @@ decreasing_by all_goals omega
+     | .crossColor bits tilesPerRow codes => do
+         let px ← crossColorLoop st.width tilesPerRow (coord bits) restoreColor hw codes st.pixels 0 0 0
+         return { st with pixels := px }
++    | .subtractGreen => LeanWebP.Transforms.apply t st
+     | .colorIndexing bits paletteBits outWidth palette => PaletteIndex.expand bits paletteBits outWidth palette st
+-    | _ => LeanWebP.Transforms.apply t st
+   else LeanWebP.Transforms.apply t st
+ 
+ @[specialize] def applyWith (coord : Nat → Nat → Nat) {height : Nat}
+@@ -491,7 +556,7 @@ theorem applyWith_div_eq_ref {h} (t : Transform) (st : Stage h) :
+   unfold applyWith
+   rw [color_eq]
+   by_cases hw : 0 < st.width
+-  · cases t <;> simp only [applyWithColor, PaletteIndex.expand_eq_ref, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
++  · cases t <;> simp only [applyWithColor, PaletteIndex.expand_eq_ref, greenMapFast_eq, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> first | rfl' | (split <;> rfl')
+   · simp only [applyWithColor, LeanWebP.Transforms.apply, hw, ↓reduceDIte]
+ 
+ def apply {h} (t : Transform) (st : Stage h) : Except ClosedError (Stage h) :=
+@@ -836,18 +901,51 @@ theorem colorPredict_eq {h} (cb cs pb ps : Nat) (codes modes : Array UInt32) (st
+     next => rfl
+   next => rfl
+ 
+-def applyAll {h} : List Transform → Stage h → Except ClosedError (Stage h)
++private def applyAllBase {h} : List Transform → Stage h → Except ClosedError (Stage h)
+   | [], st => .ok st
+   | .crossColor cb cs codes :: .predictor pb ps modes :: ts, st => do
+     let next ← colorPredict cb cs pb ps codes modes st
+-    applyAll ts next
++    applyAllBase ts next
+   | t :: ts, st => do
+     let next ← apply t st
+-    applyAll ts next
++    applyAllBase ts next
+ 
+-theorem applyAll_eq_ref {h} (ts : List Transform) (st : Stage h) :
+-    applyAll ts st = LeanWebP.Transforms.applyAll ts st := by
+-  fun_induction applyAll ts st <;>
++private theorem applyAllBase_eq_ref {h} (ts : List Transform) (st : Stage h) :
++    applyAllBase ts st = LeanWebP.Transforms.applyAll ts st := by
++  fun_induction applyAllBase ts st <;>
+     simp_all only [colorPredict_eq, sequentialPair, apply_eq_ref,
+       LeanWebP.Transforms.applyAll, List.foldlM_cons, List.foldlM_nil, bind_assoc] <;> rfl
++
++private def applyAllLarge {h} : List Transform → Stage h → Except ClosedError (Stage h)
++  | [], st => .ok st
++  | .crossColor cb cs codes :: .predictor pb ps modes :: ts, st => do
++    let next ← colorPredict cb cs pb ps codes modes st
++    applyAllLarge ts next
++  | .subtractGreen :: ts, st =>
++    if hw : 0 < st.width then do
++      applyAllLarge ts { st with pixels := greenMapFast st.pixels }
++    else do
++      let next ← apply Transform.subtractGreen st
++      applyAllLarge ts next
++  | t :: ts, st => do
++    let next ← apply t st
++    applyAllLarge ts next
++
++private theorem applyAllLarge_eq_ref {h} (ts : List Transform) (st : Stage h) :
++    applyAllLarge ts st = LeanWebP.Transforms.applyAll ts st := by
++  fun_induction applyAllLarge ts st <;>
++    simp_all [colorPredict_eq, sequentialPair, greenMapFast_eq, apply_eq_ref,
++      LeanWebP.Transforms.apply, LeanWebP.Transforms.applyAll,
++      List.foldlM_cons, List.foldlM_nil, bind_assoc] <;> rfl
++
++def applyAll {h} (ts : List Transform) (st : Stage h) :
++    Except ClosedError (Stage h) :=
++  if 1048576 ≤ st.pixels.size then applyAllLarge ts st else applyAllBase ts st
++
++theorem applyAll_eq_ref {h} (ts : List Transform) (st : Stage h) :
++    applyAll ts st = LeanWebP.Transforms.applyAll ts st := by
++  unfold applyAll
++  split
++  · exact applyAllLarge_eq_ref ts st
++  · exact applyAllBase_eq_ref ts st
+ end LeanWebP.Fast.Transforms
