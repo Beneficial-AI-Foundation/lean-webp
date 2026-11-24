@@ -183,3 +183,6 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.StreamBuckets.finish_agrees
 #print axioms LeanWebP.Fast.StreamedDescriptors.body_eq
 #print axioms LeanWebP.Fast.StreamedDescriptors.read_eq_ref
+#print axioms LeanWebP.Fast.PaletteIndex.mappedLoop
+#print axioms LeanWebP.Fast.PixelMap.map_eq
+#print axioms LeanWebP.Fast.LiteralBurst.stepWith_eq_ordered
