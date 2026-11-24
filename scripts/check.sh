@@ -9,3 +9,5 @@ lake env lean --run Tests/ColorPredict.lean
 lake env lean --run Tests/MachineSpan.lean
 lake build webp-run-expansion-test
 ./.lake/build/bin/webp-run-expansion-test
+lake env lean --run Tests/BurstWide.lean
+lake env lean --run Tests/SubimageWord.lean

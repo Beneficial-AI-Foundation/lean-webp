@@ -157,3 +157,11 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.Transforms.predictorSpans_eq
 #print axioms LeanWebP.Fast.Transforms.colorPredict_eq
 #print axioms LeanWebP.WordCopy.copy_eq
+#print axioms LeanWebP.WideSymbol.resolve_eq
+#print axioms LeanWebP.WideSymbol.fresh_eq
+#print axioms LeanWebP.Fast.LiteralBurst.WideStep.bounded
+#print axioms LeanWebP.Fast.LiteralBurst.WideStep.inWindow
+#print axioms LeanWebP.Fast.LiteralBurst.WideStep.correct
+#print axioms LeanWebP.Fast.LiteralBurst.stepWide
+#print axioms LeanWebP.Fast.SubimageWord.loop_eq_ref
+#print axioms LeanWebP.Fast.SubimageWord.decode_eq_ref

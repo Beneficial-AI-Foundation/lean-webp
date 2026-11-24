@@ -1,3 +1,4 @@
+import LeanWebP.Decoder.Fast.SubimageWord
 import LeanWebP.Reference
 import LeanWebP.Decoder.Fast.CodeLengths
 import LeanWebP.Decoder.Fast.Transforms
@@ -27,12 +28,11 @@ def decodeSubImage (width height : Nat) (r : BitReader b) :
     Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
   withColorCache r fun cacheSize cache r => do
     let (codes, r) ← readGroupCodes cacheSize r
-    Fast.Pixels.decodePixels width (singleGroup codes) r
-      (Vector.replicate (width * height) 0) cache 0
+    SubimageWord.decode width codes r (Vector.replicate (width * height) 0) cache
 
 theorem decodeSubImage_eq_ref (width height : Nat) (r : BitReader b) :
     decodeSubImage width height r = LeanWebP.decodeSubImage width height r := by
-  simp only [decodeSubImage, LeanWebP.decodeSubImage, readGroupCodes_eq_ref, Fast.Pixels.decodePixels_eq_ref]
+  simp only [decodeSubImage, LeanWebP.decodeSubImage, readGroupCodes_eq_ref, SubimageWord.decode_eq_ref]
 
 def readGroups (cacheSize count : Nat) (r : BitReader b)
     (acc : Array (GroupCodes cacheSize)) :
