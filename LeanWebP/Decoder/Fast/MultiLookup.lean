@@ -196,16 +196,23 @@ abbrev Eligible (cacheSize precision groups pixels remainingBits : Nat) : Prop :
   cacheSize = 0 ∧ precision ≠ 0 ∧ 2 ≤ groups ∧ groups ≤ maxGroups ∧
     2048 * groups ≤ pixels ∧ 10240 * groups ≤ remainingBits
 
-def decode {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
+@[specialize] def decodeWith {n cs : Nat}
+    (preparedLoop : Nat → PreparedSelector cs → BitReader b → Vector UInt32 n → ColorCache cs →
+      Nat → Except ClosedError (Vector UInt32 n × BitReader b))
+    (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
   if h : Eligible cs sel.precision sel.groups.size n r.bitsRemaining then
-    loop width (prepare sel h.2.2.2.1) r pixels cache pos
+    preparedLoop width (prepare sel h.2.2.2.1) r pixels cache pos
   else LookupPixels.decode width sel r pixels cache pos
+
+def decode {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
+    (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
+  decodeWith loop width sel r pixels cache pos
 
 theorem decode_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
     (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
     decode width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
-  unfold decode
+  unfold decode decodeWith
   split
   · apply loop_eq_ref
     exact select_eq_codesFor sel _ width

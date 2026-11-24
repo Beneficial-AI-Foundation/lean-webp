@@ -204,4 +204,53 @@ theorem decode_prepared {n : Nat} {b : ByteArray} (groups : Nat) (pc : PrefixCod
     (r : BitReader b) : decode pc (prepare groups pc) r = pc.decodeSymbol r :=
   decode_eq_decodeSymbol ..
 
+/-- 65535 cannot encode a hit, since the low nibble of a hit is at most 8.
+Singletons carry their symbol and zero width, including symbol zero. -/
+@[inline] def entry {n : Nat} (pc : PrefixCode n) (tbl : Option (Table pc)) (k : UInt8) : Nat :=
+  match tbl with
+  | none =>
+    match pc with
+    | .single s => s.val * 16
+    | .canonical .. => 65535
+  | some t =>
+    let v := wordAt t.payload t.size_eq k
+    if v = 0 then 65535 else v
+
+theorem entry_sound {n : Nat} {b : ByteArray} (pc : PrefixCode n) (tbl : Option (Table pc))
+    (r : BitReader b) (hp : HasPair r) (v : Nat)
+    (he : entry pc tbl (key r hp) = v) (valid : v ≠ 65535) :
+    ∃ (s : Fin n) (hw : v % 16 ≤ 8), s.val = v / 16 ∧
+      pc.decodeSymbol r = .ok (s, advance r (v % 16) (by have := room hp; omega)) := by
+  subst v
+  cases tbl with
+  | none =>
+    cases pc with
+    | single s =>
+      refine ⟨s, by simp [entry], by simp [entry], ?_⟩
+      simp [entry, PrefixCode.decodeSymbol, advance]
+    | canonical counts syms h => exact False.elim (valid rfl)
+  | some t =>
+    simp only [entry] at valid ⊢
+    split
+    · rename_i hz
+      simp [hz] at valid
+    · rename_i hn
+      obtain ⟨s, hs, hv, hw⟩ := unpack (t.correct (key r hp)) hn
+      exact ⟨s, hw, hv, candidate_sound pc r hp s _ hw hs⟩
+
+theorem entry_width {n : Nat} (pc : PrefixCode n) (tbl : Option (Table pc))
+    (k : UInt8) (h : entry pc tbl k ≠ 65535) : entry pc tbl k % 16 ≤ 8 := by
+  cases tbl with
+  | none =>
+    cases pc with
+    | single s => simp [entry]
+    | canonical counts syms fit => exact False.elim (h rfl)
+  | some t =>
+    simp only [entry] at h ⊢
+    split
+    · rename_i hz; simp [hz] at h
+    · rename_i hn
+      obtain ⟨_, _, _, hw⟩ := unpack (t.correct k) hn
+      exact hw
+
 end LeanWebP.Lookup8

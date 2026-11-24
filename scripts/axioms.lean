@@ -112,3 +112,11 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.CachedLookup.decode_eq_ref
 #print axioms LeanWebP.Fast.CachedLookup.admitted_payload_le
 #print axioms LeanWebP.Fast.decodeTopPixels_eq_ref
+#print axioms LeanWebP.Lookup8.entry_sound
+#print axioms LeanWebP.Lookup8.entry_width
+#print axioms LeanWebP.PreparedWord.room
+#print axioms LeanWebP.PreparedWord.pairAt
+#print axioms LeanWebP.PreparedWord.keyAt_eq
+#print axioms LeanWebP.Fast.PreparedKernel.withGroup_eq
+#print axioms LeanWebP.Fast.PreparedKernel.run_eq
+#print axioms LeanWebP.Fast.PreparedKernel.decodeAbsent_eq_ref

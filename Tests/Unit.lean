@@ -629,20 +629,21 @@ private def cachedCode (g : Fin (greenAlphabetSize 2)) (blue : Fin Spec.numLiter
 /-- The previous row holds alternating colliding values. The run copies at distance four
 and ends in a different row/tile. The immediately following cache reference must see
 the last copied value. Every interior skipped tile deliberately names a missing group. -/
-private def cachedRun (long : Bool) (lastGroup : Nat) : String :=
+private def cachedRun (long : Bool) (lastGroup : Option Nat) : String :=
   let len := if long then 33 else 5
   let lengthSymbol : Fin (greenAlphabetSize 2) := if long then ⟨266, by decide⟩ else ⟨260, by decide⟩
   let groups := #[cachedCode lengthSymbol ⟨0, by decide⟩, cachedCode ⟨280, by decide⟩ ⟨0, by decide⟩]
   let tile := (4 + len) / 4 / 2 * 2 + (4 + len) % 4 / 2
-  let entropy := (Array.replicate (tile + 1) 65535).set! 0 0 |>.set! tile lastGroup
+  let skipped := (Array.replicate tile 65535).set! 0 0
+  let entropy := match lastGroup with | some id => skipped.push id | none => skipped
   let sel : CodeSelector 2 := ⟨groups,entropy,1,2⟩
   let prepared := Fast.MultiLookup.prepareWith (Fast.CachedLookup.Channels.build .all) sel
     (limit := 80) (by change 2 ≤ 80; decide)
   let src : Vector UInt32 (4 + len + 1) :=
     Vector.ofFn fun i => if i.val < 4 then (if i.val % 2 = 0 then 1 else 2) else 0
   let cache := Fast.ColorCache.insert (Fast.ColorCache.insert (ColorCache.empty 1 (by decide)) 1) 2
-  let reader := BitReader.ofByteArray (bytes [0])
-  match Fast.MultiLookup.loop 4 prepared reader src cache 4 with
+  let reader := BitReader.ofByteArray (bytes (List.replicate 16 0))
+  match Fast.PreparedKernel.run 4 prepared reader src cache 4 with
   | .error e => e.val.tag
   | .ok (out,r) =>
     let expected := (List.range (4 + len)).map (fun i => if i % 2 = 0 then (1:UInt32) else 2) ++ [1]
@@ -690,9 +691,10 @@ private def cachedLookupChecks : IO (List Check) := do
       "[false, false, true, false]",
     expectEq "weighted green-only mode and long-code original-cursor fallback" greenOnlyFallback "85/17 151587081 at 43",
     expectEq "cached singleton literals then direct references" direct "[1, 1, 1, 1] at 0",
-    expectEq "short overlap preserves latest colliding slot" (cachedRun false 1) "true 1",
-    expectEq "long overlap skips malformed tiles and keeps forward cache order" (cachedRun true 1) "true 4",
-    expectEq "bad group immediately after a cached overlap" (cachedRun true 65535) "invalidHuffman"]
+    expectEq "short overlap preserves latest colliding slot" (cachedRun false (some 1)) "true 1",
+    expectEq "long overlap skips malformed tiles and keeps forward cache order" (cachedRun true (some 1)) "true 4",
+    expectEq "bad group immediately after a cached overlap" (cachedRun true (some 65535)) "invalidHuffman",
+    expectEq "missing entropy tile after a cached overlap" (cachedRun true none) "invalidHuffman"]
   for name in ["large","tiled"] do
     let data ← IO.FS.readBinFile s!"bench/corpus/dev-{name}.webp"
     let small : Config := { maxPixels := 64 }
@@ -709,8 +711,49 @@ private def cachedLookupChecks : IO (List Check) := do
     tests := expectEq s!"cached {name} logical tail falls back at original cursor" (toString same) "true" :: tests
   return tests
 
+/-- Read four one-bit channels per literal, starting at bit seven. -/
+private def reservoirLiterals (limit : Nat) : String := Id.run do
+  let data := bytes (List.replicate 64 255)
+  if hw : 1 ≤ limit ∧ limit ≤ 64 then
+    let r : BitReader data := ⟨0, limit, 7, by change limit ≤ 64; omega, by omega, by omega⟩
+    let pair (n : Nat) := Fast.PrefixCode.build (Vector.ofFn (n := n) fun i => if i.val < 2 then 1 else 0)
+    let .ok green := pair (greenAlphabetSize 0) | return "green fixture"
+    let .ok literal := pair Spec.numLiteralCodes | return "literal fixture"
+    let group : GroupCodes 0 := ⟨green, literal, literal, literal, .single ⟨0, by decide⟩⟩
+    let sel : CodeSelector 0 := ⟨#[group, group], #[0, 1, 0, 1, 0], 2, 1⟩
+    let prepared := Fast.MultiLookup.prepare sel (by change 2 ≤ 16; decide)
+    match Fast.PreparedKernel.run 8 prepared r (Vector.replicate 40 0) ColorCache.absent 0 with
+    | .error e => return e.val.tag
+    | .ok (out, after) => return s!"{out.toArray.all (· == 0x01010101)} {after.pos}"
+  else return "invalid fixture"
+
+/-- Green succeeds on the word, then a long red code forces replay from the
+start of this token. Each canonical width beyond the lookup table is exercised. -/
+private def longRedReplay (width : Nat) : String := Id.run do
+  let .ok green := Fast.PrefixCode.build (Vector.ofFn (n := greenAlphabetSize 0) fun i =>
+      if i.val < 2 then 1 else 0) | return "green fixture"
+  let .ok red := Fast.PrefixCode.build (Vector.ofFn (n := Spec.numLiteralCodes) fun i =>
+      if i.val + 1 < width then i.val + 1 else if i.val ≤ width then width else 0) | return "red fixture"
+  let group : GroupCodes 0 :=
+    ⟨green, red, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩⟩
+  let sel : CodeSelector 0 := ⟨#[group, group], #[1], 1, 1⟩
+  let r := BitReader.ofByteArray (bytes (List.replicate 8 255))
+  match Fast.PreparedKernel.run 1 (Fast.MultiLookup.prepare sel (by change 2 ≤ 16; decide)) r
+      (Vector.replicate 1 0) ColorCache.absent 0 with
+  | .error e => return e.val.tag
+  | .ok (out, after) => return s!"{out[0].toNat} at {after.pos}"
+
+private def reservoirChecks : List Check :=
+  [expectEq "multiple reservoir refills from an unaligned position" (reservoirLiterals 64) "true 167",
+   expectEq "reservoir stops at the logical tail before physical trailing bytes"
+     (reservoirLiterals 8) "truncated"] ++
+  (List.range 7).map fun i =>
+    let width := i + 9
+    expectEq s!"red width {width} replays the entire partially decoded literal"
+      (longRedReplay width) s!"{width * 65536 + 256} at {width + 1}"
+
 def main : IO UInt32 := do
-  let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
