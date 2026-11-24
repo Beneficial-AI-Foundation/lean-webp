@@ -3,227 +3,221 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lean-webp — WebP decoding with proved memory safety</title>
+<title>lean-webp playground</title>
 <style>
   :root{
-    --bg:#090b10; --surface:#12161e; --surface2:#1a1f2a; --line:#242b38;
-    --ink:#eef1f7; --dim:#9aa4b8; --faint:#646d80;
-    --ok:#4ade80; --no:#fb7185; --accent:#6ea8fe;
+    --bg:#080a0f; --surface:#11151d; --surface2:#171c26; --line:#232a37;
+    --ink:#eef1f7; --dim:#97a1b5; --faint:#5f6878;
+    --ok:#4ade80; --no:#fb7185; --accent:#6ea8fe; --violet:#a78bfa;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--ink);
-    font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);overflow:hidden;
+    font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:900px;margin:0 auto;padding:40px 24px 72px}
-  code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
-  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
 
-  /* masthead */
-  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:56px}
-  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em}
-  .mark{width:20px;height:20px;border-radius:6px;
-    background:linear-gradient(135deg,var(--accent),#a78bfa);flex:none}
-  .status{font-size:11.5px;color:var(--dim);border:1px solid var(--line);
-    border-radius:99px;padding:4px 11px}
-  .status i{display:inline-block;width:6px;height:6px;border-radius:50%;
-    background:var(--ok);margin-right:6px;vertical-align:middle}
+  .app{height:100vh;display:flex;flex-direction:column;padding:18px 22px 16px;gap:14px}
+  @media(max-height:560px){body{overflow:auto} .app{height:auto;min-height:100vh}}
 
-  /* hero */
-  h1{font-size:40px;line-height:1.12;letter-spacing:-.025em;max-width:16ch;margin-bottom:16px}
-  h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),#a78bfa);
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{color:var(--dim);font-size:16.5px;max-width:54ch}
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;flex:none}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em;font-size:15px}
+  .mark{width:19px;height:19px;border-radius:6px;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--violet))}
+  .brand small{color:var(--faint);font-weight:400;font-size:12.5px;margin-left:3px}
+  .facts{display:flex;gap:7px;align-items:center}
+  .fact{font-size:11.5px;color:var(--dim);border:1px solid var(--line);
+    border-radius:99px;padding:4px 11px;white-space:nowrap}
+  .fact b{color:var(--ink);font-weight:650}
+  @media(max-width:780px){.facts .opt{display:none}}
 
-  .stats{display:flex;flex-wrap:wrap;gap:36px;margin:34px 0 50px;
-    padding-top:26px;border-top:1px solid var(--line)}
-  .stat .v{font-size:25px;font-weight:650;letter-spacing:-.02em}
-  .stat .l{font-size:12.5px;color:var(--faint);margin-top:1px}
-  .stat .v .u{font-size:15px;color:var(--dim);font-weight:500}
+  /* body: rail + stage */
+  main{flex:1;display:flex;gap:14px;min-height:0}
+  @media(max-width:720px){main{flex-direction:column}}
 
-  h2{font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;
-    color:var(--faint);margin-bottom:14px}
-  section{margin-bottom:46px}
-
-  /* demo */
-  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:24px;text-align:center;
-    color:var(--dim);cursor:pointer;background:var(--surface);transition:.16s;font-size:14px}
+  .rail{width:252px;flex:none;display:flex;flex-direction:column;gap:9px;min-height:0}
+  @media(max-width:720px){.rail{width:auto}}
+  .drop{border:1.5px dashed var(--line);border-radius:11px;padding:16px 12px;text-align:center;
+    color:var(--dim);cursor:pointer;background:var(--surface);transition:.16s;font-size:12.5px;flex:none}
   .drop:hover,.drop.over{border-color:var(--accent);background:var(--surface2);color:var(--ink)}
-  .drop b{color:var(--ink)}
-  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
-  .chip{background:var(--surface);border:1px solid var(--line);border-radius:99px;
-    padding:6px 13px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;
-    display:flex;align-items:center;gap:7px;transition:.14s}
-  .chip:hover{border-color:var(--accent);background:var(--surface2)}
-  .chip i{width:6px;height:6px;border-radius:50%;flex:none}
-  .chip i.g{background:var(--ok)} .chip i.b{background:var(--no)}
-  .chip span{color:var(--faint);font-size:12px}
+  .drop b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+  .samples{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+  @media(max-width:720px){.samples{flex-direction:row;flex-wrap:wrap}}
+  .s{display:flex;align-items:center;gap:9px;text-align:left;background:var(--surface);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer;
+    color:var(--ink);font:inherit;font-size:12.5px;transition:.14s;flex:none}
+  .s:hover{border-color:var(--accent);background:var(--surface2)}
+  .s.on{border-color:var(--accent);background:var(--surface2)}
+  .s i{width:6px;height:6px;border-radius:50%;flex:none}
+  .s i.g{background:var(--ok)} .s i.b{background:var(--no)}
+  .s span{color:var(--faint);font-size:11.5px;margin-left:auto}
 
-  /* result */
-  #result:empty{display:none}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
-    padding:20px;margin-top:14px;animation:in .2s ease-out}
-  @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-  .vd{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650}
-  .vd.ok{color:var(--ok)} .vd.no{color:var(--no)}
-  .vd .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-  .vd .fn{color:var(--faint);font-weight:400;font-size:13px;margin-left:2px}
-  .meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;color:var(--faint);font-size:12.5px}
-  .meta b{color:var(--dim);font-weight:600}
-  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
-  @media(max-width:560px){.cmp{grid-template-columns:1fr}}
-  .pane{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;text-align:center}
-  .pane h4{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);
-    margin-bottom:9px;font-weight:650}
-  .pane img{max-width:100%;border-radius:6px;image-rendering:pixelated;display:block;margin:0 auto}
-  .badge{margin-top:12px;padding:9px 12px;border-radius:8px;font-size:13px;
-    background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.26);color:var(--ok)}
-  .badge.diff{background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.3);color:var(--no)}
-  .why{margin-top:12px;padding:11px 13px;border-radius:8px;font-size:13px;color:var(--dim);
-    background:rgba(110,168,254,.07);border:1px solid rgba(110,168,254,.22)}
-  .why b{color:var(--accent);font-size:11px;letter-spacing:.07em;text-transform:uppercase;
-    display:block;margin-bottom:3px}
-  .why code{color:var(--ink)}
-  .err{margin-top:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
-    padding:11px 13px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-  .err .t{color:var(--no);font-weight:650}
+  /* stage: the preview */
+  .stage{flex:1;min-width:0;min-height:0;background:var(--surface);border:1px solid var(--line);
+    border-radius:13px;display:flex;flex-direction:column;overflow:hidden}
+  .idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--faint);gap:10px;text-align:center;padding:20px}
+  .idle .big{font-size:30px;opacity:.35}
 
-  /* feature + milestone lists */
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media(max-width:640px){.grid{grid-template-columns:1fr}}
-  .item{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
-  .item h3{font-size:14px;font-weight:650;margin-bottom:3px}
-  .item p{font-size:12.5px;color:var(--faint);line-height:1.55}
-  .rows{border:1px solid var(--line);border-radius:11px;overflow:hidden}
-  .row{display:flex;align-items:flex-start;gap:11px;padding:12px 16px;font-size:13.5px;
-    border-bottom:1px solid var(--line);background:var(--surface)}
-  .row:last-child{border-bottom:none}
-  .row .m{flex:none;width:17px;font-weight:650;font-size:13px}
-  .row .m.done{color:var(--ok)} .row .m.next{color:var(--faint)}
-  .row .t{flex:1}
-  .row .t span{color:var(--faint);font-size:12.5px;display:block;margin-top:1px}
-  footer{color:var(--faint);font-size:12.5px;border-top:1px solid var(--line);padding-top:20px}
+  .top{flex:none;display:flex;align-items:center;gap:9px;padding:11px 15px;
+    border-bottom:1px solid var(--line)}
+  .top .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .top .lbl{font-weight:650;font-size:14px}
+  .top .fn{color:var(--faint);font-size:12px}
+  .top .num{margin-left:auto;display:flex;gap:12px;color:var(--faint);font-size:11.5px}
+  .top .num b{color:var(--dim);font-weight:600}
+  .ok .dot{background:var(--ok)} .ok .lbl{color:var(--ok)}
+  .no .dot{background:var(--no)} .no .lbl{color:var(--no)}
+
+  .view{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;
+    padding:18px;gap:18px}
+  /* The main preview fills the stage: object-fit scales small images up while
+     keeping their aspect ratio, so a 140px sample is actually visible. */
+  .view .main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+  .view .main img{width:100%;height:100%;object-fit:contain;border-radius:8px;
+    image-rendering:pixelated;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+  .ref{flex:none;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:7px}
+  .ref img{max-width:76px;max-height:76px;opacity:.9}
+  .ref .cap{font-size:10.5px;color:var(--faint);letter-spacing:.05em;text-transform:uppercase}
+  .ref .eq{font-size:11px;color:var(--ok);display:flex;align-items:center;gap:4px}
+  .ref .eq.diff{color:var(--no)}
+
+  .fail{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:22px;text-align:center;gap:9px}
+  .fail .tag{font-size:19px;font-weight:650;color:var(--no)}
+  .fail .msg{color:var(--dim);font-size:13px;max-width:52ch}
+  .fail .thm{font-size:11.5px;color:var(--faint);margin-top:4px}
+  .fail .thm b{color:var(--accent);font-weight:500}
+
+  /* pipeline diagram */
+  .pipe{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:13px;
+    padding:13px 18px;display:flex;align-items:center;gap:0}
+  .node{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+  .node .ring{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);
+    background:var(--bg);display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:var(--faint);transition:.3s;z-index:1}
+  .node .nm{font-size:11px;color:var(--faint);transition:.3s;white-space:nowrap}
+  .link{flex:1;height:2px;background:var(--line);margin:0 -2px;margin-bottom:21px;transition:.3s}
+  .node.pass .ring{border-color:var(--ok);color:var(--ok);background:rgba(74,222,128,.12)}
+  .node.pass .nm{color:var(--dim)}
+  .link.pass{background:var(--ok);opacity:.55}
+  .node.stop .ring{border-color:var(--no);color:var(--no);background:rgba(251,113,133,.14)}
+  .node.stop .nm{color:var(--no)}
+  @media(max-width:620px){.node .nm{display:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div class="brand"><span class="mark"></span>lean-webp</div>
-    <div class="status"><i></i>Research preview</div>
-  </div>
-
-  <h1>WebP decoding with <em>proved</em> memory safety.</h1>
-  <p class="sub">A WebP lossless decoder written in Lean 4. Bounds, termination and
-    malformed input are machine-checked — for every possible input, not only the ones tested.</p>
-
-  <div class="stats">
-    <div class="stat"><div class="v">40</div><div class="l">theorems proved</div></div>
-    <div class="stat"><div class="v">1,000<span class="u"> / 1,000</span></div><div class="l">pixel-identical to libwebp</div></div>
-    <div class="stat"><div class="v">0</div><div class="l">unproved assumptions</div></div>
-  </div>
-
-  <section>
-    <h2>Try it</h2>
-    <div class="drop" id="drop">
-      <b>Drop a .webp file</b> or click to choose — decoded locally, nothing is uploaded
-      <input type="file" id="file" accept=".webp,image/webp" hidden>
+<div class="app">
+  <header>
+    <div class="brand"><span class="mark"></span>lean-webp <small>playground</small></div>
+    <div class="facts">
+      <span class="fact"><b>40</b> theorems proved</span>
+      <span class="fact opt"><b>1,000/1,000</b> identical to libwebp</span>
+      <span class="fact opt"><b>0</b> unproved assumptions</span>
     </div>
-    <div class="chips" id="samples">
-      <button class="chip" data-s="photo.webp"><i class="g"></i>Photo <span>valid</span></button>
-      <button class="chip" data-s="attack-oversubscribed.webp"><i class="b"></i>CVE-2023-4863 pattern <span>malformed table</span></button>
-      <button class="chip" data-s="image-bomb.webp"><i class="b"></i>Image bomb <span>268 MP in 26 bytes</span></button>
-      <button class="chip" data-s="truncated.webp"><i class="b"></i>Truncated <span>cut off mid-stream</span></button>
-      <button class="chip" data-s="extended-container.webp"><i class="b"></i>Extended container <span>out of scope</span></button>
-    </div>
-    <div id="result"></div>
-  </section>
+  </header>
 
-  <section>
-    <h2>What it does</h2>
-    <div class="grid">
-      <div class="item"><h3>Complete lossless decoding</h3>
-        <p>All four transforms, colour cache, backward references and meta prefix codes.</p></div>
-      <div class="item"><h3>Byte-exact with libwebp</h3>
-        <p>Verified against Google's decoder across 1,000 generated images.</p></div>
-      <div class="item"><h3>Proved, not tested</h3>
-        <p>In-bounds access, termination, output size, and refusal of the malformed tables behind CVE-2023-4863.</p></div>
-      <div class="item"><h3>Refuses rather than guesses</h3>
-        <p>Every rejection names its reason and maps to the property that guarantees it.</p></div>
+  <main>
+    <div class="rail">
+      <div class="drop" id="drop">
+        <b>Drop a .webp file</b>or click to choose
+        <input type="file" id="file" accept=".webp,image/webp" hidden>
+      </div>
+      <div class="samples" id="samples">
+        <button class="s" data-s="photo.webp"><i class="g"></i>Photo<span>valid</span></button>
+        <button class="s" data-s="attack-oversubscribed.webp"><i class="b"></i>CVE-2023-4863<span>bad table</span></button>
+        <button class="s" data-s="image-bomb.webp"><i class="b"></i>Image bomb<span>268 MP</span></button>
+        <button class="s" data-s="truncated.webp"><i class="b"></i>Truncated<span>cut off</span></button>
+        <button class="s" data-s="extended-container.webp"><i class="b"></i>Extended<span>out of scope</span></button>
+      </div>
     </div>
-  </section>
 
-  <section>
-    <h2>Status</h2>
-    <div class="rows">
-      <div class="row"><span class="m done">✓</span><span class="t">WebP lossless decoder, complete</span></div>
-      <div class="row"><span class="m done">✓</span><span class="t">Machine-checked proofs<span>No <code>sorry</code>, no <code>native_decide</code>. Lean's kernel re-checks on every build.</span></span></div>
-      <div class="row"><span class="m done">✓</span><span class="t">Conformance against libwebp</span></div>
-      <div class="row"><span class="m next">○</span><span class="t">Performance<span>Roughly 10–25× slower than libwebp. Measured, never proved.</span></span></div>
-      <div class="row"><span class="m next">○</span><span class="t">Extended containers<span>Files wrapping metadata are refused, not decoded.</span></span></div>
-      <div class="row"><span class="m next">○</span><span class="t">Lossy WebP<span>A separate format. Out of scope by design.</span></span></div>
+    <div class="stage" id="stage">
+      <div class="idle">
+        <div class="big">◇</div>
+        <div>Pick a file to decode</div>
+      </div>
     </div>
-  </section>
+  </main>
 
-  <footer>
-    Trusted but unverified: the Lean tools, the C compiler, and this web server.
-    Pixel-equivalence with libwebp is tested, not proved. This removes one class of bug
-    from one widely attacked decoder.<br>
-    <a href="https://www.rfc-editor.org/rfc/rfc9649.html">RFC 9649</a> §3 ·
-    <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-4863">CVE-2023-4863</a> ·
-    see <code>docs/PROOFS.md</code> and <code>LIMITS.md</code>
-  </footer>
+  <div class="pipe" id="pipe"></div>
 </div>
 
 <script>
-const WHY = {
-  invalidHuffman:["Refuses malformed decoding tables","A table claiming more entries than exist is rejected before anything is built. Proved by <code>kraft_condition_of_walk</code> — the shape of CVE-2023-4863."],
-  tooLarge:["Refuses huge images before allocating","The allocating function cannot be called until the size check passes. Proved by <code>decode_rejects_oversize</code>."],
-  truncated:["Never reads past the end of its input","Every read is bounded by the actual data, never by a length the file claims. An out-of-range read does not compile."],
-  badVp8lSignature:["Rejects anything that is not this format","Checked before any of it is interpreted."],
-  unsupportedVersion:["Refuses versions it cannot check","It will not guess at data it does not understand."],
-  invalidReference:["Refuses references pointing outside the image","Backward references are bounds-checked before any copy."],
-  unverifiableContainer:["Refuses rather than guess","This container may wrap data the decoder cannot verify, so it declines instead of passing it on unchecked. A scope decision, not a proof."],
-  notLossless:["Not the format this decoder handles","Lossy WebP is a different format, handed back rather than guessed at."],
-  notWebP:["Not this format","Nothing was decoded."]
+const STAGES = ["Container","Header","Size limit","Decoding tables","Pixels"];
+const THM = {
+  invalidHuffman:"kraft_condition_of_walk",
+  tooLarge:"decode_rejects_oversize",
+  invalidReference:"canonical_lookup_in_range"
 };
-const $=s=>document.querySelector(s), result=$('#result'), drop=$('#drop'), file=$('#file');
+const $=s=>document.querySelector(s), stage=$('#stage'), pipe=$('#pipe');
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
-function render(name,r){
-  let h=`<div class="card"><div class="vd ${r.ok?'ok':'no'}"><span class="dot"></span>`
-    +`${r.ok?'Decoded':'Refused'}<span class="fn">${esc(name)}</span></div><div class="meta">`;
-  if(r.ok) h+=`<span><b>${r.width}×${r.height}</b> px</span>`;
-  if(r.bytes!=null) h+=`<span><b>${r.bytes}</b> bytes in</span>`;
-  if(r.ms!=null) h+=`<span><b>${r.ms} ms</b></span>`;
-  if(!r.ok) h+=`<span>exit <b>${r.exit??'—'}</b></span>`;
-  h+=`</div>`;
-  if(r.ok&&r.png){
-    if(r.ref_png){
-      h+=`<div class="cmp"><div class="pane"><h4>lean-webp</h4><img src="data:image/png;base64,${r.png}" alt="decoded by lean-webp"></div>`
-        +`<div class="pane"><h4>libwebp</h4><img src="data:image/png;base64,${r.ref_png}" alt="decoded by libwebp"></div></div>`
-        +(r.identical?`<div class="badge">Every pixel identical to libwebp.</div>`
-                     :`<div class="badge diff">Output differs from libwebp — that would be a bug.</div>`);
-    } else h+=`<div class="cmp" style="grid-template-columns:1fr"><div class="pane"><h4>lean-webp</h4><img src="data:image/png;base64,${r.png}" alt="decoded"></div></div>`;
-  } else if(!r.ok){
-    h+=`<div class="err"><span class="t">${esc(r.tag)}</span>: ${esc(r.message||'')}\nno memory was written outside the decoder's buffers</div>`;
-    const w=WHY[r.tag];
-    if(w) h+=`<div class="why"><b>Why</b>${w[0]}. ${w[1]}</div>`;
-  }
-  result.innerHTML=h+`</div>`;
+function drawPipe(names, stopAt){
+  // stopAt === null  -> everything passed
+  // stopAt === -1    -> nothing run yet
+  pipe.innerHTML = names.map((n,i)=>{
+    const cls = stopAt===-1 ? '' : (stopAt===null || i<stopAt) ? 'pass' : (i===stopAt ? 'stop' : '');
+    const glyph = cls==='pass' ? '✓' : cls==='stop' ? '✕' : i+1;
+    const link = i<names.length-1
+      ? `<div class="link ${stopAt!==-1 && (stopAt===null || i<stopAt-0) && (stopAt===null||i<stopAt) ? 'pass':''}"></div>` : '';
+    return `<div class="node ${cls}"><div class="ring">${glyph}</div><div class="nm">${n}</div></div>${link}`;
+  }).join('');
 }
-async function send(bytes,name){
-  result.innerHTML=`<div class="card"><div class="meta">decoding ${esc(name)}…</div></div>`;
+drawPipe(STAGES, -1);
+
+function render(name, r){
+  const stages = r.stages || STAGES;
+  if (r.ok){
+    stage.className = 'stage ok';
+    stage.innerHTML =
+      `<div class="top ok"><span class="dot"></span><span class="lbl">Decoded</span>`
+      + `<span class="fn">${esc(name)}</span><span class="num">`
+      + `<span><b>${r.width}×${r.height}</b></span><span><b>${r.bytes}</b> B in</span>`
+      + `<span><b>${r.ms} ms</b></span></span></div>`
+      + `<div class="view">`
+      + (r.png ? `<div class="main"><img src="data:image/png;base64,${r.png}" alt="decoded by lean-webp"></div>` : '')
+      + (r.ref_png ? `<div class="ref"><div class="cap">libwebp</div>`
+          + `<img src="data:image/png;base64,${r.ref_png}" alt="decoded by libwebp">`
+          + `<div class="eq${r.identical?'':' diff'}">${r.identical?'✓ identical':'✕ differs'}</div></div>` : '')
+      + `</div>`;
+  } else {
+    stage.className = 'stage no';
+    const thm = THM[r.tag];
+    stage.innerHTML =
+      `<div class="top no"><span class="dot"></span><span class="lbl">Refused</span>`
+      + `<span class="fn">${esc(name)}</span><span class="num">`
+      + `<span><b>${r.bytes}</b> B in</span><span><b>${r.ms} ms</b></span>`
+      + `<span>exit <b>${r.exit}</b></span></span></div>`
+      + `<div class="fail"><div class="tag mono">${esc(r.tag)}</div>`
+      + `<div class="msg">${esc(r.message||'')}</div>`
+      + (thm ? `<div class="thm">guaranteed by <b class="mono">${thm}</b></div>` : '')
+      + `</div>`;
+  }
+  drawPipe(stages, r.ok ? null : r.stage);
+}
+
+async function send(bytes, name){
+  stage.className='stage';
+  stage.innerHTML=`<div class="idle"><div>decoding ${esc(name)}…</div></div>`;
   try{ render(name, await (await fetch('/decode',{method:'POST',body:bytes})).json()); }
-  catch(e){ result.innerHTML=`<div class="card"><div class="vd no"><span class="dot"></span>Decoder unreachable</div>`
-    +`<div class="meta">Is the server running? ${esc(e)}</div></div>`; }
+  catch(e){
+    stage.innerHTML=`<div class="idle"><div class="big">⚠</div><div>Decoder unreachable — is the server running?</div></div>`;
+    drawPipe(STAGES,-1);
+  }
 }
 const feed=f=>f.arrayBuffer().then(b=>send(b,f.name));
+const drop=$('#drop'), file=$('#file');
 drop.onclick=()=>file.click();
 file.onchange=()=>file.files[0]&&feed(file.files[0]);
 ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,v=>{v.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,v=>{v.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',v=>v.dataTransfer.files[0]&&feed(v.dataTransfer.files[0]));
 $('#samples').addEventListener('click',v=>{
-  const b=v.target.closest('.chip'); if(!b) return;
+  const b=v.target.closest('.s'); if(!b) return;
+  document.querySelectorAll('.s').forEach(x=>x.classList.toggle('on',x===b));
   fetch('/samples/'+b.dataset.s).then(r=>r.arrayBuffer()).then(x=>send(x,b.dataset.s));
 });
 </script>
