@@ -25,9 +25,13 @@ private theorem bytes_le {n : Nat} {pc : PrefixCode n} (t : Option (Lookup8.Tabl
   | none => simp [bytes]
   | some tbl => simp [bytes, tbl.size_eq]
 
-/-- Total packed payload for the five channels of the one selected group. -/
+/-- Sum the actual packed payload lengths of the five optional channel tables. -/
+def Tables.payloadBytes {cs : Nat} {g : GroupCodes cs} (ts : Tables g) : Nat :=
+  bytes ts.green + bytes ts.red + bytes ts.blue + bytes ts.alpha + bytes ts.dist
+
 theorem Tables.payloadBytes_le {cs : Nat} {g : GroupCodes cs} (ts : Tables g) :
-    bytes ts.green + bytes ts.red + bytes ts.blue + bytes ts.alpha + bytes ts.dist ≤ 2560 := by
+    ts.payloadBytes ≤ 2560 := by
+  unfold Tables.payloadBytes
   have := bytes_le ts.green
   have := bytes_le ts.red
   have := bytes_le ts.blue
