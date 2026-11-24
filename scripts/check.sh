@@ -11,3 +11,5 @@ lake build webp-run-expansion-test
 ./.lake/build/bin/webp-run-expansion-test
 lake env lean --run Tests/BurstWide.lean
 lake env lean --run Tests/SubimageWord.lean
+lake env lean --run Tests/GroupSpan.lean
+lake env lean --run Tests/MachinePrepared.lean
