@@ -1,0 +1,6 @@
+diff --git a/LeanWebP/Decoder/WideSymbol.lean b/LeanWebP/Decoder/WideSymbol.lean
+--- a/LeanWebP/Decoder/WideSymbol.lean
++++ b/LeanWebP/Decoder/WideSymbol.lean
+@@ -100 +100 @@
+-private def block {n} (counts : Vector Nat lengthSlots) (syms : Array (Fin n))
++@[inline] private def block {n} (counts : Vector Nat lengthSlots) (syms : Array (Fin n))
