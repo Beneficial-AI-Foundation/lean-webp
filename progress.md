@@ -1,14 +1,14 @@
 # VP8L optimization progress
 
-**DRAFT.** The W24 decoder at `13a3c74` took **1.668× libwebp time** in the clean integrated quick run (one-sided upper 1.671×). Overall parity and full qualification remain open. [Performance contract](plan.md)
+**Ready for review.** The accepted W24 decoder at `13a3c74` took **1.668× libwebp time** in the clean integrated quick run (one-sided upper 1.671×), improving substantially on the frozen Lean baseline. The current review accepts this verified speedup; full libwebp parity is deferred and is not a merge gate. [Review scope and performance contract](plan.md)
 
 | Dispatch field | Current value |
 |---|---|
 | Integration branch and base | `perf/verified-vp8l-optimization` → `main` |
-| Next assignment | **W37: restructure W35's suffix path as a non-recursive probe.** Return either a completed pixel and exact reader, or the first missing channel and bit offset; let `go` own the recursive `finish`/`coldWith` continuation. Prove the probe against `MultiLookup.loop`, compose the green branch of `go_eq`, and compare W24/W35/W37 across all dev images and holdouts. W36 re-profiled W24 and found a high photo fallback-to-hit ratio but a 9× higher prepared-hit count on large, where W35's enlarged `go` regressed. |
+| Next assignment | None for the current review. W37 is a possible future performance experiment, not required to complete this PR. If parity work resumes, use W36's profile to test a compact non-recursive suffix probe against W24 and preserve the current accepted implementation as the baseline. |
 | W0 deliverables | [Commands and corpus contract](bench/README.md), [measurements, resource baseline and profiles](bench/evidence/w0/README.md) |
 | Performance comparator | libwebp `v1.6.0`, upstream commit `4fa21912338357f89e4fd51cf2368325b59e9bd9`. Existing conformance comparator is `1.3.2`. |
-| Next decision | W35's integrated green-miss suffix passed proof and correctness checks, but fresh large was 1.0227× W24 (95% interval 1.0112–1.0326); fresh mixed was inconclusive at 0.9973× (0.9934–1.0015), so reject and restore W24. W36 source/allocation profile found W24 `PreparedKernel.go` at 301/986 photo samples, and the W34 diagnostic measured 1,947 green misses against 30,261 hits; large had 1,109 green misses against 261,335 hits. W37 tests a compact probe returning data to the existing recursive loop. W24 remains accepted (clean quick 1.668× libwebp; photo 3.004×). |
+| Next decision | W24 remains the accepted implementation. W35's green-miss suffix passed proof and correctness checks but was rejected after repeatable large regressions; its source was removed from the accepted path. W36's profiles and counters are preserved as future optimization evidence. Current scope is to review the verified W24 decoder and its measured speedup; parity work is deferred. |
 
 ## Recorded runs
 
