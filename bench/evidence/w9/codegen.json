@@ -1,0 +1,55 @@
+{
+  "lp_lean_x2dwebp_LeanWebP_Fast_PaletteIndex_expand": [
+    "lean_nat_dec_lt",
+    "lean_nat_dec_eq",
+    "lean_nat_pow",
+    "lean_nat_div",
+    "lean_nat_mul",
+    "lean_array_get_size",
+    "lean_nat_sub"
+  ],
+  "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PaletteIndex_0__LeanWebP_Fast_PaletteIndex_colorIndexLoop___at___00LeanWebP_Fast_PaletteIndex_expand_spec__0___redArg": [
+    "lean_nat_mul",
+    "lean_nat_dec_lt",
+    "lean_nat_dec_eq",
+    "lean_nat_div",
+    "lean_nat_mul",
+    "lean_nat_div",
+    "lean_nat_add",
+    "lean_nat_mul",
+    "lean_nat_dec_lt",
+    "lean_nat_mod",
+    "lean_nat_mul",
+    "lean_nat_add",
+    "lean_nat_dec_lt",
+    "lean_nat_add",
+    "lean_nat_add",
+    "lean_nat_add"
+  ],
+  "lp_lean_x2dwebp_LeanWebP_Fast_PaletteIndex_extractIndex___redArg": [
+    "lean_nat_shiftr",
+    "lean_nat_land"
+  ],
+  "lp_lean_x2dwebp___private_LeanWebP_Decoder_Transforms_0__LeanWebP_Transforms_colorIndexLoop___redArg": [
+    "lean_nat_mul",
+    "lean_nat_dec_lt",
+    "lean_nat_dec_eq",
+    "lean_nat_div",
+    "lean_nat_mul",
+    "lean_nat_div",
+    "lean_nat_add",
+    "lean_nat_mul",
+    "lean_nat_dec_lt",
+    "lean_nat_mod",
+    "lean_nat_mul",
+    "lean_nat_pow",
+    "lean_nat_div",
+    "lean_nat_pow",
+    "lean_nat_mod",
+    "lean_nat_add",
+    "lean_nat_dec_lt",
+    "lean_nat_add",
+    "lean_nat_add",
+    "lean_nat_add"
+  ]
+}
