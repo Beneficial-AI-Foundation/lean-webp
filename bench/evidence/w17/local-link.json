@@ -1,0 +1,7 @@
+{
+  "line_context": "      LeanWebP.Transforms.applyAll, List.foldlM_cons, List.foldlM_nil, bind_assoc] <;> rfl",
+  "goals_before": [
+    "case case1\nh : Nat\nst✝ : Stage h\n⊢ Except.ok st✝ = pure st✝"
+  ],
+  "goals_after": []
+}
