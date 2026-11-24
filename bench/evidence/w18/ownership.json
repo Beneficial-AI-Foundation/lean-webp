@@ -1,0 +1,46 @@
+{
+  "aliased_fill": {
+    "fill_pixels": 4,
+    "fill_runs": 1,
+    "fill_shared": 1,
+    "fill_writes": 4,
+    "general_shared": 0,
+    "general_writes": 0,
+    "overlap_runs": 1,
+    "pixels": 4,
+    "runs": 1
+  },
+  "aliased_general": {
+    "fill_pixels": 0,
+    "fill_runs": 0,
+    "fill_shared": 0,
+    "fill_writes": 0,
+    "general_shared": 1,
+    "general_writes": 4,
+    "overlap_runs": 1,
+    "pixels": 4,
+    "runs": 1
+  },
+  "unique_fill": {
+    "fill_pixels": 4,
+    "fill_runs": 1,
+    "fill_shared": 0,
+    "fill_writes": 4,
+    "general_shared": 0,
+    "general_writes": 0,
+    "overlap_runs": 1,
+    "pixels": 4,
+    "runs": 1
+  },
+  "unique_general": {
+    "fill_pixels": 0,
+    "fill_runs": 0,
+    "fill_shared": 0,
+    "fill_writes": 0,
+    "general_shared": 0,
+    "general_writes": 4,
+    "overlap_runs": 1,
+    "pixels": 4,
+    "runs": 1
+  }
+}

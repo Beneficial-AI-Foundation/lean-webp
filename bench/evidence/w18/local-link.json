@@ -1,0 +1,7 @@
+{
+  "line_context": "  rfl'",
+  "goals_before": [
+    "b : ByteArray\nn size width : Nat\nsel : CodeSelector size\nr : BitReader b\npixels : Vector UInt32 n\ncache : ColorCache size\npos : Nat\nhinsert : ColorCache.insert = LeanWebP.ColorCache.insert\nhrun : insertRun = LeanWebP.Pixels.insertRun\nhcopy : WordCopy.copy = Lz77.copyRun\n⊢ decodePixelsWith Lz77.copyRun LeanWebP.ColorCache.insert LeanWebP.Pixels.insertRun width (sel.codesFor width) r pixels\n      cache pos =\n    LeanWebP.Pixels.decodePixels width sel r pixels cache pos"
+  ],
+  "goals_after": []
+}

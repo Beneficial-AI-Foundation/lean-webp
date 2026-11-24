@@ -1,0 +1,74 @@
+{
+  "dev-icon": {
+    "samples": 1009,
+    "copy_samples": 35,
+    "runs": 18,
+    "copied": 222,
+    "fills": 4,
+    "fill_pixels": 26
+  },
+  "dev-large": {
+    "samples": 992,
+    "copy_samples": 93,
+    "runs": 1267,
+    "copied": 795240,
+    "fills": 469,
+    "fill_pixels": 20937
+  },
+  "dev-narrow": {
+    "samples": 980,
+    "copy_samples": 119,
+    "runs": 3,
+    "copied": 1791,
+    "fills": 3,
+    "fill_pixels": 1791
+  },
+  "dev-noise": {
+    "samples": 1004,
+    "copy_samples": 0,
+    "runs": 0,
+    "copied": 0,
+    "fills": 0,
+    "fill_pixels": 0
+  },
+  "dev-palette": {
+    "samples": 992,
+    "copy_samples": 163,
+    "runs": 108,
+    "copied": 18377,
+    "fills": 0,
+    "fill_pixels": 0
+  },
+  "dev-photo": {
+    "samples": 997,
+    "copy_samples": 3,
+    "runs": 530,
+    "copied": 5935,
+    "fills": 194,
+    "fill_pixels": 1966
+  },
+  "dev-sprite": {
+    "samples": 962,
+    "copy_samples": 318,
+    "runs": 10,
+    "copied": 9346,
+    "fills": 7,
+    "fill_pixels": 7586
+  },
+  "dev-texture": {
+    "samples": 1016,
+    "copy_samples": 342,
+    "runs": 28,
+    "copied": 20468,
+    "fills": 0,
+    "fill_pixels": 0
+  },
+  "dev-tiled": {
+    "samples": 995,
+    "copy_samples": 38,
+    "runs": 2428,
+    "copied": 132538,
+    "fills": 297,
+    "fill_pixels": 2042
+  }
+}

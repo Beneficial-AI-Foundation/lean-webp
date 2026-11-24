@@ -1,0 +1,42 @@
+{
+  "c_sha256": "9e52749d5d9ca00f08d4e44357192f1884e15bcc43d6b9fb533cb9297645d8bb",
+  "functions": {
+    "copy": {
+      "array_reads": 1,
+      "array_writes": 0,
+      "backedges": 0,
+      "closure_calls": 0,
+      "recursive_calls": 0,
+      "signature": "lean_object* v_buf_103_, lean_object* v_pos_104_, lean_object* v_dist_105_, lean_object* v_len_106_",
+      "usize_indices": 0
+    },
+    "fill": {
+      "array_reads": 0,
+      "array_writes": 1,
+      "backedges": 1,
+      "closure_calls": 0,
+      "recursive_calls": 0,
+      "signature": "lean_object* v_buf_65_, size_t v_dst_66_, size_t v_stop_67_, uint32_t v_value_68_",
+      "usize_indices": 2
+    },
+    "loop": {
+      "array_reads": 0,
+      "array_writes": 0,
+      "backedges": 1,
+      "closure_calls": 0,
+      "recursive_calls": 0,
+      "signature": "lean_object* v_buf_28_, size_t v_dst_29_, size_t v_dist_30_, size_t v_stop_31_",
+      "usize_indices": 3
+    },
+    "write": {
+      "array_reads": 1,
+      "array_writes": 1,
+      "backedges": 0,
+      "closure_calls": 0,
+      "recursive_calls": 0,
+      "signature": "lean_object* v_buf_1_, size_t v_dst_2_, size_t v_src_3_",
+      "usize_indices": 2
+    }
+  },
+  "object_sha256": "bedc35c914ba80ca8f6d6f02aab80fd17c8007653489f2a58de54d82a7fc6be7"
+}

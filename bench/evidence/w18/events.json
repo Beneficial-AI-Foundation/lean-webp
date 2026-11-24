@@ -1,0 +1,101 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "fill_pixels": 26,
+    "fill_runs": 4,
+    "fill_shared": 0,
+    "fill_writes": 26,
+    "general_shared": 0,
+    "general_writes": 196,
+    "overlap_runs": 4,
+    "pixels": 222,
+    "runs": 18
+  },
+  "bench/corpus/dev-large.webp": {
+    "fill_pixels": 20937,
+    "fill_runs": 469,
+    "fill_shared": 0,
+    "fill_writes": 20937,
+    "general_shared": 0,
+    "general_writes": 774303,
+    "overlap_runs": 606,
+    "pixels": 795240,
+    "runs": 1267
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "fill_pixels": 1791,
+    "fill_runs": 3,
+    "fill_shared": 0,
+    "fill_writes": 1791,
+    "general_shared": 0,
+    "general_writes": 0,
+    "overlap_runs": 3,
+    "pixels": 1791,
+    "runs": 3
+  },
+  "bench/corpus/dev-noise.webp": {
+    "fill_pixels": 0,
+    "fill_runs": 0,
+    "fill_shared": 0,
+    "fill_writes": 0,
+    "general_shared": 0,
+    "general_writes": 0,
+    "overlap_runs": 0,
+    "pixels": 0,
+    "runs": 0
+  },
+  "bench/corpus/dev-palette.webp": {
+    "fill_pixels": 0,
+    "fill_runs": 0,
+    "fill_shared": 0,
+    "fill_writes": 0,
+    "general_shared": 0,
+    "general_writes": 18377,
+    "overlap_runs": 22,
+    "pixels": 18377,
+    "runs": 108
+  },
+  "bench/corpus/dev-photo.webp": {
+    "fill_pixels": 1966,
+    "fill_runs": 194,
+    "fill_shared": 0,
+    "fill_writes": 1966,
+    "general_shared": 0,
+    "general_writes": 3969,
+    "overlap_runs": 194,
+    "pixels": 5935,
+    "runs": 530
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "fill_pixels": 7586,
+    "fill_runs": 7,
+    "fill_shared": 0,
+    "fill_writes": 7586,
+    "general_shared": 0,
+    "general_writes": 1760,
+    "overlap_runs": 9,
+    "pixels": 9346,
+    "runs": 10
+  },
+  "bench/corpus/dev-texture.webp": {
+    "fill_pixels": 0,
+    "fill_runs": 0,
+    "fill_shared": 0,
+    "fill_writes": 0,
+    "general_shared": 0,
+    "general_writes": 20468,
+    "overlap_runs": 15,
+    "pixels": 20468,
+    "runs": 28
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "fill_pixels": 2042,
+    "fill_runs": 297,
+    "fill_shared": 0,
+    "fill_writes": 2042,
+    "general_shared": 0,
+    "general_writes": 130496,
+    "overlap_runs": 305,
+    "pixels": 132538,
+    "runs": 2428
+  }
+}
