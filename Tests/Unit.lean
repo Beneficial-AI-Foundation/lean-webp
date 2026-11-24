@@ -511,13 +511,44 @@ private def crossingGroups : Array (GroupCodes 0) :=
   #[⟨green, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨1, by decide⟩⟩,
     ⟨.single ⟨0, by decide⟩, .single ⟨7, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩⟩]
 
-private def crossingResult (entropy : Array Nat) : String :=
+private def crossingResult (entropy : Array Nat) (usePrepared : Bool := true) : String :=
   let sel : CodeSelector 0 := ⟨crossingGroups, entropy, 1, 2⟩
-  let prepared := Fast.MultiLookup.prepare sel (by change crossingGroups.size ≤ 16; decide)
   let r := BitReader.ofByteArray (bytes [2, 0])
-  match Fast.MultiLookup.loop 3 prepared r (Vector.replicate 6 0) ColorCache.absent 0 with
+  let pixels := Vector.replicate 6 (0 : UInt32)
+  let result := if usePrepared then
+      let prepared := Fast.MultiLookup.prepare sel (by change crossingGroups.size ≤ 16; decide)
+      Fast.MultiLookup.loop 3 prepared r pixels ColorCache.absent 0
+    else Fast.Pixels.decodePixels 3 sel r pixels ColorCache.absent 0
+  match result with
   | .ok (out, tail) => s!"{out.toArray.toList} remaining {tail.bitsRemaining}"
   | .error e => e.val.message
+
+/-- Compare the actual chosen red singleton in the fallback and prepared selectors. -/
+private def selectedReds (entropy : Array Nat) (precision width pos : Nat) : String :=
+  let sel : CodeSelector 0 := ⟨crossingGroups, entropy, precision, 2⟩
+  let prepared := Fast.MultiLookup.prepare sel (by change crossingGroups.size ≤ 16; decide)
+  let red (group : Option (GroupCodes 0)) := match group with
+    | none => "missing"
+    | some g => match g.red with
+      | .single sym => toString sym.val
+      | .canonical .. => "canonical"
+  let fallback := Fast.Pixels.selectGroup sel width pos
+  let lookup := (prepared.select width pos).map Fast.MultiLookup.PreparedGroup.codes
+  s!"{red fallback} / {red lookup}"
+
+private def entropySelectorChecks : List Check :=
+  [ expectEq "zero precision selects group zero without an entropy entry"
+      (selectedReds #[] 0 0 (2^80)) "0 / 0"
+  , expectEq "zero width gives row zero and leaves the position as the column"
+      (selectedReds #[0, 1] 1 0 2) "7 / 7"
+  , expectEq "both selectors cross a tile row at non-power-of-two width"
+      (selectedReds #[0, 0, 1] 1 3 6) "7 / 7"
+  , expectEq "both selectors retain full precision for very wide images"
+      (selectedReds #[0, 0, 0, 1] 1 (2^80) (2^81 + 2)) "7 / 7"
+  , expectEq "very large precision selects the first entropy tile"
+      (selectedReds #[1] (2^80) 7 (2^100)) "7 / 7"
+  , expectEq "missing entropy tile yields no group" (selectedReds #[0] 1 3 6) "missing / missing"
+  , expectEq "out-of-range entropy ID yields no group" (selectedReds #[65535] 1 3 0) "missing / missing" ]
 
 private def multiLookupChecks : IO (List Check) := do
   let data ← IO.FS.readBinFile "bench/corpus/dev-photo.webp"
@@ -532,6 +563,10 @@ private def multiLookupChecks : IO (List Check) := do
   return [
     expectEq "run crosses tile and row, then singleton consumes zero bits"
       (crossingResult #[0, 1]) "[0, 0, 0, 0, 0, 458752] remaining 14",
+    expectEq "fallback reselects after an overlapping run crosses a row and tile"
+      (crossingResult #[0, 1] false) "[0, 0, 0, 0, 0, 458752] remaining 14",
+    expectEq "fallback reports the exact missing group error after a crossing run"
+      (crossingResult #[0, 65535] false) missingGroup,
     expectEq "invalid group after crossing run" (crossingResult #[0, 65535]) missingGroup,
     expectEq "missing entropy tile after crossing run" (crossingResult #[0]) missingGroup,
     expectEq "accept the inclusive group and setup limits"
@@ -547,7 +582,7 @@ private def multiLookupChecks : IO (List Check) := do
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
-                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks
+                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ entropySelectorChecks
                 ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
   let failures := checks.filterMap id
   for f in failures do
