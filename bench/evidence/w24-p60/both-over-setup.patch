@@ -1,0 +1,854 @@
+--- /dev/null
++++ b/LeanWebP/Decoder/Fast/DeferredCache.lean
+@@ -0,0 +1,260 @@
++import LeanWebP.Decoder.Fast.Pixels
++
++namespace LeanWebP.Fast.DeferredCache
++open LeanWebP.Spec
++
++/-- Exact reference cache: committed slots followed by every pending pixel in raster order. -/
++def pending {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (mark pos : Nat)
++    (hm : mark ≤ pos) (hp : pos ≤ n) :=
++  LeanWebP.Pixels.insertRun c v mark (pos-mark) (by omega)
++
++private theorem fold_bits {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (p k : Nat)
++    (he : p+k ≤ n) : (LeanWebP.Pixels.insertRun c v p k he).bits = c.bits := by
++  induction k generalizing c p with
++  | zero => rfl
++  | succ k ih =>
++    rw [LeanWebP.Pixels.insertRun, ih]
++    unfold LeanWebP.ColorCache.insert
++    split <;> rfl
++
++private theorem fold_append {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (s a b : Nat)
++    (he : s+(a+b) ≤ n) :
++    LeanWebP.Pixels.insertRun c v s (a+b) he =
++    LeanWebP.Pixels.insertRun (LeanWebP.Pixels.insertRun c v s a (by omega)) v (s+a) b (by omega) := by
++  induction a generalizing s c with
++  | zero => simp [LeanWebP.Pixels.insertRun]
++  | succ a ih =>
++    simp only [Nat.succ_add, LeanWebP.Pixels.insertRun]
++    simpa only [Nat.add_assoc, Nat.add_comm 1, Nat.add_right_comm] using
++      ih (c.insert v[s]) (s+1) (by omega)
++
++private theorem pending_split {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (s p k : Nat)
++    (hs : s ≤ p) (he : p+k ≤ n) :
++    pending c v s (p+k) (by omega) he =
++    LeanWebP.Pixels.insertRun (pending c v s p hs (by omega)) v p k he := by
++  have h := fold_append c v s (p-s) k (by omega)
++  simpa only [show s+(p-s) = p by omega, pending, show p+k-s = p-s+k by omega] using h
++
++private theorem fold_congr {n cs} (c : ColorCache cs) (v u : Vector UInt32 n) (s k : Nat)
++    (he : s+k ≤ n) (same : ∀ i (hi : i < n), s ≤ i → i < s+k → v[i] = u[i]) :
++    LeanWebP.Pixels.insertRun c v s k he = LeanWebP.Pixels.insertRun c u s k he := by
++  induction k generalizing s c with
++  | zero => rfl
++  | succ k ih =>
++    simp only [LeanWebP.Pixels.insertRun, same s (by omega) (by omega) (by omega)]
++    exact ih _ _ (by omega) (fun i hi lo lt => same i hi (by omega) (by omega))
++
++private theorem pending_put {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (s p : Nat)
++    (hs : s ≤ p) (hp : p < n) (px : UInt32) :
++    pending c (v.set p px) s (p+1) (by omega) (by omega) = (pending c v s p hs (by omega)).insert px := by
++  rw [pending_split c _ s p 1 hs, LeanWebP.Pixels.insertRun, LeanWebP.Pixels.insertRun]
++  simp only [Vector.getElem_set_self]
++  congr 1
++  apply fold_congr
++  intro i hi lo lt
++  simp [show p ≠ i by omega]
++
++private theorem copy_before {n} (v : Vector UInt32 n) (p d : Nat) (hd : 0 < d) (hb : d ≤ p)
++    (k : Nat) (he : p+k ≤ n) (i : Nat) (hi : i < p) :
++    (Lz77.copyRun v p d hd hb k he)[i]'(by omega) = v[i] := by
++  induction k generalizing p v with
++  | zero => rfl
++  | succ k ih =>
++    rw [Lz77.copyRun, ih]
++    · simp [show p ≠ i by omega]
++    · omega
++
++private theorem pending_copy {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (s p d : Nat)
++    (hs : s ≤ p) (hd : 0 < d) (hb : d ≤ p) (k : Nat) (he : p+k ≤ n) :
++    let out := Lz77.copyRun v p d hd hb k he
++    pending c out s (p+k) (by omega) he =
++    LeanWebP.Pixels.insertRun (pending c v s p hs (by omega)) out p k he := by
++  dsimp only
++  rw [pending_split c _ s p k hs]
++  congr 1
++  apply fold_congr
++  intro i hi lo lt
++  exact copy_before v p d hd hb k he i (by omega)
++
++/-- Check at most eight pending pixels, newest first. -/
++abbrev limit : Nat := 8
++
++def search {n} (v : Vector UInt32 n) (bits key : Nat) (p : Nat) (hp : p ≤ n) :
++    (k : Nat) → k ≤ p → Option UInt32
++  | 0, _ => none
++  | k+1, hk =>
++    let px := v[p-1]'(by omega)
++    if Fast.ColorCache.hashKey px bits = key then some px
++    else search v bits key (p-1) (by omega) k (by omega)
++
++private theorem lookup_insert {cs} (c : ColorCache cs) (px : UInt32) (key : Nat) (hk : key < cs) :
++    (c.insert px).lookup key hk =
++    if Fast.ColorCache.hashKey px c.bits = key then px else c.lookup key hk := by
++  have hz : cs ≠ 0 := by omega
++  simp only [LeanWebP.ColorCache.insert, LeanWebP.ColorCache.lookup, hz, dite_false,
++    Fast.ColorCache.hashKey_eq_ref, Vector.getElem_set]
++
++theorem search_sound {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (key : Nat) (hk : key < cs)
++    (s p k : Nat) (hs : s ≤ p) (hp : p ≤ n) (hbound : k ≤ p-s) (px : UInt32)
++    (hit : search v c.bits key p hp k (by omega) = some px) :
++    (pending c v s p hs hp).lookup key hk = px := by
++  induction k generalizing p with
++  | zero => simp [search] at hit
++  | succ k ih =>
++    have prev : p-1+1 = p := by omega
++    have parts := pending_split c v s (p-1) 1 (by omega) (by omega)
++    simp only [prev] at parts
++    rw [parts, LeanWebP.Pixels.insertRun, LeanWebP.Pixels.insertRun, lookup_insert]
++    simp only [pending, fold_bits]
++    rw [search] at hit
++    split at hit <;> rename_i found
++    · simpa [found] using hit
++    · simp only [found, ite_false]
++      exact ih (p-1) (by omega) (by omega) (by omega) hit
++
++/-- The marker and committed cache are the only extra state retained across tokens.
++A cache reference that misses the small search commits all older pending pixels. -/
++def loop {b : ByteArray} {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize)
++    (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cacheSize)
++    (mark pos : Nat) (hm : mark ≤ pos) (hn : pos ≤ n) :
++    Except ClosedError (Vector UInt32 n × BitReader b) :=
++  if hdone : n ≤ pos then .ok (pixels, r)
++  else
++    have hpos : pos < n := by omega
++    match codes.green.decodeSymbol r with
++    | .error e => .error e
++    | .ok (greenSym, r₁) =>
++        match classifyGreen greenSym with
++        | .literal green =>
++            match codes.red.decodeSymbol r₁ with
++            | .error e => .error e
++            | .ok (red, r₂) =>
++                match codes.blue.decodeSymbol r₂ with
++                | .error e => .error e
++                | .ok (blue, r₃) =>
++                    match codes.alpha.decodeSymbol r₃ with
++                    | .error e => .error e
++                    | .ok (alpha, r₄) =>
++                        let argb :=
++                          (UInt32.ofNat alpha.val <<< 24) |||
++                          (UInt32.ofNat red.val <<< 16) |||
++                          (green <<< 8) |||
++                          UInt32.ofNat blue.val
++                        loop width codes r₄ (pixels.set pos argb hpos) cache mark (pos+1) (by omega) (by omega)
++        | .cacheRef key hkey =>
++            let k := min limit (pos-mark)
++            match search pixels cache.bits key pos hn k (by dsimp [k]; omega) with
++            | some argb =>
++              loop width codes r₁ (pixels.set pos argb hpos) cache mark (pos+1) (by omega) (by omega)
++            | none =>
++              let flushed := RunSlots.insertRun cache pixels mark (pos-mark) (by omega)
++              let argb := flushed.lookup key hkey
++              loop width codes r₁ (pixels.set pos argb hpos) flushed pos (pos+1) (by omega) (by omega)
++        | .lengthCode sym hsym =>
++            have hdistAlphabet : sym < numDistanceCodes :=
++              Nat.lt_of_lt_of_le hsym (by decide)
++            match Lz77.prefixValue sym hdistAlphabet r₁ with
++            | .error e => .error e
++            | .ok (len, r₂) =>
++                match codes.dist.decodeSymbol r₂ with
++                | .error e => .error e
++                | .ok (distSym, r₃) =>
++                    match Lz77.prefixValue distSym.val distSym.isLt r₃ with
++                    | .error e => .error e
++                    | .ok (planeCode, r₄) =>
++                        let dist :=
++                          Lz77.planeCodeToDistance width planeCode.val planeCode.property
++                        if hback : dist ≤ pos then
++                          if hend : pos + len.val ≤ n then
++                            have hd : 0 < dist :=
++                              Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
++                            let copied := WordCopy.copy pixels pos dist hd hback len.val hend
++                            have hlen : 0 < len.val := len.property
++                            loop width codes r₄ copied cache mark (pos+len.val) (by omega) hend
++                          else
++                            .error (ClosedError.invalidReference
++                              "a backward reference would copy past the end of the image")
++                        else
++                          .error (ClosedError.invalidReference
++                            "a backward reference points before the start of the image")
++termination_by n - pos
++decreasing_by all_goals omega
++
++/-- Bisimulation holds for every starting vector, committed cache, marker and cursor,
++including stale slots whose contents hash to a different key. -/
++theorem loop_eq_ref {b : ByteArray} {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
++    (codes : GroupCodes cs) (selected : ∀ i, sel.codesFor width i = some codes)
++    (r : BitReader b) (v : Vector UInt32 n) (base eager : ColorCache cs)
++    (mark pos : Nat) (hm : mark ≤ pos) (hn : pos ≤ n)
++    (inv : pending base v mark pos hm hn = eager) :
++    loop width codes r v base mark pos hm hn =
++    LeanWebP.Pixels.decodePixels width sel r v eager pos := by
++  subst eager
++  rw [loop, LeanWebP.Pixels.decodePixels]
++  split
++  · rfl
++  · simp only [selected]
++    cases hg : codes.green.decodeSymbol r with
++    | error e => rfl
++    | ok gr =>
++      obtain ⟨g, rr⟩ := gr
++      simp only
++      cases hc : classifyGreen g with
++      | literal green =>
++        simp only
++        cases hr : codes.red.decodeSymbol rr with
++        | error e => rfl
++        | ok redR =>
++          obtain ⟨red,r2⟩ := redR
++          simp only
++          cases hb : codes.blue.decodeSymbol r2 with
++          | error e => rfl
++          | ok blueR =>
++            obtain ⟨blue,r3⟩ := blueR
++            simp only
++            cases ha : codes.alpha.decodeSymbol r3 with
++            | error e => rfl
++            | ok alphaR =>
++              obtain ⟨alpha,r4⟩ := alphaR
++              simp only
++              apply loop_eq_ref width sel codes selected
++              exact pending_put .. 
++      | cacheRef key hkey =>
++        simp only
++        split
++        next px found =>
++          have val := search_sound base v key hkey mark pos (min limit (pos-mark))
++            hm hn (Nat.min_le_right ..) px found
++          rw [← val]
++          apply loop_eq_ref width sel codes selected
++          exact pending_put ..
++        next =>
++          rw [RunSlots.insertRun_eq_ref]
++          change loop _ _ _ (v.set pos ((pending base v mark pos hm hn).lookup key hkey))
++              (pending base v mark pos hm hn) pos (pos+1) _ _ = _
++          apply loop_eq_ref width sel codes selected
++          simpa only [pending, Nat.sub_self, LeanWebP.Pixels.insertRun] using
++            pending_put (pending base v mark pos hm hn) v pos pos (Nat.le_refl _) (by omega)
++              ((pending base v mark pos hm hn).lookup key hkey)
++      | lengthCode sym hsym =>
++        simp only
++        cases hl : Lz77.prefixValue sym (Nat.lt_of_lt_of_le hsym (by decide)) rr with
++        | error e => rfl
++        | ok lenR =>
++          obtain ⟨len,r2⟩ := lenR
++          simp only
++          cases hd : codes.dist.decodeSymbol r2 with
++          | error e => rfl
++          | ok distR =>
++            obtain ⟨distSym,r3⟩ := distR
++            simp only
++            cases hv : Lz77.prefixValue distSym.val distSym.isLt r3 with
++            | error e => rfl
++            | ok planeR =>
++              obtain ⟨plane,r4⟩ := planeR
++              simp only
++              repeat' first | rfl | (rw [WordCopy.copy_eq]; apply loop_eq_ref width sel codes selected; exact pending_copy ..) | split
++termination_by n-pos
++decreasing_by all_goals omega
++
++end LeanWebP.Fast.DeferredCache
+--- /dev/null
++++ b/LeanWebP/Decoder/Fast/DeferredGreen.lean
+@@ -0,0 +1,181 @@
++import LeanWebP.Decoder.Fast.DeferredCache
++import LeanWebP.Decoder.Fast.GreenPixels
++import LeanWebP.Decoder.Fast.EncodedGreen
++namespace LeanWebP.GreenFuseCopy
++open LeanWebP.Spec
++variable {b : ByteArray}
++
++private theorem copy_map (f : α → β) (buf : Vector α n) (pos d : Nat) (hd : 0 < d)
++    (hb : d ≤ pos) (k : Nat) (he : pos+k ≤ n) :
++    Lz77.copyRun (buf.map f) pos d hd hb k he = (Lz77.copyRun buf pos d hd hb k he).map f := by
++  induction k generalizing buf pos with
++  | zero => rfl
++  | succ k ih =>
++    simp only [Lz77.copyRun, Vector.getElem_map, ← Vector.map_set]
++    apply ih
++
++private abbrev restore := Transforms.addGreenToBlueAndRed
++
++/-- Only a cache probe needs the encoded channels of an already restored pixel. -/
++def reverseSearch {n} (v : Vector UInt32 n) (bits key : Nat) (p : Nat) (hp : p ≤ n) :
++    (k : Nat) → k ≤ p → Option UInt32
++  | 0, _ => none
++  | k+1, hk =>
++    let px := encoded (v[p-1]'(by omega))
++    if Fast.ColorCache.hashKey px bits = key then some px
++    else reverseSearch v bits key (p-1) (by omega) k (by omega)
++
++theorem reverseSearch_eq {n} (v : Vector UInt32 n) (bits key p : Nat) (hp : p ≤ n)
++    (k : Nat) (hk : k ≤ p) :
++    reverseSearch (v.map restore) bits key p hp k hk =
++      Fast.DeferredCache.search v bits key p hp k hk := by
++  induction k generalizing p with
++  | zero => rfl
++  | succ k ih =>
++    simp only [reverseSearch, Fast.DeferredCache.search, Vector.getElem_map, restore, encoded_restore]
++    split
++    · rfl
++    · apply ih
++
++/-- On a cache miss only the pending prefix is converted back to encoded colors. -/
++def flushEncoded {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (p : Nat) :
++    (k : Nat) → p+k ≤ n → ColorCache cs
++  | 0, _ => c
++  | k+1, h =>
++    flushEncoded (Fast.ColorCache.insert c (encoded (v[p]'(by omega)))) v (p+1) k (by omega)
++
++theorem flushEncoded_eq {n cs} (c : ColorCache cs) (v : Vector UInt32 n) (p k : Nat) (h : p+k ≤ n) :
++    flushEncoded c (v.map restore) p k h = Fast.RunSlots.insertRun c v p k h := by
++  rw [Fast.RunSlots.insertRun_eq_ref]
++  induction k generalizing c p with
++  | zero => rfl
++  | succ k ih =>
++    simp only [flushEncoded, Vector.getElem_map, restore, encoded_restore,
++      Fast.ColorCache.insert_eq_ref, LeanWebP.Pixels.insertRun]
++    apply ih
++
++def deferred {b : ByteArray} {n cacheSize : Nat} (width : Nat) (codes : GroupCodes cacheSize)
++    (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cacheSize)
++    (mark pos : Nat) (hm : mark ≤ pos) (hn : pos ≤ n) :
++    Except ClosedError (Vector UInt32 n × BitReader b) :=
++  if hdone : n ≤ pos then .ok (pixels, r)
++  else
++    have hpos : pos < n := by omega
++    match codes.green.decodeSymbol r with
++    | .error e => .error e
++    | .ok (greenSym, r₁) =>
++        match classifyGreen greenSym with
++        | .literal green =>
++            match codes.red.decodeSymbol r₁ with
++            | .error e => .error e
++            | .ok (red, r₂) =>
++                match codes.blue.decodeSymbol r₂ with
++                | .error e => .error e
++                | .ok (blue, r₃) =>
++                    match codes.alpha.decodeSymbol r₃ with
++                    | .error e => .error e
++                    | .ok (alpha, r₄) =>
++                        let argb :=
++                          (UInt32.ofNat alpha.val <<< 24) |||
++                          (UInt32.ofNat red.val <<< 16) |||
++                          (green <<< 8) |||
++                          UInt32.ofNat blue.val
++                        deferred width codes r₄ (pixels.set pos (restore argb) hpos) cache mark (pos+1) (by omega) (by omega)
++        | .cacheRef key hkey =>
++            let k := min Fast.DeferredCache.limit (pos-mark)
++            match reverseSearch pixels cache.bits key pos hn k (by dsimp [k]; omega) with
++            | some argb =>
++              deferred width codes r₁ (pixels.set pos (restore argb) hpos) cache mark (pos+1) (by omega) (by omega)
++            | none =>
++              let flushed := flushEncoded cache pixels mark (pos-mark) (by omega)
++              let argb := flushed.lookup key hkey
++              deferred width codes r₁ (pixels.set pos (restore argb) hpos) flushed pos (pos+1) (by omega) (by omega)
++        | .lengthCode sym hsym =>
++            have hdistAlphabet : sym < numDistanceCodes :=
++              Nat.lt_of_lt_of_le hsym (by decide)
++            match Lz77.prefixValue sym hdistAlphabet r₁ with
++            | .error e => .error e
++            | .ok (len, r₂) =>
++                match codes.dist.decodeSymbol r₂ with
++                | .error e => .error e
++                | .ok (distSym, r₃) =>
++                    match Lz77.prefixValue distSym.val distSym.isLt r₃ with
++                    | .error e => .error e
++                    | .ok (planeCode, r₄) =>
++                        let dist :=
++                          Lz77.planeCodeToDistance width planeCode.val planeCode.property
++                        if hback : dist ≤ pos then
++                          if hend : pos + len.val ≤ n then
++                            have hd : 0 < dist :=
++                              Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
++                            let copied := WordCopy.copy pixels pos dist hd hback len.val hend
++                            have hlen : 0 < len.val := len.property
++                            deferred width codes r₄ copied cache mark (pos+len.val) (by omega) hend
++                          else
++                            .error (ClosedError.invalidReference
++                              "a backward reference would copy past the end of the image")
++                        else
++                          .error (ClosedError.invalidReference
++                            "a backward reference points before the start of the image")
++termination_by n - pos
++decreasing_by all_goals omega
++
++theorem deferred_eq {n cs} (w : Nat) (g : GroupCodes cs) (r : BitReader b) (v : Vector UInt32 n)
++    (c : ColorCache cs) (mark pos : Nat) (hm : mark ≤ pos) (hn : pos ≤ n) :
++    deferred w g r (v.map restore) c mark pos hm hn =
++    (Fast.DeferredCache.loop w g r v c mark pos hm hn).map LeanWebP.GreenPixels.greenResult := by
++  rw [deferred,Fast.DeferredCache.loop]
++  by_cases done : n ≤ pos
++  · simp only [done, ↓reduceDIte]; rfl
++  · simp only [done, ↓reduceDIte]
++    cases hg : g.green.decodeSymbol r with
++    | error e => rfl
++    | ok gr =>
++      obtain ⟨green, rr⟩ := gr
++      simp only
++      cases hc : classifyGreen green with
++      | literal val =>
++        simp only
++        cases hr : g.red.decodeSymbol rr with
++        | error e => rfl
++        | ok redR =>
++          obtain ⟨red,r2⟩ := redR
++          simp only
++          cases hb : g.blue.decodeSymbol r2 with
++          | error e => rfl
++          | ok blueR =>
++            obtain ⟨blue,r3⟩ := blueR
++            simp only
++            cases ha : g.alpha.decodeSymbol r3 with
++            | error e => rfl
++            | ok alphaR =>
++              obtain ⟨alpha,r4⟩ := alphaR
++              simp only [← Vector.map_set]
++              apply deferred_eq
++      | cacheRef key hk =>
++        simp only [reverseSearch_eq]
++        split
++        next px found => simp only [found, ← Vector.map_set]; apply deferred_eq
++        next missed => simp only [missed, flushEncoded_eq, ← Vector.map_set]; apply deferred_eq
++      | lengthCode sym hs =>
++        simp only
++        cases hl : Lz77.prefixValue sym (Nat.lt_of_lt_of_le hs (by decide)) rr with
++        | error e => rfl
++        | ok lr =>
++          obtain ⟨len,r2⟩ := lr
++          simp only
++          cases hd : g.dist.decodeSymbol r2 with
++          | error e => rfl
++          | ok dr =>
++            obtain ⟨d,r3⟩ := dr
++            simp only
++            cases hv : Lz77.prefixValue d.val d.isLt r3 with
++            | error e => rfl
++            | ok er =>
++              obtain ⟨plane,r4⟩ := er
++              simp only
++              repeat' first | rfl | (rw [WordCopy.copy_eq, copy_map, WordCopy.copy_eq]; apply deferred_eq) | split
++termination_by n-pos
++decreasing_by all_goals omega
++
++end LeanWebP.GreenFuseCopy
+--- /dev/null
++++ b/LeanWebP/Decoder/Fast/EncodedGreen.lean
+@@ -0,0 +1,161 @@
++/- Invert the packed subtract-green restoration, for encoded-domain cache updates. -/
++import LeanWebP.Decoder.Transforms
++namespace LeanWebP.GreenFuseCopy
++@[inline] def encoded (pixel : UInt32) : UInt32 :=
++  let g : UInt32 := (pixel >>> 8) &&& 0xff
++  let redBlue : UInt32 := ((pixel &&& (0x00ff00ff : UInt32)) ||| (0x01000100 : UInt32)) - ((g <<< 16) ||| g)
++  (pixel &&& 0xff00ff00) ||| (redBlue &&& 0x00ff00ff)
++
++private abbrev lane (x : UInt32) (i : Nat) := x.toBitVec.extractLsb' i 8
++private abbrev pack (a r g b : BitVec 8) : BitVec 32 := a ++ r ++ g ++ b
++
++private theorem packIndex (a r g b : BitVec 8) (i : Nat) :
++    (pack a r g b).getLsbD i =
++      (if i < 8 then b.getLsbD i else if i-8 < 8 then g.getLsbD (i-8)
++       else if i-8-8 < 8 then r.getLsbD (i-8-8) else a.getLsbD (i-8-8-8)) := by
++  unfold pack
++  rw [BitVec.getLsbD_append (x := a ++ r ++ g) (y := b),
++      BitVec.getLsbD_append (x := a ++ r) (y := g), BitVec.getLsbD_append (x := a) (y := r)]
++local macro "prove_lanes" : tactic => `(tactic|
++  (apply BitVec.eq_of_getLsbD_eq
++   intro i hi
++   rw [packIndex]
++   have choices : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 ∨ i=8 ∨ i=9 ∨ i=10 ∨ i=11 ∨ i=12 ∨ i=13 ∨ i=14 ∨ i=15 ∨ i=16 ∨ i=17 ∨ i=18 ∨ i=19 ∨ i=20 ∨ i=21 ∨ i=22 ∨ i=23 ∨ i=24 ∨ i=25 ∨ i=26 ∨ i=27 ∨ i=28 ∨ i=29 ∨ i=30 ∨ i=31 := by omega
++   rcases choices with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
++   all_goals subst i
++   all_goals simp +decide [pack, lane, BitVec.getElem_append, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb',
++     BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and, BitVec.getLsbD_or]))
++
++private theorem lanesRB (x : UInt32) :
++    (x &&& 0x00ff00ff).toBitVec = pack 0 (lane x 16) 0 (lane x 0) := by prove_lanes
++
++private theorem lanesGuard (x : UInt32) :
++    ((x &&& 0x00ff00ff) ||| 0x01000100).toBitVec = pack 1 (lane x 16) 1 (lane x 0) := by prove_lanes
++
++private theorem lanesGreen (x : UInt32) :
++    (let g := (x >>> 8) &&& 0xff; (g <<< 16 ||| g)).toBitVec =
++      pack 0 (lane x 8) 0 (lane x 8) := by prove_lanes
++
++private theorem lanesMerge (x y : UInt32) :
++    ((x &&& 0xff00ff00) ||| (y &&& 0x00ff00ff)).toBitVec =
++      pack (lane x 24) (lane y 16) (lane x 8) (lane y 0) := by prove_lanes
++
++private theorem lanesAll (x : UInt32) :
++    x.toBitVec = pack (lane x 24) (lane x 16) (lane x 8) (lane x 0) := by prove_lanes
++
++private abbrev bytesValue (a r g b : Nat) := a*16777216 + r*65536 + g*256 + b
++
++private theorem packNat (a r g b : BitVec 8) :
++    (pack a r g b).toNat = bytesValue a.toNat r.toNat g.toNat b.toNat := by
++  unfold pack
++  rw [BitVec.toNat_append_eq_mul_add (a ++ r ++ g) b,
++      BitVec.toNat_append_eq_mul_add (a ++ r) g, BitVec.toNat_append_eq_mul_add a r]
++  simp [bytesValue,Nat.add_mul,Nat.mul_assoc]
++
++local macro "lane_nats" : tactic => `(tactic|
++  (simp only [packNat] at *
++   simp [lane, Nat.shiftRight_eq_div_pow, bytesValue] at *))
++private theorem mergeNat (x y : UInt32) :
++    ((x &&& 0xff00ff00) ||| (y &&& 0x00ff00ff)).toNat =
++      bytesValue (x.toNat/16777216%256) (y.toNat/65536%256) (x.toNat/256%256) (y.toNat%256) := by
++  have e := congrArg BitVec.toNat (lanesMerge x y)
++  lane_nats
++  omega
++
++private theorem rbNat (x : UInt32) : (x &&& 0x00ff00ff).toNat = (x.toNat/65536%256)*65536 + x.toNat%256 := by
++  have e := congrArg BitVec.toNat (lanesRB x)
++  lane_nats
++  omega
++
++private theorem guardNat (x : UInt32) :
++    ((x &&& 0x00ff00ff) ||| 0x01000100).toNat = 16777472 + (x.toNat/65536%256)*65536 + x.toNat%256 := by
++  have e := congrArg BitVec.toNat (lanesGuard x)
++  lane_nats
++  omega
++
++private theorem greenNat (x : UInt32) :
++    (let g := (x >>> 8) &&& 0xff; g <<< 16 ||| g).toNat = (x.toNat/256%256)*65537 := by
++  have e := congrArg BitVec.toNat (lanesGreen x)
++  lane_nats
++  omega
++
++private abbrev digit (v scale : Nat) := v/scale%256
++
++private theorem originalDigits (x : UInt32) :
++    x.toNat = bytesValue (digit x.toNat 16777216) (digit x.toNat 65536) (digit x.toNat 256) (x.toNat%256) := by
++  have e := congrArg BitVec.toNat (lanesAll x)
++  unfold digit
++  lane_nats
++  exact e
++
++private theorem twoDigits (hi lo : Nat) (h : lo < 65536) :
++    digit (hi*65536+lo) 65536 = hi%256 ∧ (hi*65536+lo)%256 = lo%256 := by
++  constructor
++  · unfold digit
++    rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by decide), Nat.div_eq_of_lt h, Nat.zero_add]
++  · rw [show hi*65536 = (hi*256)*256 by simp [Nat.mul_assoc], Nat.mul_add_mod_self_right]
++
++private theorem packedDigits (a r g b : Nat) (ha : a<256) (hr : r<256)
++    (hg : g<256) (hb : b<256) :
++    digit (bytesValue a r g b) 16777216 = a ∧ digit (bytesValue a r g b) 65536 = r ∧
++      digit (bytesValue a r g b) 256 = g ∧ (bytesValue a r g b)%256 = b := by
++  unfold digit bytesValue
++  have H (hi lo d : Nat) (hd : 0<d) (hlt : lo<d) : (hi*d+lo)/d=hi := by
++    rw [Nat.add_comm,Nat.add_mul_div_right _ _ hd,Nat.div_eq_of_lt hlt,Nat.zero_add]
++  have A : a*16777216+r*65536+g*256+b = a*16777216+(r*65536+g*256+b) := by omega
++  have R : a*16777216+r*65536+g*256+b = (a*256+r)*65536+(g*256+b) := by simp [Nat.add_mul,Nat.mul_assoc,Nat.add_assoc]
++  have G : a*16777216+r*65536+g*256+b = ((a*256+r)*256+g)*256+b := by simp [Nat.add_mul,Nat.mul_assoc,Nat.add_assoc]
++  refine ⟨?_,?_,?_,?_⟩
++  · rw [A,H _ _ _ (by decide) (by omega),Nat.mod_eq_of_lt ha]
++  · rw [R,H _ _ _ (by decide) (by omega),Nat.mul_add_mod_self_right,Nat.mod_eq_of_lt hr]
++  · rw [G,H _ _ _ (by decide) hb,Nat.mul_add_mod_self_right,Nat.mod_eq_of_lt hg]
++  · rw [G,Nat.mul_add_mod_self_right,Nat.mod_eq_of_lt hb]
++
++private theorem plusParts (r g b : Nat) (hr : r<256) (hg : g<256) (hb : b<256) :
++    let v := (r*65536+b+g*65537)%4294967296
++    digit v 65536 = (r+g)%256 ∧ v%256=(b+g)%256 := by
++  dsimp only
++  rw [Nat.mod_eq_of_lt (by omega),show r*65536+b+g*65537=(r+g)*65536+(b+g) by omega]
++  exact twoDigits _ _ (by omega)
++
++private theorem minusParts (r g b : Nat) (hr : r<256) (hg : g<256) (hb : b<256) :
++    let v := (4294967296-g*65537+(16777472+r*65536+b))%4294967296
++    digit v 65536=(r+256-g)%256 ∧ v%256=(b+256-g)%256 := by
++  dsimp only
++  have E : 4294967296-g*65537+(16777472+r*65536+b) =
++      ((r+256-g)*65536+(b+256-g))+4294967296 := by omega
++  rw [E,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
++  exact twoDigits _ _ (by omega)
++
++/-- Recover each encoded red/blue byte modulo 256, leaving alpha and green intact. -/
++theorem encoded_restore (x : UInt32) : encoded (Transforms.addGreenToBlueAndRed x) = x := by
++  let a := digit x.toNat 16777216
++  let r := digit x.toNat 65536
++  let g := digit x.toNat 256
++  let b := x.toNat%256
++  have ha : a<256 := Nat.mod_lt _ (by decide)
++  have hr : r<256 := Nat.mod_lt _ (by decide)
++  have hg : g<256 := Nat.mod_lt _ (by decide)
++  have hb : b<256 := Nat.mod_lt _ (by decide)
++  let y := Transforms.addGreenToBlueAndRed x
++  have fwd : y.toNat = bytesValue a ((r+g)%256) g ((b+g)%256) := by
++    simp only [y,Transforms.addGreenToBlueAndRed,mergeNat,UInt32.toNat_add,rbNat,greenNat]
++    obtain ⟨hi,lo⟩ := plusParts r g b hr hg hb
++    unfold digit at hi
++    rw [hi,lo]
++  obtain ⟨ya,yr,yg,yb⟩ := packedDigits a ((r+g)%256) g ((b+g)%256) ha
++    (Nat.mod_lt _ (by decide)) hg (Nat.mod_lt _ (by decide))
++  rw [←fwd] at ya yr yg yb
++  obtain ⟨mr,mb⟩ := minusParts ((r+g)%256) g ((b+g)%256)
++    (Nat.mod_lt _ (by decide)) hg (Nat.mod_lt _ (by decide))
++  have cancel (u : Nat) (hu : u<256) : ((u+g)%256+256-g)%256=u := by omega
++  apply UInt32.toNat_inj.mp
++  change (encoded y).toNat = x.toNat
++  simp only [encoded,mergeNat,UInt32.toNat_sub,guardNat,greenNat]
++  change bytesValue (digit y.toNat 16777216) _ (digit y.toNat 256) _ = _
++  simp only [digit] at ya yr yg yb mr mb
++  unfold digit
++  rw [ya,yr,yg,yb,mr,mb,cancel r hr,cancel b hb]
++  exact (originalDigits x).symm
++
++end LeanWebP.GreenFuseCopy
+--- a/LeanWebP/Decoder/Fast/Stream.lean
++++ b/LeanWebP/Decoder/Fast/Stream.lean
+@@ -1,3 +1,4 @@
++import LeanWebP.Decoder.Fast.DeferredGreen
+ import LeanWebP.Decoder.Fast.SubimageWord
+ import LeanWebP.Reference
+ import LeanWebP.Decoder.Fast.GreenPixels
+@@ -53,12 +54,24 @@
+ def decodeTopPixels {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
+     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
+   if cs = 0 then PreparedKernel.decodeAbsent width sel r pixels cache pos
++  else if h : sel.precision = 0 ∧ sel.groups.size = 1 ∧
++      2048 ≤ n-pos ∧ 4*r.bitsRemaining ≤ n-pos then
++    DeferredCache.loop width sel.groups[0] r pixels cache pos pos (by omega) (by omega)
+   else CachedLookup.decode width sel r pixels cache pos
+ 
+ theorem decodeTopPixels_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
+     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
+     decodeTopPixels width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
+-  simp [decodeTopPixels, PreparedKernel.decodeAbsent_eq_ref, CachedLookup.decode_eq_ref]
++  unfold decodeTopPixels
++  split
++  · exact PreparedKernel.decodeAbsent_eq_ref ..
++  · split
++    next h =>
++      apply DeferredCache.loop_eq_ref
++      · intro i
++        simp [CodeSelector.codesFor, h.1, Array.getElem?_eq_getElem (show 0 < sel.groups.size by omega)]
++      · simp [DeferredCache.pending, LeanWebP.Pixels.insertRun]
++    next => exact CachedLookup.decode_eq_ref ..
+ 
+ private def readSelector (width height cacheSize : Nat) (useMeta : UInt32) (r : BitReader b) :
+     Except ClosedError (CodeSelector cacheSize × BitReader b) :=
+@@ -173,6 +186,8 @@
+       if sel.precision = 0 ∧ rd.bitsRemaining < 10240 then
+         GreenPixels.loop w (hz ▸ sel) rd px 0
+       else (decodeTopPixels w sel rd px cache 0).map GreenPixels.greenResult
++    else if admitted : sel.precision = 0 ∧ sel.groups.size = 1 ∧ 2048 ≤ w*h ∧ 4*rd.bitsRemaining ≤ w*h then
++      GreenFuseCopy.deferred w sel.groups[0] rd px cache 0 0 (Nat.le_refl _) (Nat.zero_le _)
+     else (decodeTopPixels w sel rd px cache 0).map GreenPixels.greenResult
+ 
+ private theorem greenTop_eq (w h : Nat) (r : BitReader b) :
+@@ -199,7 +214,21 @@
+           simpa only [Vector.map_replicate, show Transforms.addGreenToBlueAndRed 0 = 0 by decide,
+             decodeTopPixels_eq_ref] using eq
+         · rfl
+-      next => rfl
++      next hc =>
++        split
++        next admitted =>
++          let start := Vector.replicate (w*h) (0 : UInt32)
++          let group := sel.groups[0]'(by omega)
++          have e := GreenFuseCopy.deferred_eq w group rd start cc 0 0 (Nat.le_refl _) (Nat.zero_le _)
++          have selected : ∀ i, sel.codesFor w i = some group := by
++            intro i
++            simp [group,CodeSelector.codesFor,admitted.1,Array.getElem?_eq_getElem (show 0 < sel.groups.size by omega)]
++          have raw := DeferredCache.loop_eq_ref w sel group selected rd start cc cc 0 0 (Nat.le_refl _) (Nat.zero_le _) (by
++            simp [DeferredCache.pending, LeanWebP.Pixels.insertRun])
++          rw [raw] at e
++          simpa only [start, group, Vector.map_replicate, show Transforms.addGreenToBlueAndRed 0 = 0 by decide,
++            decodeTopPixels_eq_ref] using e
++        next => rfl
+ 
+ open LeanWebP.Transforms
+ 
+--- /dev/null
++++ b/Tests/DeferredCache.lean
+@@ -0,0 +1,66 @@
++import LeanWebP
++open LeanWebP LeanWebP.Spec LeanWebP.Fast.DeferredCache
++
++private def group (green : PrefixCode (greenAlphabetSize 4)) : GroupCodes 4 :=
++  ⟨green, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨255, by decide⟩,
++    .single ⟨0, by decide⟩⟩
++
++private def two (a b : Nat) : IO (GroupCodes 4) := do
++  let lens : Vector Nat (greenAlphabetSize 4) := Vector.ofFn (fun i => if i.val == a || i.val == b then 1 else 0)
++  match PrefixCode.build lens with
++  | .ok code => return group code
++  | .error e => throw (IO.userError (reprStr e.val))
++
++private def obs {b n} : Except ClosedError (Vector UInt32 n × BitReader b) →
++    Sum DecodeError (Array UInt32 × Nat)
++  | .error e => .inl e.val
++  | .ok (v,r) => .inr (v.toArray,r.pos)
++
++private def check {b : ByteArray} {n : Nat} (g : GroupCodes 4) (r : BitReader b)
++    (v : Vector UInt32 n) (c : ColorCache 4) (m p : Nat) (hm : m ≤ p) (hp : p ≤ n)
++    (w : Nat) (name : String) (want : Option (Array UInt32 × Nat) := none) : IO Unit := do
++  let got := obs (loop w g r v c m p hm hp)
++  let expected := obs (Pixels.decodePixels w (singleGroup g) r v (pending c v m p hm hp) p)
++  unless got == expected do throw (IO.userError s!"{name}: {repr got} vs {repr expected}")
++  if let some fields := want then
++    unless got == .inr fields do throw (IO.userError s!"{name}: {repr got} vs {repr fields}")
++
++def main : IO Unit := do
++  let c : ColorCache 4 := {ColorCache.empty 2 (by decide) with slots := #v[77,0,53,99]}
++  let copyHit ← two 259 281
++  let twoKeys ← two 280 281
++  let raw := BitReader.ofByteArray (ByteArray.mk #[2])
++  check copyHit raw #v[3,4,79,79,79,79,79] c 2 2 (by decide) (by decide) 2
++    "distance two, four-pixel overlap; newest collision wins" (some (#[3,4,3,4,3,4,4],2))
++  let v := #v[(3:UInt32),5,5,5,5,5,5,5,5,5,44]
++  let key := group (.single ⟨281,by decide⟩)
++  unless search v 2 1 10 (by decide) 8 (by decide) == none do
++    throw (IO.userError "search exceeded eight-pixel limit")
++  check key raw v c 0 10 (by decide) (by decide) 2
++    "ninth or older collision forces complete prefix flush" (some (#[3,5,5,5,5,5,5,5,5,5,3],0))
++  check twoKeys (BitReader.ofByteArray (ByteArray.mk #[1])) #v[96,97] c 0 0 (by decide) (by decide) 1
++    "untouched slot one resolves to zero; that returned pixel overwrites slot zero" (some (#[0,0],2))
++  let shared := #v[(3 : UInt32),4,79,79,79,79,79]
++  let alias := shared.toArray
++  check copyHit raw shared c 2 2 (by decide) (by decide) 2 "shared overlapping output"
++  unless alias == #[3,4,79,79,79,79,79] && c.slots == #v[77,0,53,99] do
++    throw (IO.userError "live vector or cache alias changed")
++  let bytes := ByteArray.mk #[0x42,0x00,0xab]
++  for offset in [:9] do
++    if h : offset ≤ 8 then
++      let tail : BitReader bytes := ⟨1,2,offset,by decide,by decide,by omega⟩
++      check copyHit tail shared c 2 2 (by decide) (by decide) 2 "short logical window"
++  let multi ← two 259 281
++  let literal ← two 37 281
++  let mut count := 0
++  for n in [:20] do
++    let v : Vector UInt32 n := Vector.ofFn (fun i => i.val.toUInt32*0x12345679)
++    for p in [:n+1] do
++      for m in [:p+1] do
++        if hs : m ≤ p then
++          if he : p ≤ n then
++            for b in [ByteArray.empty,ByteArray.mk #[0x55],ByteArray.mk #[0xde,0xa2]] do
++              for g in [multi,literal,twoKeys,key] do
++                check g (BitReader.ofByteArray b) v c m p hs he (1+p%5) "arbitrary-start differential"
++                count := count+1
++  IO.println s!"{count} arbitrary-start output/cursor/error comparisons and three directed cache scenarios passed"
+--- /dev/null
++++ b/Tests/DeferredGreen.lean
+@@ -0,0 +1,86 @@
++import LeanWebP
++open LeanWebP LeanWebP.Spec LeanWebP.Fast.DeferredCache
++
++private def group (green : PrefixCode (greenAlphabetSize 4)) : GroupCodes 4 :=
++  ⟨green, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨255, by decide⟩,
++    .single ⟨0, by decide⟩⟩
++
++private def two (a b : Nat) : IO (GroupCodes 4) := do
++  let lens : Vector Nat (greenAlphabetSize 4) := Vector.ofFn (fun i => if i.val == a || i.val == b then 1 else 0)
++  match PrefixCode.build lens with
++  | .ok code => return group code
++  | .error e => throw (IO.userError (reprStr e.val))
++
++private def obs {b n} : Except ClosedError (Vector UInt32 n × BitReader b) →
++    Sum DecodeError (Array UInt32 × Nat)
++  | .error e => .inl e.val
++  | .ok (v,r) => .inr (v.toArray,r.pos)
++
++private def check {b : ByteArray} {n : Nat} (g : GroupCodes 4) (r : BitReader b)
++    (v : Vector UInt32 n) (c : ColorCache 4) (m p : Nat) (hm : m ≤ p) (hp : p ≤ n)
++    (w : Nat) (name : String) (want : Option (Array UInt32 × Nat) := none) : IO Unit := do
++  let got := obs (loop w g r v c m p hm hp)
++  let expected := obs (Pixels.decodePixels w (singleGroup g) r v (pending c v m p hm hp) p)
++  let saved := v
++  let mapped := v.map Transforms.addGreenToBlueAndRed
++  let restored := GreenFuseCopy.deferred w g r mapped c m p hm hp
++  let spec := Pixels.decodePixels w (singleGroup g) r v (pending c v m p hm hp) p
++  match restored,spec with
++  | .ok (x,r1), .ok (y,r2) =>
++    unless x == y.map Transforms.addGreenToBlueAndRed && r1.start == r2.start && r1.limit == r2.limit && r1.pos == r2.pos do
++      throw (IO.userError s!"{name} restored vector or cursor differs")
++  | .error a, .error b =>
++    unless a.toError == b.toError do throw (IO.userError s!"{name} restored error payload differs")
++  | _, _ => throw (IO.userError s!"{name} restored disposition differs")
++  unless mapped == saved.map Transforms.addGreenToBlueAndRed do throw (IO.userError s!"{name} mutated alias")
++  unless got == expected do throw (IO.userError s!"{name}: {repr got} vs {repr expected}")
++  if let some fields := want then
++    unless got == .inr fields do throw (IO.userError s!"{name}: {repr got} vs {repr fields}")
++
++def main : IO Unit := do
++  let c : ColorCache 4 := {ColorCache.empty 2 (by decide) with slots := #v[77,0,53,99]}
++  let copyHit ← two 259 281
++  let twoKeys ← two 280 281
++  let raw := BitReader.ofByteArray (ByteArray.mk #[2])
++  check copyHit raw #v[3,4,79,79,79,79,79] c 2 2 (by decide) (by decide) 2
++    "distance two, four-pixel overlap; newest collision wins" (some (#[3,4,3,4,3,4,4],2))
++  let v := #v[(3:UInt32),5,5,5,5,5,5,5,5,5,44]
++  let key := group (.single ⟨281,by decide⟩)
++  unless search v 2 1 10 (by decide) 8 (by decide) == none do
++    throw (IO.userError "search exceeded eight-pixel limit")
++  check key raw v c 0 10 (by decide) (by decide) 2
++    "ninth or older collision forces complete prefix flush" (some (#[3,5,5,5,5,5,5,5,5,5,3],0))
++  check twoKeys (BitReader.ofByteArray (ByteArray.mk #[1])) #v[96,97] c 0 0 (by decide) (by decide) 1
++    "untouched slot one resolves to zero; that returned pixel overwrites slot zero" (some (#[0,0],2))
++  let shared := #v[(3 : UInt32),4,79,79,79,79,79]
++  let alias := shared.toArray
++  check copyHit raw shared c 2 2 (by decide) (by decide) 2 "shared overlapping output"
++  unless alias == #[3,4,79,79,79,79,79] && c.slots == #v[77,0,53,99] do
++    throw (IO.userError "live vector or cache alias changed")
++  let bytes := ByteArray.mk #[0x42,0x00,0xab]
++  for offset in [:9] do
++    if h : offset ≤ 8 then
++      let tail : BitReader bytes := ⟨1,2,offset,by decide,by decide,by omega⟩
++      check copyHit tail shared c 2 2 (by decide) (by decide) 2 "short logical window"
++  for argb in [0,0xffffffff,0xff01ff00,0x807ffffe,0x100ff01,0x800000ff] do
++    unless GreenFuseCopy.encoded (Transforms.addGreenToBlueAndRed argb) == argb do
++      throw (IO.userError "green inversion across channel carry")
++  let empty := ColorCache.empty 2 (by decide)
++  check twoKeys raw #v[0,0] empty 0 0 (by decide) (by decide) 1 "initial empty slots"
++  let startPast := obs (Fast.decodeTopPixels 1 (singleGroup copyHit) raw shared c 12)
++  unless startPast == obs (Pixels.decodePixels 1 (singleGroup copyHit) raw shared c 12) do
++    throw (IO.userError "out-of-bounds starting cursor changed the fallback")
++  let multi ← two 259 281
++  let literal ← two 37 281
++  let mut count := 0
++  for n in [:20] do
++    let v : Vector UInt32 n := Vector.ofFn (fun i => i.val.toUInt32*0x12345679)
++    for p in [:n+1] do
++      for m in [:p+1] do
++        if hs : m ≤ p then
++          if he : p ≤ n then
++            for b in [ByteArray.empty,ByteArray.mk #[0x55],ByteArray.mk #[0xde,0xa2]] do
++              for g in [multi,literal,twoKeys,key] do
++                check g (BitReader.ofByteArray b) v c m p hs he (1+p%5) "arbitrary-start differential"
++                count := count+1
++  IO.println s!"{count} raw and restored arbitrary-start output/cursor/error comparisons and three directed cache scenarios passed"
+--- a/scripts/axioms.lean
++++ b/scripts/axioms.lean
+@@ -186,3 +186,9 @@
+ #print axioms LeanWebP.Fast.PaletteIndex.mappedLoop
+ #print axioms LeanWebP.Fast.PixelMap.map_eq
+ #print axioms LeanWebP.Fast.LiteralBurst.stepWith_eq_ordered
++#print axioms LeanWebP.Fast.DeferredCache.search_sound
++#print axioms LeanWebP.Fast.DeferredCache.loop_eq_ref
++#print axioms LeanWebP.GreenFuseCopy.encoded_restore
++#print axioms LeanWebP.GreenFuseCopy.reverseSearch_eq
++#print axioms LeanWebP.GreenFuseCopy.flushEncoded_eq
++#print axioms LeanWebP.GreenFuseCopy.deferred_eq
+--- a/scripts/check.sh
++++ b/scripts/check.sh
+@@ -20,3 +20,5 @@
+ lake env lean --run Tests/PaletteMap.lean
+ lake env lean --run Tests/PixelMap.lean
+ lake env lean --run Tests/SpeculativeLiteral.lean
++lake env lean --run Tests/DeferredCache.lean
++lake env lean --run Tests/DeferredGreen.lean

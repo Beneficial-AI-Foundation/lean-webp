@@ -1,0 +1,311 @@
+✔ [1/171] Built LeanWebP.Error (132ms)
+✔ [2/171] Built LeanWebP.Spec.Image (78ms)
+✔ [3/171] Built LeanWebP.Spec.Huffman (95ms)
+✔ [6/179] Built LeanWebP.Error:c.o (59ms)
+✔ [8/179] Built LeanWebP.Spec.Image:c.o (20ms)
+✔ [10/179] Built LeanWebP.Spec.Format (108ms)
+✔ [12/179] Built LeanWebP.Spec.Huffman:c.o (26ms)
+✔ [13/179] Built LeanWebP.Spec.Format:c.o (46ms)
+✔ [14/179] Built LeanWebP.Decoder.Limits (84ms)
+✔ [15/179] Built LeanWebP.Decoder.Riff (108ms)
+✔ [16/179] Built LeanWebP.Decoder.ColorCache (108ms)
+✔ [20/179] Built LeanWebP.Decoder.Transforms (320ms)
+✔ [22/179] Built LeanWebP.Decoder.Limits:c.o (24ms)
+✔ [23/179] Built LeanWebP.Decoder.Riff:c.o (41ms)
+✔ [24/179] Built LeanWebP.Decoder.ColorCache:c.o (32ms)
+✔ [25/179] Built LeanWebP.Decoder.Transforms:c.o (147ms)
+✔ [26/179] Built LeanWebP.Decoder.BitReader (101ms)
+✔ [27/179] Built LeanWebP.Decoder.Fast.PixelMap (133ms)
+✔ [28/179] Built LeanWebP.Decoder.Fast.CrossColor (223ms)
+✔ [30/179] Built LeanWebP.Decoder.BitReader:c.o (37ms)
+✔ [31/179] Built LeanWebP.Decoder.Fast.EncodedGreen (898ms)
+✔ [35/179] Built LeanWebP.Decoder.Fast.CrossColor:c.o (27ms)
+✔ [36/179] Built LeanWebP.Decoder.Fast.PixelMap:c.o (24ms)
+✔ [37/179] Built LeanWebP.Decoder.Fast.EncodedGreen:c.o (63ms)
+✔ [38/179] Built LeanWebP.Decoder.Lz77 (116ms)
+⚠ [39/179] Built LeanWebP.Decoder.PrefixCode (290ms)
+warning: LeanWebP/Decoder/PrefixCode.lean:146:24: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:156:28: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:158:28: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:180:25: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:154:36: This simp argument is unused:
+  reduceDIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hlen, dite_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:156:37: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:158:38: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_false] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:271:5: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [40/179] Built LeanWebP.Decoder.Peek8 (230ms)
+✔ [44/179] Built LeanWebP.Decoder.Fast.PaletteIndex (235ms)
+✔ [46/179] Built LeanWebP.Decoder.PrefixCode:c.o (72ms)
+✔ [47/179] Built LeanWebP.Decoder.Lz77:c.o (40ms)
+✔ [48/179] Built LeanWebP.Decoder.Peek8:c.o (26ms)
+✔ [49/179] Built LeanWebP.Decoder.Fast.PaletteIndex:c.o (94ms)
+✔ [50/179] Built LeanWebP.Decoder.Fast.WordCopy (269ms)
+⚠ [51/179] Built LeanWebP.Decoder.CodeLengths (164ms)
+warning: LeanWebP/Decoder/CodeLengths.lean:48:5: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [52/179] Built LeanWebP.Proofs.PrefixCodes (200ms)
+✔ [53/179] Built LeanWebP.Decoder.Fast.SimpleCode (238ms)
+✔ [54/179] Built LeanWebP.Decoder.Fast.FusedBuilder (319ms)
+✔ [55/179] Built LeanWebP.Decoder.BulkWindow (3.5s)
+✔ [56/179] Built LeanWebP.Decoder.SmallBits (810ms)
+✔ [57/179] Built LeanWebP.Decoder.PreparedWord (8.8s)
+✔ [58/179] Built LeanWebP.Decoder.Lookup8 (1.1s)
+✔ [61/179] Built LeanWebP.Decoder.Fast.WordCopy:c.o (38ms)
+✔ [67/179] Built LeanWebP.Decoder.Fast.Transforms (2.6s)
+✔ [71/179] Built LeanWebP.Decoder.CodeLengths:c.o (98ms)
+✔ [72/179] Built LeanWebP.Decoder.Fast.SimpleCode:c.o (24ms)
+✔ [73/179] Built LeanWebP.Proofs.PrefixCodes:c.o (15ms)
+✔ [74/179] Built LeanWebP.Decoder.Fast.FusedBuilder:c.o (64ms)
+✔ [75/179] Built LeanWebP.Decoder.BulkWindow:c.o (32ms)
+✔ [76/179] Built LeanWebP.Decoder.PreparedWord:c.o (35ms)
+✔ [77/179] Built LeanWebP.Decoder.SmallBits:c.o (27ms)
+✔ [78/179] Built LeanWebP.Decoder.Lookup8:c.o (144ms)
+✔ [79/179] Built LeanWebP.Decoder.Fast.Transforms:c.o (448ms)
+✔ [80/179] Built LeanWebP.Decoder.Pixels (193ms)
+✔ [81/179] Built LeanWebP.Decoder.Fast.StreamBuckets (151ms)
+✔ [82/179] Built LeanWebP.Decoder.Fast.PrefixCode (152ms)
+✔ [83/179] Built LeanWebP.Decoder.Fast.LengthReservoir (674ms)
+✔ [85/179] Built LeanWebP.Decoder.WideSymbol (306ms)
+✔ [90/179] Built LeanWebP.Decoder.Pixels:c.o (106ms)
+✔ [91/179] Built LeanWebP.Decoder.Fast.PrefixCode:c.o (24ms)
+✔ [92/179] Built LeanWebP.Decoder.Fast.StreamBuckets:c.o (29ms)
+✔ [93/179] Built LeanWebP.Decoder.Fast.LengthReservoir:c.o (130ms)
+✔ [94/179] Built LeanWebP.Decoder.WideSymbol:c.o (115ms)
+✔ [95/179] Built LeanWebP.Decoder.BulkLiteral (201ms)
+⚠ [96/179] Built LeanWebP.Reference (138ms)
+warning: LeanWebP/Reference.lean:206:55: Variable name `hw` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hw
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [97/179] Built LeanWebP.Decoder.Fast.RunSlots (218ms)
+✔ [100/179] Built LeanWebP.Decoder.Fast.StreamedDescriptors (824ms)
+✔ [103/179] Built LeanWebP.Decoder.BulkLiteral:c.o (74ms)
+✔ [104/179] Built LeanWebP.Decoder.Fast.RunSlots:c.o (34ms)
+✔ [105/179] Built LeanWebP.Reference:c.o (124ms)
+✔ [106/179] Built LeanWebP.Decoder.Fast.StreamedDescriptors:c.o (141ms)
+✔ [107/179] Built LeanWebP.Decoder.Fast.GreenPixels (348ms)
+✔ [108/179] Built LeanWebP.Decoder.Fast.Pixels (196ms)
+✔ [111/179] Built LeanWebP.Decoder.Fast.CodeLengths (232ms)
+✔ [113/179] Built LeanWebP.Decoder.Fast.GreenPixels:c.o (100ms)
+✔ [114/179] Built LeanWebP.Decoder.Fast.Pixels:c.o (157ms)
+✔ [115/179] Built LeanWebP.Decoder.Fast.CodeLengths:c.o (115ms)
+✔ [116/179] Built LeanWebP.Decoder.Fast.SubimageWord (414ms)
+✔ [117/179] Built LeanWebP.Decoder.Fast.LookupPixels (502ms)
+✔ [118/179] Built LeanWebP.Decoder.Fast.DeferredCache (611ms)
+✔ [122/179] Built LeanWebP.Decoder.Fast.SubimageWord:c.o (170ms)
+✔ [123/179] Built LeanWebP.Decoder.Fast.LookupPixels:c.o (170ms)
+✔ [124/179] Built LeanWebP.Decoder.Fast.DeferredCache:c.o (116ms)
+✔ [125/179] Built LeanWebP.Decoder.Fast.LiteralBurst (703ms)
+✔ [126/179] Built LeanWebP.Decoder.Fast.DeferredGreen (494ms)
+✔ [129/179] Built LeanWebP.Decoder.Fast.LiteralBurst:c.o (184ms)
+✔ [130/179] Built LeanWebP.Decoder.Fast.DeferredGreen:c.o (118ms)
+✔ [131/179] Built LeanWebP.Decoder.Fast.BurstDecode (556ms)
+✔ [133/179] Built LeanWebP.Decoder.Fast.BurstDecode:c.o (127ms)
+✔ [134/179] Built LeanWebP.Decoder.Fast.MultiLookup (411ms)
+✔ [136/179] Built LeanWebP.Decoder.Fast.MultiLookup:c.o (147ms)
+✔ [137/179] Built LeanWebP.Decoder.Fast.PreparedKernel (1.2s)
+✔ [139/179] Built LeanWebP.Decoder.Fast.PreparedKernel:c.o (399ms)
+✔ [140/179] Built LeanWebP.Decoder.Fast.CachedLookup (109ms)
+✔ [142/179] Built LeanWebP.Decoder.Fast.CachedLookup:c.o (60ms)
+✔ [143/179] Built LeanWebP.Decoder.Fast.Stream (256ms)
+✔ [145/179] Built LeanWebP.Decoder.Fast.Stream:c.o (171ms)
+✔ [146/179] Built LeanWebP.Decoder.Decode (76ms)
+✔ [148/179] Built LeanWebP.Decoder.Decode:c.o (23ms)
+✔ [149/179] Built Bench.Bindings (70ms)
+✔ [150/179] Built LeanWebP.Proofs.SizeLimits (78ms)
+✔ [151/179] Built LeanWebP.Proofs.Terminates (66ms)
+✔ [152/179] Built LeanWebP.Proofs.OutputSize (69ms)
+✔ [153/179] Built LeanWebP.Proofs.NoPanic (67ms)
+✔ [157/179] Built LeanWebP.Proofs.OutputSize:c.o (15ms)
+✔ [159/179] Built LeanWebP.Proofs.SizeLimits:c.o (19ms)
+✔ [161/179] Built Bench.Bindings:c.o (25ms)
+✔ [162/179] Built LeanWebP.Proofs.NoPanic:c.o (15ms)
+✔ [163/179] Built LeanWebP.Proofs.Terminates:c.o (14ms)
+✔ [164/179] Built LeanWebP.Proofs (66ms)
+✔ [166/179] Built Bench:static (2ms)
+✔ [167/179] Built LeanWebP.Proofs:c.o (17ms)
+✔ [168/179] Built LeanWebP (65ms)
+✔ [170/179] Built LeanWebP:c.o (18ms)
+✔ [171/179] Built Cli.Main (102ms)
+✔ [172/179] Built LeanWebP:static (4ms)
+✔ [173/179] Built Tests.Unit (631ms)
+✔ [176/179] Built Cli.Main:c.o (66ms)
+✔ [177/179] Built Tests.Unit:c.o (888ms)
+✔ [178/179] Built «webp-verify»:exe (52ms)
+✔ [179/179] Built «webp-test»:exe (54ms)
+Build completed successfully (179 jobs).
+⚠ [16/175] Replayed LeanWebP.Decoder.PrefixCode
+warning: LeanWebP/Decoder/PrefixCode.lean:146:24: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:156:28: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:158:28: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:180:25: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:154:36: This simp argument is unused:
+  reduceDIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hlen, dite_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:156:37: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:158:38: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_false] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:271:5: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [18/175] Replayed LeanWebP.Decoder.CodeLengths
+warning: LeanWebP/Decoder/CodeLengths.lean:48:5: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [36/175] Replayed LeanWebP.Reference
+warning: LeanWebP/Reference.lean:206:55: Variable name `hw` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hw
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Build completed successfully (175 jobs).
+55 release modules checked; 177 allowlisted axiom reports
+all 323 unit checks passed
+29824 complete output/error comparisons, 65 transform sequences, error priority passed
+256 representable shift-pair and map-availability comparisons with frozen passed
+35840 plain/fused scalar comparisons plus explicit wrap and partial-row checks passed
+⚠ [14/47] Replayed LeanWebP.Decoder.PrefixCode
+warning: LeanWebP/Decoder/PrefixCode.lean:146:24: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:156:28: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:158:28: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: LeanWebP/Decoder/PrefixCode.lean:180:25: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanWebP/Decoder/PrefixCode.lean:154:36: This simp argument is unused:
+  reduceDIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hlen, dite_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:156:37: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_true] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:158:38: This simp argument is unused:
+  reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hover, if_false] at hwalk
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanWebP/Decoder/PrefixCode.lean:271:5: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [16/47] Replayed LeanWebP.Decoder.CodeLengths
+warning: LeanWebP/Decoder/CodeLengths.lean:48:5: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [44/47] Built Tests.RunExpansion (118ms)
+✔ [46/47] Built Tests.RunExpansion:c.o (115ms)
+✔ [47/47] Built «webp-run-expansion-test»:exe (52ms)
+Build completed successfully (47 jobs).
+108552 complete-vector comparisons passed
+41 burst cases matched frozen output, error and cursor, including short-only and extended contracts
+5 subimage windows and their truncations plus 8 direct loop regressions passed
+1048633 same-group positions checked including tails, tile ends and row transitions
+8960 complete prepared/frozen results and two singleton capacity checks passed
+4764 complete cache folds, 48 overlap cases and 24 full tagged result/cursor comparisons; ownership, hash and machine boundaries passed
+6912 transformed pixel-loop comparisons passed, including selectors, typed errors, entire mapped vectors and reader bounds
+2048 frozen entry comparisons passed across 8 canonical codes including oversubscription and holes
+19 streamed descriptor edge cases passed
+2700 palette expansion comparisons passed against frozen Lean
+684 shared-input and full-vector comparisons passed
+80 byte-width, continuation, alpha and bounded-reader cases passed
+18480 arbitrary-start output/cursor/error comparisons and three directed cache scenarios passed
+18480 raw and restored arbitrary-start output/cursor/error comparisons and three directed cache scenarios passed
+28 manifest records
+1000/1000 matched libwebp exactly
