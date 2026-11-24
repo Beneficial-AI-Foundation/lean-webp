@@ -1,0 +1,89 @@
+{
+  "source_head": "505dd0190b58880ab8df3f57c3d5cd37f3d1b98e",
+  "source_sha256": "c7f385cf83da41dc79917e137691d613803ea53e39e3a3fec0959b052a7255e2",
+  "manifest_sha256": "ac45cebc54901540c3eb581eb8de58d9c8a6e640485b97246a367e50aa4d9219",
+  "diagnostic_runner_sha256": "9ba02908feb6aac73838b4f887078e1449459847d24c7666c41a2f70bbfd0cbd",
+  "images": {
+    "bench/corpus/dev-large.webp": {
+      "repetitions": 180,
+      "decodes_including_warmup": 181,
+      "counts": {
+        "hit": 47301635,
+        "miss_alpha": 0,
+        "miss_blue": 0,
+        "miss_red": 181,
+        "miss_green": 200729,
+        "span_end": 1650358,
+        "refill_checks": 6804152,
+        "refill_success": 6804152,
+        "refill_fallback": 0
+      },
+      "per_decode": {
+        "hit": 261335.0,
+        "miss_alpha": 0.0,
+        "miss_blue": 0.0,
+        "miss_red": 1.0,
+        "miss_green": 1109.0,
+        "span_end": 9118.0,
+        "refill_checks": 37592.0,
+        "refill_success": 37592.0,
+        "refill_fallback": 0.0
+      },
+      "output_sum_matches_w24": true
+    },
+    "bench/corpus/dev-photo.webp": {
+      "repetitions": 750,
+      "decodes_including_warmup": 751,
+      "counts": {
+        "hit": 22726011,
+        "miss_alpha": 0,
+        "miss_blue": 407042,
+        "miss_red": 441588,
+        "miss_green": 1462197,
+        "span_end": 6375990,
+        "refill_checks": 7053392,
+        "refill_success": 7052641,
+        "refill_fallback": 751
+      },
+      "per_decode": {
+        "hit": 30261.0,
+        "miss_alpha": 0.0,
+        "miss_blue": 542.0,
+        "miss_red": 588.0,
+        "miss_green": 1947.0,
+        "span_end": 8490.0,
+        "refill_checks": 9392.0,
+        "refill_success": 9391.0,
+        "refill_fallback": 1.0
+      },
+      "output_sum_matches_w24": true
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "repetitions": 125,
+      "decodes_including_warmup": 126,
+      "counts": {
+        "hit": 16426872,
+        "miss_alpha": 0,
+        "miss_blue": 0,
+        "miss_red": 0,
+        "miss_green": 22428,
+        "span_end": 1272222,
+        "refill_checks": 1998486,
+        "refill_success": 1998360,
+        "refill_fallback": 126
+      },
+      "per_decode": {
+        "hit": 130372.0,
+        "miss_alpha": 0.0,
+        "miss_blue": 0.0,
+        "miss_red": 0.0,
+        "miss_green": 178.0,
+        "span_end": 10097.0,
+        "refill_checks": 15861.0,
+        "refill_success": 15860.0,
+        "refill_fallback": 1.0
+      },
+      "output_sum_matches_w24": true
+    }
+  }
+}

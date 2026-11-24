@@ -1,0 +1,15 @@
+{
+  "affinity": [
+    7
+  ],
+  "core": 7,
+  "end_ns": 1795519017373657292,
+  "rounds_per_image": 4,
+  "runners": {
+    "candidate": "661e491b173bbb5c181491978142bcb8d72ead215f5552c411c193207d0693e9",
+    "control": "3acd03e7024c943c9f568b0656b48c6bb3620e9553d9654230400fb4ddfeaf30"
+  },
+  "seed": 20261135,
+  "sessions": 6,
+  "start_ns": 0
+}

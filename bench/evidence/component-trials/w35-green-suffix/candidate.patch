@@ -1,0 +1,333 @@
+diff --git a/LeanWebP/Decoder/Fast/PreparedKernel.lean b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+index ca2037b..e268d49 100644
+--- a/LeanWebP/Decoder/Fast/PreparedKernel.lean
++++ b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+@@ -360,6 +360,106 @@ private theorem writes_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs
+   · simp only [ge,hg,re,be,ae]
+   · simp only [ge,hg]
+ 
++/-- After a literal green symbol has been decoded by the cold path, probe the
++remaining three channel tables from that exact reader. A miss reports the first
++undecoded channel so the caller can resume the ordinary reader there. -/
++@[inline] private def literalSuffix {cs} {α : Type} (g : PreparedGroup cs)
++    (cache : ColorCache cs) (start base : BitReader b) (room : Fits base)
++    (word : UInt64) (hw : word = gather base room) (al : UInt32)
++    (hal : al.toNat = base.pos%8) (greenSym : Fin (greenAlphabetSize cs))
++    (green : UInt32)
++    (greenDecoded : g.codes.green.decodeSymbol start = .ok (greenSym,base))
++    (greenLiteral : classifyGreen greenSym = .literal green)
++    (miss : (off : Nat) → (hoff : off ≤ 48) → (stage : Stage) →
++      Matched g.codes start (cursor base room off (by omega)) stage → α)
++    (hit : (pixel : UInt32) → (off : UInt32) → (hoff : off.toNat ≤ 56) →
++      Writes g.codes cache start (cursor base room off.toNat (by omega)) pixel → α) : α :=
++  let red := machineEntry g.codes.red g.tables.red (wordKey word al 0)
++  if hit1 : red ≠ 65535 then
++    have w1 : (red%16).toNat ≤ 8 := widthOK _ _ _ hit1
++    let o2 := red%16
++    have ho2 : o2.toNat ≤ 8 := by simpa [o2] using w1
++    have hbound1 : (0 + red%16).toNat ≤ 56 := by rw [UInt32.zero_add]; omega
++    have s1 := machineSymbol g.codes.red g.tables.red base room word hw al hal 0 (by decide) red rfl hit1 hbound1
++    let blue := machineEntry g.codes.blue g.tables.blue (wordKey word al o2)
++    if hit2 : blue ≠ 65535 then
++      have w2 : (blue%16).toNat ≤ 8 := widthOK _ _ _ hit2
++      let o3 := o2+blue%16
++      have ho3 : o3.toNat ≤ 16 := by rw [show o3.toNat = o2.toNat+(blue%16).toNat from addExact _ _ (by omega)]; omega
++      have s2 := machineSymbol g.codes.blue g.tables.blue base room word hw al hal o2 (by omega) blue rfl hit2 (by change o3.toNat ≤ 56; omega)
++      let alpha := machineEntry g.codes.alpha g.tables.alpha (wordKey word al o3)
++      if hit3 : alpha ≠ 65535 then
++        have w3 : (alpha%16).toNat ≤ 8 := widthOK _ _ _ hit3
++        let o4 := o3+alpha%16
++        have ho4 : o4.toNat ≤ 24 := by rw [show o4.toNat = o3.toNat+(alpha%16).toNat from addExact _ _ (by omega)]; omega
++        have s3 := machineSymbol g.codes.alpha g.tables.alpha base room word hw al hal o3 (by omega) alpha rfl hit3 (by change o4.toNat ≤ 56; omega)
++        let px := UInt32.ofNat (alpha/16).toNat <<< 24 ||| UInt32.ofNat (red/16).toNat <<< 16 ||| green <<< 8 ||| UInt32.ofNat (blue/16).toNat
++        hit px o4 (by omega) (by
++          obtain ⟨redSym,redVal,redEq⟩ := s1
++          obtain ⟨blueSym,blueVal,blueEq⟩ := s2
++          obtain ⟨alphaSym,alphaVal,alphaEq⟩ := s3
++          have hgreenVal : green = UInt32.ofNat greenSym.val := by
++            have hlit : greenSym.val < numLiteralCodes := by
++              by_cases h : greenSym.val < numLiteralCodes
++              · exact h
++              · by_cases hlen : greenSym.val < cacheCodeBase
++                · simp [classifyGreen, h, hlen] at greenLiteral
++                · simp [classifyGreen, h, hlen] at greenLiteral
++            have hclass : classifyGreen greenSym = .literal (UInt32.ofNat greenSym.val) := by
++              simp [classifyGreen, hlit]
++            rw [hclass] at greenLiteral
++            injection greenLiteral with hval
++            exact hval.symm
++          have redEq' : g.codes.red.decodeSymbol base = .ok (redSym,cursor base room o2.toNat (by omega)) := by
++            simpa [o2,cursor,advance] using redEq
++          have blueEq' : g.codes.blue.decodeSymbol (cursor base room o2.toNat (by omega)) =
++              .ok (blueSym,cursor base room o3.toNat (by omega)) := by
++            simpa [o3] using blueEq
++          have alphaEq' : g.codes.alpha.decodeSymbol (cursor base room o3.toNat (by omega)) =
++              .ok (alphaSym,cursor base room o4.toNat (by omega)) := by
++            simpa [o4] using alphaEq
++          have greenLiteral' : classifyGreen greenSym = .literal (UInt32.ofNat greenSym.val) := by
++            rw [← hgreenVal]
++            exact greenLiteral
++          exact Or.inl ⟨greenSym,redSym,blueSym,alphaSym,base,cursor base room o2.toNat (by omega),
++            cursor base room o3.toNat (by omega),greenDecoded,greenLiteral',redEq',blueEq',alphaEq',by
++              simp [px,redVal,blueVal,alphaVal,hgreenVal]⟩)
++      else miss o3.toNat (by omega) (.alpha green (red/16).toNat (blue/16).toNat) (by
++        obtain ⟨redSym,redVal,redEq⟩ := s1
++        obtain ⟨blueSym,blueVal,blueEq⟩ := s2
++        have redEq' : g.codes.red.decodeSymbol base = .ok (redSym,cursor base room o2.toNat (by omega)) := by
++          simpa [o2,cursor,advance] using redEq
++        have blueEq' : g.codes.blue.decodeSymbol (cursor base room o2.toNat (by omega)) =
++            .ok (blueSym,cursor base room o3.toNat (by omega)) := by
++          simpa [o3] using blueEq
++        exact ⟨greenSym,redSym,blueSym,base,cursor base room o2.toNat (by omega),
++          greenDecoded,greenLiteral,redEq',redVal,blueEq',blueVal⟩)
++    else miss o2.toNat (by omega) (.blue green (red/16).toNat) (by
++      obtain ⟨redSym,redVal,redEq⟩ := s1
++      have redEq' : g.codes.red.decodeSymbol base = .ok (redSym,cursor base room o2.toNat (by omega)) := by
++        simpa [o2,cursor,advance] using redEq
++      exact ⟨greenSym,redSym,base,greenDecoded,greenLiteral,redEq',by rw [redVal]⟩)
++  else miss 0 (by omega) (.red green) ⟨greenSym,greenDecoded,greenLiteral⟩
++
++private theorem literalSuffix_spec {cs} {α : Type} (g : PreparedGroup cs) (cache : ColorCache cs)
++    (start base : BitReader b) (room : Fits base) (word : UInt64)
++    (hw : word = gather base room) (al : UInt32) (hal : al.toNat = base.pos%8)
++    (greenSym : Fin (greenAlphabetSize cs)) (green : UInt32)
++    (greenDecoded : g.codes.green.decodeSymbol start = .ok (greenSym,base))
++    (greenLiteral : classifyGreen greenSym = .literal green)
++    (miss : (off : Nat) → (hoff : off ≤ 48) → (stage : Stage) →
++      Matched g.codes start (cursor base room off (by omega)) stage → α)
++    (hit : (pixel : UInt32) → (off : UInt32) → (hoff : off.toNat ≤ 56) →
++      Writes g.codes cache start (cursor base room off.toNat (by omega)) pixel → α)
++    (P : α → Prop)
++    (hm : ∀ off hoff stage ok, P (miss off hoff stage ok))
++    (hh : ∀ px off hoff ok, P (hit px off hoff ok)) :
++    P (literalSuffix g cache start base room word hw al hal greenSym green greenDecoded greenLiteral miss hit) := by
++  unfold literalSuffix
++  dsimp only
++  repeat' split
++  all_goals first | apply hh | apply hm
++
+ @[inline] def spanStop (n width precision pos : Nat) : Nat :=
+   if precision ≤ 16 then
+     let x := pos % width
+@@ -490,6 +590,46 @@ private theorem withSpan_spec {cs lim} {α : Type} (groups : PreparedSelector cs
+     · intro h; exact noneOK h
+     · intro g h; exact someOK _ _ _ h
+ 
++@[inline] private def coldGreen {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
++    (group : PreparedGroup cs) (cache : ColorCache cs) (base : BitReader b) (room : Fits base)
++    (word : UInt64) (hw : word = gather base room) (al : UInt32)
++    (hal : al.toNat = base.pos%8) (k : Nat) (hk : k ≤ 48) (start : BitReader b)
++    (pixels : Vector UInt32 n) (pos : Nat) (hp : pos < n)
++    (next : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
++      Except ClosedError (Vector UInt32 n × BitReader b))
++    (finish : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
++      Except ClosedError (Vector UInt32 n × BitReader b)) :
++    Except ClosedError (Vector UInt32 n × BitReader b) :=
++  match hresult : firstAt base room word k hk group.codes.green group.tables.green with
++  | .error e => .error e
++  | .ok (greenSym,greenReader) =>
++    if hlit : greenSym.val < numLiteralCodes then
++      let green := UInt32.ofNat greenSym.val
++      have greenLiteral : classifyGreen greenSym = .literal green := by
++        simp [classifyGreen,hlit,green]
++      if hr : Fits greenReader then
++        have greenDecoded : group.codes.green.decodeSymbol (cursor base room k (by omega)) =
++            .ok (greenSym,greenReader) := by
++          have heq : firstAt base room word k hk group.codes.green group.tables.green =
++              group.codes.green.decodeSymbol (cursor base room k (by omega)) := by
++            rw [hw]
++            exact firstAt_eq base room k hk group.codes.green group.tables.green
++          rw [← heq]
++          exact hresult
++        literalSuffix group cache (cursor base room k (by omega)) greenReader hr (gather greenReader hr) rfl
++          (alignment greenReader) (alignment_eq greenReader) greenSym green greenDecoded greenLiteral
++          (fun off hoff stage _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++            (fun pc t => firstAt greenReader hr (gather greenReader hr) off hoff pc t)
++            width group (cursor greenReader hr off (by omega)) stage pixels cache pos hp next)
++          (fun px off hoff _ => finish (cursor greenReader hr off.toNat hoff)
++            (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) (by omega))
++      else coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++        (fun pc t => firstAt base room word k hk pc t) width group (cursor base room k (by omega))
++        .green pixels cache pos hp next
++    else coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++        (fun pc t => firstAt base room word k hk pc t) width group (cursor base room k (by omega))
++        .green pixels cache pos hp next
++
+ /-- At most 56 consumed bits in a live eight-byte reservoir. Refill after
+ 24 bits so all four eight-bit peeks of the next literal fit. -/
+ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+@@ -506,11 +646,18 @@ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+       (fun group bound good =>
+       have hp : pos < n := by omega
+       withToken group cache base room word hw al hal used ready
+-        (fun k hk stage _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
+-          (fun pc t => firstAt base room word k hk pc t) width group (cursor base room k (by omega)) stage pixels cache pos hp
+-          (fun rr v c j hj => if hr : Fits rr then
+-              go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j side hs group bound (fun k lo hi => good k (by omega) hi)
+-            else MultiLookup.loop width groups rr v c j))
++        (fun k hk stage _ =>
++          let next := fun rr v c j hj => if hr : Fits rr then
++            go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j side hs group bound (fun k lo hi => good k (by omega) hi)
++            else MultiLookup.loop width groups rr v c j
++          let finish := fun rr v c j hj => if hr : Fits rr then
++            go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j side hs group bound (fun k lo hi => good k (by omega) hi)
++            else MultiLookup.loop width groups rr v c j
++          match stage with
++          | .green => coldGreen width groups group cache base room word hw al hal k hk
++              (cursor base room k (by omega)) pixels pos hp next finish
++          | _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++              (fun pc t => firstAt base room word k hk pc t) width group (cursor base room k (by omega)) stage pixels cache pos hp next)
+         (fun px off bitBound _ => go width groups base room word hw al hal off bitBound
+           (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) side hs group bound (fun j lo hi => good j (by omega) hi)))
+   else
+@@ -520,6 +667,98 @@ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+ termination_by (n-pos, if used.toNat ≤ 24 then 0 else 1)
+ decreasing_by all_goals simp_wf <;> first | (apply Prod.Lex.left; omega) | (apply Prod.Lex.right; simp [show ¬used.toNat ≤ 24 by exact ‹¬used≤24›])
+ 
++private theorem literalSuffix_loop_eq {n cs lim} (width : Nat)
++    (groups : PreparedSelector cs lim) (group : PreparedGroup cs) (cache : ColorCache cs)
++    (start base : BitReader b) (room : Fits base) (word : UInt64)
++    (hw : word = gather base room) (al : UInt32) (hal : al.toNat = base.pos%8)
++    (greenSym : Fin (greenAlphabetSize cs)) (green : UInt32)
++    (greenDecoded : group.codes.green.decodeSymbol start = .ok (greenSym,base))
++    (greenLiteral : classifyGreen greenSym = .literal green)
++    (pixels : Vector UInt32 n) (pos : Nat) (hp : pos < n)
++    (hg : groups.select width pos = some group)
++    (next : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
++      Except ClosedError (Vector UInt32 n × BitReader b))
++    (nextEq : ∀ rr v c j h, next rr v c j h = MultiLookup.loop width groups rr v c j)
++    (finish : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
++      Except ClosedError (Vector UInt32 n × BitReader b))
++    (finishEq : ∀ rr v c j h, finish rr v c j h = MultiLookup.loop width groups rr v c j) :
++    literalSuffix group cache start base room word hw al hal greenSym green greenDecoded greenLiteral
++      (fun off hoff stage _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++        (fun pc t => firstAt base room (gather base room) off hoff pc t)
++        width group (cursor base room off (by omega)) stage pixels cache pos hp next)
++      (fun px off hoff _ => finish (cursor base room off.toNat hoff)
++        (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) (by omega)) =
++      MultiLookup.loop width groups start pixels cache pos := by
++  apply literalSuffix_spec group cache start base room word hw al hal greenSym green
++    greenDecoded greenLiteral _ _ (fun result => result = MultiLookup.loop width groups start pixels cache pos)
++  · intro off hoff stage ok
++    have hc := cold_eq width groups group start base room off hoff stage ok pixels cache pos hp hg next nextEq
++    simpa [hw] using hc
++  · intro px off hoff ok
++    calc
++      finish (cursor base room off.toNat hoff) (pixels.set pos px hp)
++          (Fast.ColorCache.insert cache px) (pos+1) (by omega) =
++        MultiLookup.loop width groups (cursor base room off.toNat hoff)
++          (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) := finishEq _ _ _ _ _
++      _ = MultiLookup.loop width groups start pixels cache pos :=
++        writes_eq width groups group start _ pixels cache pos hp hg px ok
++
++private theorem coldGreen_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
++    (group : PreparedGroup cs) (cache : ColorCache cs) (base : BitReader b) (room : Fits base)
++    (word : UInt64) (hw : word = gather base room) (al : UInt32)
++    (hal : al.toNat = base.pos%8) (k : Nat) (hk : k ≤ 48)
++    (start : BitReader b) (hstart : start = cursor base room k (by omega))
++    (pixels : Vector UInt32 n) (pos : Nat) (hp : pos < n)
++    (hg : groups.select width pos = some group)
++    (next : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
++      Except ClosedError (Vector UInt32 n × BitReader b))
++    (nextEq : ∀ rr v c j h, next rr v c j h = MultiLookup.loop width groups rr v c j)
++    (finish : BitReader b → Vector UInt32 n → ColorCache cs → (j : Nat) → pos < j →
++      Except ClosedError (Vector UInt32 n × BitReader b))
++    (finishEq : ∀ rr v c j h, finish rr v c j h = MultiLookup.loop width groups rr v c j) :
++    coldGreen width groups group cache base room word hw al hal k hk start pixels pos hp next finish =
++      MultiLookup.loop width groups start pixels cache pos := by
++  have matchedGreen : Matched group.codes start (cursor base room k (by omega)) .green := by
++    simp only [Matched]
++    exact hstart.symm
++  unfold coldGreen
++  split
++  · next e hresult =>
++      have hresult' : firstAt base room (gather base room) k hk group.codes.green group.tables.green = .error e := by
++        rw [← hw]
++        exact hresult
++      have hc := cold_eq width groups group start base room k hk .green matchedGreen
++        pixels cache pos hp hg next nextEq
++      simpa [coldWith,hresult'] using hc
++  · next greenSym greenReader hresult =>
++      have hresult' : firstAt base room (gather base room) k hk group.codes.green group.tables.green =
++          .ok (greenSym,greenReader) := by
++        rw [← hw]
++        exact hresult
++      by_cases hlit : greenSym.val < numLiteralCodes
++      · let green := UInt32.ofNat greenSym.val
++        have greenLiteral : classifyGreen greenSym = .literal green := by
++          simp [classifyGreen,hlit,green]
++        by_cases hr : Fits greenReader
++        · have firstEq : firstAt base room word k hk group.codes.green group.tables.green =
++              group.codes.green.decodeSymbol (cursor base room k (by omega)) := by
++            rw [hw]
++            exact firstAt_eq base room k hk group.codes.green group.tables.green
++          have greenDecoded : group.codes.green.decodeSymbol (cursor base room k (by omega)) =
++              .ok (greenSym,greenReader) := by
++            rw [← firstEq]
++            exact hresult
++          have hsuff := literalSuffix_loop_eq width groups group cache (cursor base room k (by omega))
++            greenReader hr (gather greenReader hr) rfl (alignment greenReader) (alignment_eq greenReader)
++            greenSym green greenDecoded greenLiteral pixels pos hp hg next nextEq finish finishEq
++          simpa [coldGreen,hresult,hlit,green,hr,hw,hstart] using hsuff
++        · have hc := cold_eq width groups group start base room k hk .green matchedGreen
++            pixels cache pos hp hg next nextEq
++          simpa [coldGreen,hresult,hresult',hlit,green,hr,hw] using hc
++      · have hc := cold_eq width groups group start base room k hk .green matchedGreen
++          pixels cache pos hp hg next nextEq
++        simpa [coldGreen,hresult,hresult',hlit,hw] using hc
++
+ private theorem go_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+     (base : BitReader b) (room : Fits base) (word : UInt64) (hw : word = gather base room)
+     (al : UInt32) (hal : al.toNat=base.pos%8) (used : UInt32) (hu : used.toNat ≤ 56) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat)
+@@ -542,11 +781,46 @@ private theorem go_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim
+         apply withToken_spec group cache base room word hw al hal used ready _ _ (fun result => result = MultiLookup.loop width groups (cursor base room used.toNat hu) pixels cache pos)
+         · intro k hk stage ok
+           subst word
+-          apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
+-          intro rr v c j hj
+-          split
+-          · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
+-          · rfl
++          cases stage with
++          | green =>
++              have hkEq : k = used.toNat := by
++                have hpos := congrArg (fun r : BitReader b => r.pos) ok
++                simp only [cursor,advance] at hpos
++                omega
++              subst k
++              cases ok
++              dsimp only
++              apply coldGreen_eq width groups group cache base room (gather base room) rfl al hal used.toNat
++                (by omega) (cursor base room used.toNat hu) rfl pixels pos (by omega) hg
++              all_goals
++                intro rr v c j hj
++                split
++                · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++                · rfl
++          | red g =>
++              apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
++              intro rr v c j hj
++              split
++              · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++              · rfl
++          | blue g r =>
++              apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
++              intro rr v c j hj
++              split
++              · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++              · rfl
++          | alpha g r b =>
++              apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
++              intro rr v c j hj
++              split
++              · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++              · rfl
++          | run sym hs =>
++              apply cold_eq _ _ _ _ _ _ _ _ _ ok _ _ _ _ hg
++              intro rr v c j hj
++              split
++              · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++              · rfl
+         · intro px k hk ok
+           rw [go_eq]
+           exact writes_eq width groups group _ _ pixels cache pos (by omega) hg px ok
