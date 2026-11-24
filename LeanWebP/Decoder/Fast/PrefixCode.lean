@@ -1,4 +1,4 @@
-import LeanWebP.Decoder.PrefixCode
+import LeanWebP.Decoder.Fast.FusedBuilder
 
 namespace LeanWebP.Fast.PrefixCode
 
@@ -72,29 +72,11 @@ theorem canonicalOrder_eq_ref {n : Nat} (lengths : Vector Nat n) :
     orderFromCounts lengths (countsOf lengths) 1 = canonicalOrder lengths :=
   orderFromCounts_eq_ref lengths 1
 
-def build {n : Nat} (lengths : Vector Nat n) : Except ClosedError (PrefixCode n) := do
-  checkLengths lengths
-  let counts := countsOf lengths
-  let unused ← kraftWalk counts 1 1
-  let symbols := orderFromCounts lengths counts 1
-  if symbols.isEmpty then
-    throw (ClosedError.invalidHuffman "no symbol is assigned a code")
-  else if symbols.size == 1 then
-    match symbols[0]? with
-    | some s => return .single s
-    | none => throw (ClosedError.invalidHuffman "single-symbol code has no symbol")
-  else if unused != 0 then
-    throw (ClosedError.invalidHuffman
-      "incomplete code: the length assignment does not saturate the code space")
-  else
-    return .canonical counts symbols
-      (Nat.le_of_eq (by simpa only [symbols, counts, canonicalOrder_eq_ref,
-        countsOf_eq_ref] using sumFrom_countsOf_eq lengths))
+def build {n : Nat} (lengths : Vector Nat n) : Except ClosedError (PrefixCode n) :=
+  FusedBuilder.build lengths
 
 theorem build_eq_ref {n : Nat} (lengths : Vector Nat n) :
-    build lengths = LeanWebP.PrefixCode.build lengths := by
-  simp only [build, LeanWebP.PrefixCode.build, canonicalOrder_eq_ref]
-  simp only [countsOf_eq_ref]
-  rfl'
+    build lengths = LeanWebP.PrefixCode.build lengths :=
+  FusedBuilder.build_eq_ref lengths
 
 end LeanWebP.Fast.PrefixCode
