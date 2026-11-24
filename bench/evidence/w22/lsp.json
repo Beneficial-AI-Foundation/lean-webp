@@ -1,0 +1,118 @@
+{
+  "diagnostics": [
+    [
+      "LeanWebP/Decoder/Lookup8.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Fast/FusedBuilder.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Fast/StreamBuckets.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Fast/StreamedDescriptors.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Fast/LengthReservoir.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Fast/CodeLengths.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Decode.lean",
+      {
+        "result": {
+          "partial": false,
+          "success": true,
+          "timed_out": false,
+          "items": []
+        }
+      }
+    ]
+  ],
+  "proofs": [
+    [
+      "LeanWebP/Decoder/Lookup8.lean",
+      482,
+      {
+        "line_context": "    change cell (emitFor (.canonical counts symbols hf)) i = _ at h",
+        "goals_before": [
+          "case canonical\nn : Nat\nk : UInt8\ncounts : Vector Nat lengthSlots\nsymbols : Array (Fin n)\nhf : sumFrom counts 1 \u2264 symbols.size\ni : Nat := (reverseKey k).toNat\nhi : i < 256\nhk : (reverseKey (reverseKey k)).toNat = k.toNat \u2227 (reverseKey k).toNat = ordinal k 0 8\nhrev : reverseKey (UInt8.ofNat i) = k\nhd : 0 + 8 \u2264 8\nhs : 0 + sumFrom counts (0 + 1) \u2264 symbols.size\nh :\n  cell (emitCode counts symbols 8 0 0 0 0 hd hs (2 ^ 8) 0 emptyPayload) i =\n    if 0 \u2264 i \u2227 i < 0 + 2 ^ 8 then BuildTree.nth 8 (makeTree counts symbols 8 0 0 0 0 hd hs) (i - 0) % 65536\n    else cell emptyPayload i\n\u22a2 wordAt (emitFor (PrefixCode.canonical counts symbols hf)).val \u22ef k =\n    pack (candidate (PrefixCode.canonical counts symbols hf) k)"
+        ],
+        "goals_after": [
+          "case canonical\nn : Nat\nk : UInt8\ncounts : Vector Nat lengthSlots\nsymbols : Array (Fin n)\nhf : sumFrom counts 1 \u2264 symbols.size\ni : Nat := (reverseKey k).toNat\nhi : i < 256\nhk : (reverseKey (reverseKey k)).toNat = k.toNat \u2227 (reverseKey k).toNat = ordinal k 0 8\nhrev : reverseKey (UInt8.ofNat i) = k\nhd : 0 + 8 \u2264 8\nhs : 0 + sumFrom counts (0 + 1) \u2264 symbols.size\nh :\n  cell (emitFor (PrefixCode.canonical counts symbols hf)) i =\n    if 0 \u2264 i \u2227 i < 0 + 2 ^ 8 then BuildTree.nth 8 (makeTree counts symbols 8 0 0 0 0 hd hs) (i - 0) % 65536\n    else cell emptyPayload i\n\u22a2 wordAt (emitFor (PrefixCode.canonical counts symbols hf)).val \u22ef k =\n    pack (candidate (PrefixCode.canonical counts symbols hf) k)"
+        ]
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Fast/StreamedDescriptors.lean",
+      209,
+      {
+        "line_context": "  next => rfl",
+        "goals_before": [
+          "b : ByteArray\npc : PrefixCode numCodeLengthCodes\nn : Nat\nr : BitReader b\nbudget : Nat\nh\u271d : \u00ac(PreparedWord.Fits r \u2227 n \u2264 numLiteralCodes + numLengthCodes + 2 ^ maxCacheBits)\n\u22a2 buildRead (LengthReservoir.originalBody pc n r budget) = buildRead (LengthReservoir.originalBody pc n r budget)"
+        ],
+        "goals_after": []
+      }
+    ],
+    [
+      "LeanWebP/Decoder/Decode.lean",
+      14,
+      {
+        "line_context": "  simp only [decode, decodeRef, Fast.decodeBody_eq_ref]",
+        "goals_before": [
+          "cfg : Config\nbytes : ByteArray\n\u22a2 decode cfg bytes = decodeRef cfg bytes"
+        ],
+        "goals_after": []
+      }
+    ]
+  ]
+}

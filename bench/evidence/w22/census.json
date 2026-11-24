@@ -1,0 +1,92 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "desc": {
+      "calls": 3,
+      "admitted": 3
+    },
+    "tables": {
+      "calls": 0,
+      "admitted": 0
+    }
+  },
+  "bench/corpus/dev-palette.webp": {
+    "desc": {
+      "calls": 4,
+      "admitted": 4
+    },
+    "tables": {
+      "calls": 0,
+      "admitted": 0
+    }
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "desc": {
+      "calls": 3,
+      "admitted": 3
+    },
+    "tables": {
+      "calls": 0,
+      "admitted": 0
+    }
+  },
+  "bench/corpus/dev-photo.webp": {
+    "desc": {
+      "calls": 20,
+      "admitted": 20
+    },
+    "tables": {
+      "calls": 25,
+      "admitted": 19
+    }
+  },
+  "bench/corpus/dev-noise.webp": {
+    "desc": {
+      "calls": 3,
+      "admitted": 3
+    },
+    "tables": {
+      "calls": 5,
+      "admitted": 3
+    }
+  },
+  "bench/corpus/dev-texture.webp": {
+    "desc": {
+      "calls": 4,
+      "admitted": 4
+    },
+    "tables": {
+      "calls": 0,
+      "admitted": 0
+    }
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "desc": {
+      "calls": 3,
+      "admitted": 3
+    },
+    "tables": {
+      "calls": 0,
+      "admitted": 0
+    }
+  },
+  "bench/corpus/dev-large.webp": {
+    "desc": {
+      "calls": 34,
+      "admitted": 34
+    },
+    "tables": {
+      "calls": 55,
+      "admitted": 32
+    }
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "desc": {
+      "calls": 40,
+      "admitted": 40
+    },
+    "tables": {
+      "calls": 175,
+      "admitted": 52
+    }
+  }
+}
