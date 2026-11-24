@@ -289,6 +289,38 @@ def predictorChecks : List Check :=
       (toString (Transforms.predict 15 11 22 33 44)) "4278190080"
   ]
 
+private def checkTileTransform (name : String) (t : Transform) (width height : Nat)
+    (pixels : Vector UInt32 (width * height)) (expected : Except DecodeError (List UInt32)) : Check :=
+  let result := Fast.Transforms.apply t ({ width, pixels } : Transforms.Stage height)
+  let actual := (result.map (fun st => st.pixels.toArray.toList)).mapError ClosedError.toError
+  expectEq name (reprStr actual) (reprStr expected)
+
+def tileTransformChecks : List Check :=
+  -- Four tiles cover a 3×3 image with a one-pixel final tile row and column.
+  let residuals : Vector UInt32 9 := ⟨#[1, 2, 3, 4, 5, 6, 7, 8, 9], rfl⟩
+  let green := Vector.replicate 9 (0x2000 : UInt32)
+  [ checkTileTransform "predictor selects the mode at both tile boundaries"
+      (.predictor 1 2 #[0x100, 0x200, 0, 0x100]) 3 3 residuals
+      (.ok [0xff000001, 0xff000003, 0xff000006, 0xff000005, 0xff00000a,
+            0xff00000c, 0xff00000c, 0xff000008, 0xff000011])
+  , checkTileTransform "cross-color selects all four green-to-red multipliers"
+      (.crossColor 1 2 #[0, 1, 2, 3]) 3 3 green
+      (.ok [0x2000, 0x2000, 0x12000, 0x2000, 0x2000, 0x12000, 0x22000, 0x22000, 0x32000])
+  , checkTileTransform "predictor refuses a missing final tile"
+      (.predictor 1 2 #[0, 0, 0]) 3 3 residuals
+      (.error (.invalidReference "predictor tile index outside the sub-resolution image"))
+  , checkTileTransform "cross-color refuses a missing final tile"
+      (.crossColor 1 2 #[0, 0, 0]) 3 3 green
+      (.error (.invalidReference "colour transform tile index outside the sub-resolution image"))
+  , checkTileTransform "single predictor pixel needs no mode"
+      (.predictor 0 1 #[]) 1 1 (Vector.replicate 1 7) (.ok [0xff000007])
+  , checkTileTransform "zero-width stage fails before looking up a tile"
+      (.crossColor 0 0 #[]) 0 1 (Vector.replicate 0 0)
+      (.error (.invalidReference "image width is zero"))
+  , checkTileTransform "empty pixel vector ends a positive-width cross-color stage"
+      (.crossColor 0 1 #[]) 1 0 (Vector.replicate 0 0) (.ok [])
+  ]
+
 /-- Render a header inspection. -/
 def inspectOf (b : ByteArray) : String :=
   match inspect b with
@@ -404,7 +436,7 @@ def referenceChecks : IO (List Check) := do
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
-                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks
+                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks
                 ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks)
   let failures := checks.filterMap id
   for f in failures do

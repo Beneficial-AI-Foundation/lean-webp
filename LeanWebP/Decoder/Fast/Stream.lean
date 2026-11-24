@@ -1,8 +1,9 @@
 import LeanWebP.Reference
 import LeanWebP.Decoder.Fast.CodeLengths
+import LeanWebP.Decoder.Fast.Transforms
 
-/-! Public stream readers specialized to the fast prefix builder. Pixel decoding,
-cache handling and inverse transforms are shared with the sealed reference. -/
+/-! Public stream readers use the fast prefix builder and tiled inverse transforms.
+Pixel decoding and cache handling are shared with the sealed reference. -/
 namespace LeanWebP.Fast
 
 open LeanWebP.Spec
@@ -129,7 +130,7 @@ def decodeStream (width height : Nat) (_hw : 0 < width)
     (r : BitReader b) : Except ClosedError (Vector UInt32 (width * height)) := do
   let (transforms, decodedWidth, r) ← readTransformList width height r 4 0 []
   let (pixels, _) ← decodeTopImage decodedWidth height r
-  let final ← Transforms.applyAll transforms { width := decodedWidth, pixels := pixels }
+  let final ← Fast.Transforms.applyAll transforms { width := decodedWidth, pixels := pixels }
   if h : final.width = width then
     return cast (by rw [h]) final.pixels
   else
@@ -138,7 +139,8 @@ def decodeStream (width height : Nat) (_hw : 0 < width)
 
 theorem decodeStream_eq_ref (width height : Nat) (hw : 0 < width) (r : BitReader b) :
     decodeStream width height hw r = LeanWebP.decodeStream width height hw r := by
-  simp only [decodeStream, LeanWebP.decodeStream, readTransformList_eq_ref, decodeTopImage_eq_ref]
+  simp only [decodeStream, LeanWebP.decodeStream, readTransformList_eq_ref, decodeTopImage_eq_ref,
+    Fast.Transforms.applyAll_eq_ref]
 
 def decodeBody (cfg : Config) (hdr : Header)
     (_hsize : hdr.pixelCount ≤ cfg.maxPixels)
