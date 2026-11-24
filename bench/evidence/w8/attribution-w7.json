@@ -1,0 +1,96 @@
+{
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1040,
+      "selector": 0,
+      "selector_div": 0,
+      "selector_pow": 0,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-large.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1045,
+      "selector": 236,
+      "selector_div": 0,
+      "selector_pow": 216,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1039,
+      "selector": 0,
+      "selector_div": 0,
+      "selector_pow": 0,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-noise.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1023,
+      "selector": 0,
+      "selector_div": 0,
+      "selector_pow": 0,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-palette.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 988,
+      "selector": 0,
+      "selector_div": 0,
+      "selector_pow": 0,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-photo.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1005,
+      "selector": 228,
+      "selector_div": 0,
+      "selector_pow": 199,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1010,
+      "selector": 0,
+      "selector_div": 0,
+      "selector_pow": 0,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-texture.webp": {
+      "palette_expansion": 0,
+      "palette_expansion_ceiling": 1.0,
+      "palette_pow": 0,
+      "samples": 1063,
+      "selector": 0,
+      "selector_div": 0,
+      "selector_pow": 0,
+      "selector_shiftr": 0
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "palette_expansion": 545,
+      "palette_expansion_ceiling": 2.107723577235772,
+      "palette_pow": 503,
+      "samples": 1037,
+      "selector": 140,
+      "selector_div": 0,
+      "selector_pow": 121,
+      "selector_shiftr": 0
+    }
+  },
+  "palette_mixed_ceiling": 1.0477034001658305,
+  "palette_mixed_minimum_time_ratio": 0.954468602317908
+}
