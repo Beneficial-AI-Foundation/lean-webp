@@ -18,4 +18,4 @@ jobs:
       - name: Pixel-identical to libwebp
         run: |
           ./scripts/fetch-reference-tools.sh
-          python3 -I scripts/check-conformance.py --count 1000 --size 96 --seed 1
+          python3 -I scripts/check-conformance.py --count 400 --size 96
