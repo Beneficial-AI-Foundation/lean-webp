@@ -1,0 +1,211 @@
+{
+  "class_balanced": {
+    "color cache": 0.06469082911581757,
+    "copy and cache insert": 0.09188011855220185,
+    "inverse transforms": 0.19818539929496592,
+    "lookup table setup": 0.008040201005025126,
+    "other": 0.027817113055575774,
+    "other pixel loop": 0.17865219893268203,
+    "other prefix setup": 0.10579626840104804,
+    "prefix histogram": 0.05193952855369477,
+    "prefix ordering": 0.047418970187060025,
+    "symbol lookup": 0.2255793729019289
+  },
+  "classes": {
+    "icon": {
+      "color cache": 0.031714568880079286,
+      "copy and cache insert": 0.02973240832507433,
+      "inverse transforms": 0.0,
+      "lookup table setup": 0.0,
+      "other": 0.017839444995044598,
+      "other pixel loop": 0.11397423191278494,
+      "other prefix setup": 0.3419226957383548,
+      "prefix histogram": 0.13974231912784935,
+      "prefix ordering": 0.1506442021803766,
+      "symbol lookup": 0.17443012884043607
+    },
+    "large": {
+      "color cache": 0.05555555555555555,
+      "copy and cache insert": 0.040674603174603176,
+      "inverse transforms": 0.24503968253968253,
+      "lookup table setup": 0.0,
+      "other": 0.005952380952380952,
+      "other pixel loop": 0.3323412698412698,
+      "other prefix setup": 0.005952380952380952,
+      "prefix histogram": 0.000992063492063492,
+      "prefix ordering": 0.006944444444444444,
+      "symbol lookup": 0.30654761904761907
+    },
+    "narrow": {
+      "color cache": 0.0448780487804878,
+      "copy and cache insert": 0.0702439024390244,
+      "inverse transforms": 0.27902439024390246,
+      "lookup table setup": 0.0,
+      "other": 0.04390243902439024,
+      "other pixel loop": 0.02048780487804878,
+      "other prefix setup": 0.24,
+      "prefix histogram": 0.1648780487804878,
+      "prefix ordering": 0.11804878048780487,
+      "symbol lookup": 0.018536585365853658
+    },
+    "noise": {
+      "color cache": 0.01507537688442211,
+      "copy and cache insert": 0.0,
+      "inverse transforms": 0.0,
+      "lookup table setup": 0.06432160804020101,
+      "other": 0.006030150753768844,
+      "other pixel loop": 0.3829145728643216,
+      "other prefix setup": 0.032160804020100506,
+      "prefix histogram": 0.004020100502512563,
+      "prefix ordering": 0.01306532663316583,
+      "symbol lookup": 0.4824120603015075
+    },
+    "palette": {
+      "color cache": 0.11687572590011613,
+      "copy and cache insert": 0.11392566782810686,
+      "inverse transforms": 0.3339140534262486,
+      "lookup table setup": 0.0,
+      "other": 0.033379790940766554,
+      "other pixel loop": 0.20342624854819977,
+      "other prefix setup": 0.03340301974448316,
+      "prefix histogram": 0.010034843205574913,
+      "prefix ordering": 0.02096399535423926,
+      "symbol lookup": 0.1340766550522648
+    },
+    "photo": {
+      "color cache": 0.0020491803278688526,
+      "copy and cache insert": 0.0010245901639344263,
+      "inverse transforms": 0.0625,
+      "lookup table setup": 0.0,
+      "other": 0.0020491803278688526,
+      "other pixel loop": 0.2807377049180328,
+      "other prefix setup": 0.006147540983606557,
+      "prefix histogram": 0.004098360655737705,
+      "prefix ordering": 0.015368852459016393,
+      "symbol lookup": 0.6260245901639344
+    },
+    "sprite": {
+      "color cache": 0.0814299900695134,
+      "copy and cache insert": 0.17477656405163852,
+      "inverse transforms": 0.4826216484607746,
+      "lookup table setup": 0.0,
+      "other": 0.03773584905660377,
+      "other pixel loop": 0.023833167825223437,
+      "other prefix setup": 0.08937437934458789,
+      "prefix histogram": 0.05858987090367428,
+      "prefix ordering": 0.03773584905660377,
+      "symbol lookup": 0.013902681231380337
+    },
+    "texture": {
+      "color cache": 0.1699481865284974,
+      "copy and cache insert": 0.30466321243523314,
+      "inverse transforms": 0.18238341968911917,
+      "lookup table setup": 0.0,
+      "other": 0.07564766839378238,
+      "other pixel loop": 0.07150259067357513,
+      "other prefix setup": 0.09740932642487046,
+      "prefix histogram": 0.03316062176165803,
+      "prefix ordering": 0.016580310880829015,
+      "symbol lookup": 0.04870466321243523
+    }
+  },
+  "counts": {
+    "bench/corpus/dev-icon.webp": {
+      "color cache": 32,
+      "copy and cache insert": 30,
+      "other": 18,
+      "other pixel loop": 115,
+      "other prefix setup": 345,
+      "prefix histogram": 141,
+      "prefix ordering": 152,
+      "symbol lookup": 176
+    },
+    "bench/corpus/dev-large.webp": {
+      "color cache": 56,
+      "copy and cache insert": 41,
+      "inverse transforms": 247,
+      "other": 6,
+      "other pixel loop": 335,
+      "other prefix setup": 6,
+      "prefix histogram": 1,
+      "prefix ordering": 7,
+      "symbol lookup": 309
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "color cache": 46,
+      "copy and cache insert": 72,
+      "inverse transforms": 286,
+      "other": 45,
+      "other pixel loop": 21,
+      "other prefix setup": 246,
+      "prefix histogram": 169,
+      "prefix ordering": 121,
+      "symbol lookup": 19
+    },
+    "bench/corpus/dev-noise.webp": {
+      "color cache": 15,
+      "lookup table setup": 64,
+      "other": 6,
+      "other pixel loop": 381,
+      "other prefix setup": 32,
+      "prefix histogram": 4,
+      "prefix ordering": 13,
+      "symbol lookup": 480
+    },
+    "bench/corpus/dev-palette.webp": {
+      "color cache": 227,
+      "copy and cache insert": 229,
+      "inverse transforms": 146,
+      "other": 66,
+      "other pixel loop": 167,
+      "other prefix setup": 64,
+      "prefix histogram": 18,
+      "prefix ordering": 43,
+      "symbol lookup": 90
+    },
+    "bench/corpus/dev-photo.webp": {
+      "color cache": 2,
+      "copy and cache insert": 1,
+      "inverse transforms": 61,
+      "other": 2,
+      "other pixel loop": 274,
+      "other prefix setup": 6,
+      "prefix histogram": 4,
+      "prefix ordering": 15,
+      "symbol lookup": 611
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "color cache": 82,
+      "copy and cache insert": 176,
+      "inverse transforms": 486,
+      "other": 38,
+      "other pixel loop": 24,
+      "other prefix setup": 90,
+      "prefix histogram": 59,
+      "prefix ordering": 38,
+      "symbol lookup": 14
+    },
+    "bench/corpus/dev-texture.webp": {
+      "color cache": 164,
+      "copy and cache insert": 294,
+      "inverse transforms": 176,
+      "other": 73,
+      "other pixel loop": 69,
+      "other prefix setup": 94,
+      "prefix histogram": 32,
+      "prefix ordering": 16,
+      "symbol lookup": 47
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "color cache": 18,
+      "copy and cache insert": 10,
+      "inverse transforms": 542,
+      "other": 4,
+      "other pixel loop": 254,
+      "other prefix setup": 6,
+      "prefix histogram": 3,
+      "prefix ordering": 1,
+      "symbol lookup": 187
+    }
+  }
+}
