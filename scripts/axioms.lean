@@ -1,10 +1,8 @@
 /-
 Axiom audit. Run by `scripts/check.sh`.
 
-Every theorem the project claims is listed here. The gate fails if any of them
-depends on `sorryAx` (an unproved statement) or `Lean.ofReduceBool` (a
-`native_decide`, which moves trust from the kernel to the compiler), apart from
-the handful named as open in `docs/PROOFS.md`.
+Each named declaration must elaborate and produce an allowlisted axiom report.
+The release theorem and both executable entry points are included.
 
 `propext`, `Classical.choice` and `Quot.sound` are the three standard axioms of
 Lean's own logic and appear in essentially any development; they are not
@@ -54,3 +52,7 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Proofs.symbols_match_count
 -- The specification link: Spec.kraftFrom <-> what the decoder runs.
 #print axioms LeanWebP.Proofs.kraft_condition_of_walk
+
+#print axioms LeanWebP.decode_eq_ref
+#print axioms LeanWebP.decode
+#print axioms LeanWebP.decodeRef
