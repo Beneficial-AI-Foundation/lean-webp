@@ -56,6 +56,8 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.PrefixCode.countsOfFrom_get
 #print axioms LeanWebP.Fast.PrefixCode.countsOf_get
 #print axioms LeanWebP.Fast.PrefixCode.countsOf_eq_ref
+#print axioms LeanWebP.Fast.PrefixCode.orderFromCounts_eq_ref
+#print axioms LeanWebP.Fast.PrefixCode.canonicalOrder_eq_ref
 #print axioms LeanWebP.Fast.PrefixCode.build_eq_ref
 #print axioms LeanWebP.Fast.CodeLengths.readPrefixCode_eq_ref
 #print axioms LeanWebP.Fast.readGroupCodes_eq_ref

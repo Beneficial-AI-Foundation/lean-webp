@@ -70,7 +70,22 @@ def prefixCodeChecks : List Check :=
     match Fast.PrefixCode.build lens with
     | .ok pc => decodeMany pc [0xDA, 0x01] 4
     | .error e => s!"error {e.val.tag}"
+  let sparse := Fast.PrefixCode.build (vec (n := 7) #[3,0,3,1,0,3,3])
+  let conflicting := Fast.PrefixCode.build (vec (n := 4) #[1,1,1,16])
+  let singleton := Fast.PrefixCode.build (vec (n := 3) #[0,15,0])
   [ expectEq "canonical decode of a hand-built code" decoded "[1, 0, 2, 3]"
+  , expectEq "sparse canonical lengths skip empty classes and keep symbol order within a class"
+      (match sparse with
+       | .ok (.canonical _ symbols _) => toString (symbols.map Fin.val).toList
+       | _ => "expected a canonical code") "[3, 0, 2, 5, 6]"
+  , expectEq "over-length refusal takes precedence over an over-subscribed first class"
+      (match conflicting with
+       | .error e => e.val.message
+       | .ok _ => "unexpected code") "invalid prefix code: a code length exceeds the maximum of 15"
+  , expectEq "a singleton in the last class repeatedly decodes from an empty window"
+      (match singleton with
+       | .ok pc => decodeMany pc [] 3
+       | .error e => e.val.message) "[1, 1, 1]"
   , expectEq "empty alphabet has sixteen zero counters"
       (toString (Fast.PrefixCode.countsOf (vec (n := 0) #[])).toArray.toList)
       "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]"
