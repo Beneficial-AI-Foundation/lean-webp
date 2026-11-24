@@ -1,8 +1,8 @@
-import LeanWebP.Decoder.Transforms
+import LeanWebP.Decoder.Fast.CrossColor
 
 /-! The predictor and cross-color loops take a tile coordinate function so that
 the reference divisor and the executable shift can be compared on the same loop.
-Specialization keeps that function call out of the per-pixel loop. -/
+The cross-color loop also specializes its per-pixel arithmetic. -/
 namespace LeanWebP.Fast.Transforms
 
 open LeanWebP.Transforms
@@ -48,7 +48,7 @@ decreasing_by all_goals omega
 /-- Undo the cross-colour transform. Unlike the predictor this is per-pixel
 independent, but the tile lookup still needs the row and column. -/
 @[specialize] private def crossColorLoop {n : Nat} (width tilesPerRow : Nat)
-    (tileCoord : Nat → Nat) (hw : 0 < width)
+    (tileCoord : Nat → Nat) (restoreColor : UInt32 → UInt32 → UInt32) (hw : 0 < width)
     (codes : Array UInt32) (pixels : Vector UInt32 n) (pos x row : Nat) :
     Except ClosedError (Vector UInt32 n) :=
   if hn : pos < n then
@@ -57,17 +57,18 @@ independent, but the tile lookup still needs the row and column. -/
         .error (ClosedError.invalidReference
           "colour transform tile index outside the sub-resolution image")
     | some code =>
-        let updated := pixels.set pos (transformColorInverse code (pixels[pos]'hn)) hn
+        let updated := pixels.set pos (restoreColor code (pixels[pos]'hn)) hn
         if x + 1 < width then
-          crossColorLoop width tilesPerRow tileCoord hw codes updated (pos + 1) (x + 1) row
+          crossColorLoop width tilesPerRow tileCoord restoreColor hw codes updated (pos + 1) (x + 1) row
         else
-          crossColorLoop width tilesPerRow tileCoord hw codes updated (pos + 1) 0 (row + 1)
+          crossColorLoop width tilesPerRow tileCoord restoreColor hw codes updated (pos + 1) 0 (row + 1)
   else
     .ok pixels
 termination_by n - pos
 decreasing_by all_goals omega
 
-@[specialize] def applyWith (coord : Nat → Nat → Nat) {height : Nat}
+@[specialize] private def applyWithColor (restoreColor : UInt32 → UInt32 → UInt32)
+    (coord : Nat → Nat → Nat) {height : Nat}
     (t : Transform) (st : Stage height) : Except ClosedError (Stage height) :=
   if hw : 0 < st.width then
     match t with
@@ -76,16 +77,25 @@ decreasing_by all_goals omega
           (by omega) (.inl rfl)
         return { st with pixels := px }
     | .crossColor bits tilesPerRow codes => do
-        let px ← crossColorLoop st.width tilesPerRow (coord bits) hw codes st.pixels 0 0 0
+        let px ← crossColorLoop st.width tilesPerRow (coord bits) restoreColor hw codes st.pixels 0 0 0
         return { st with pixels := px }
     | _ => LeanWebP.Transforms.apply t st
   else LeanWebP.Transforms.apply t st
 
+@[specialize] def applyWith (coord : Nat → Nat → Nat) {height : Nat}
+    (t : Transform) (st : Stage height) : Except ClosedError (Stage height) :=
+  applyWithColor Fast.CrossColor.inverse coord t st
+
 theorem applyWith_div_eq_ref {h} (t : Transform) (st : Stage h) :
     applyWith (fun bits m => m / 2 ^ bits) t st = LeanWebP.Transforms.apply t st := by
+  have color_eq : Fast.CrossColor.inverse = transformColorInverse := by
+    funext code argb
+    exact Fast.CrossColor.inverse_eq_ref code argb
+  unfold applyWith
+  rw [color_eq]
   by_cases hw : 0 < st.width
-  · cases t <;> simp only [applyWith, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
-  · simp only [applyWith, LeanWebP.Transforms.apply, hw, ↓reduceDIte]
+  · cases t <;> simp only [applyWithColor, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
+  · simp only [applyWithColor, LeanWebP.Transforms.apply, hw, ↓reduceDIte]
 
 def apply {h} (t : Transform) (st : Stage h) : Except ClosedError (Stage h) :=
   applyWith (fun bits m => m >>> bits) t st
