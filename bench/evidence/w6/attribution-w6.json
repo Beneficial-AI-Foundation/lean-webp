@@ -1,0 +1,71 @@
+{
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "samples": 1009,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 120,
+      "top_pixel_samples": 285,
+      "word_cross_color": 0
+    },
+    "bench/corpus/dev-large.webp": {
+      "samples": 1008,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 307,
+      "top_pixel_samples": 738,
+      "word_cross_color": 25
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "samples": 1025,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 8,
+      "top_pixel_samples": 116,
+      "word_cross_color": 16
+    },
+    "bench/corpus/dev-noise.webp": {
+      "samples": 995,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 0,
+      "top_pixel_samples": 0,
+      "word_cross_color": 0
+    },
+    "bench/corpus/dev-palette.webp": {
+      "samples": 1050,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 72,
+      "top_pixel_samples": 694,
+      "word_cross_color": 0
+    },
+    "bench/corpus/dev-photo.webp": {
+      "samples": 976,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 565,
+      "top_pixel_samples": 821,
+      "word_cross_color": 4
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "samples": 1007,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 6,
+      "top_pixel_samples": 277,
+      "word_cross_color": 0
+    },
+    "bench/corpus/dev-texture.webp": {
+      "samples": 965,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 33,
+      "top_pixel_samples": 560,
+      "word_cross_color": 0
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "samples": 1025,
+      "signed_cross_color": 0,
+      "top_lookup_samples": 182,
+      "top_pixel_samples": 464,
+      "word_cross_color": 0
+    }
+  },
+  "mixed_maximum_speedup": 1.1141688171928599,
+  "mixed_minimum_time_ratio": 0.8975300552024895,
+  "photo_lookup_share": 0.5788934426229508,
+  "photo_maximum_speedup": 2.374695863746959
+}
