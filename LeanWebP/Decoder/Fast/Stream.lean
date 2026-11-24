@@ -1,10 +1,10 @@
 import LeanWebP.Reference
 import LeanWebP.Decoder.Fast.CodeLengths
 import LeanWebP.Decoder.Fast.Transforms
-import LeanWebP.Decoder.Fast.Pixels
+import LeanWebP.Decoder.Fast.LookupPixels
 
 /-! Public streams use the single-pass prefix histogram, cache hash shift and
-tiled inverse transform shifts. -/
+tiled inverse transform shifts. Eligible top-level streams use a bounded symbol lookup. -/
 namespace LeanWebP.Fast
 
 open LeanWebP.Spec
@@ -68,12 +68,12 @@ def decodeTopImage (width height : Nat) (r : BitReader b) :
       else do
         let (codes, r) ← readGroupCodes cacheSize r
         pure ((singleGroup codes), r)
-    Fast.Pixels.decodePixels width sel r (Vector.replicate (width * height) 0) cache 0
+    LookupPixels.decode width sel r (Vector.replicate (width * height) 0) cache 0
 
 theorem decodeTopImage_eq_ref (width height : Nat) (r : BitReader b) :
     decodeTopImage width height r = LeanWebP.decodeTopImage width height r := by
   simp only [decodeTopImage, LeanWebP.decodeTopImage, decodeSubImage_eq_ref, readGroups_eq_ref,
-    readGroupCodes_eq_ref, Fast.Pixels.decodePixels_eq_ref]
+    readGroupCodes_eq_ref, LookupPixels.decode_eq_ref]
 
 def readTransformList (width height : Nat) (r : BitReader b)
     (fuel seen : Nat) (acc : List Transform) :
