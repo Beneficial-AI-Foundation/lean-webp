@@ -165,3 +165,6 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.LiteralBurst.stepWide
 #print axioms LeanWebP.Fast.SubimageWord.loop_eq_ref
 #print axioms LeanWebP.Fast.SubimageWord.decode_eq_ref
+#print axioms LeanWebP.Fast.PreparedKernel.spanWithSide_eq
+#print axioms LeanWebP.Fast.PreparedKernel.span_select
+#print axioms LeanWebP.Fast.PreparedKernel.machineEntry_sound
