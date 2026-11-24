@@ -1,0 +1,7 @@
+{
+  "line_context": "  simp only [decode, decodeRef, Fast.decodeBody_eq_ref]",
+  "goals_before": [
+    "cfg : Config\nbytes : ByteArray\n⊢ decode cfg bytes = decodeRef cfg bytes"
+  ],
+  "goals_after": []
+}
