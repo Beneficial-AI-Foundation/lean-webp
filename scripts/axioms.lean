@@ -91,3 +91,10 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.LookupPixels.Tables.payloadBytes_le
 #print axioms LeanWebP.Fast.LookupPixels.loop_eq_ref
 #print axioms LeanWebP.Fast.LookupPixels.decode_eq_ref
+
+#print axioms LeanWebP.Fast.MultiLookup.prepare
+#print axioms LeanWebP.Fast.MultiLookup.select_eq_codesFor
+#print axioms LeanWebP.Fast.MultiLookup.loop_eq_ref
+#print axioms LeanWebP.Fast.MultiLookup.decode
+#print axioms LeanWebP.Fast.MultiLookup.decode_eq_ref
+#print axioms LeanWebP.Fast.MultiLookup.payloadBudget

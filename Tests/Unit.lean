@@ -500,11 +500,55 @@ def lookupIntegrationChecks : IO (List Check) := do
     expectEq "setup inclusive boundary" (toString (Fast.LookupPixels.worthPreparing 0 0 1 2048 full)) "true"
   ]
 
+-- A literal at 0, then an overlapping length-four copy at 1. On a width-three
+-- image the next symbol starts at 5, in a different tile and on a new row.
+private def crossingGroups : Array (GroupCodes 0) :=
+  let lens : Vector Nat (greenAlphabetSize 0) :=
+    Vector.ofFn fun i => if i.val = 0 || i.val = 259 then 1 else 0
+  let green := match Fast.PrefixCode.build lens with
+    | .ok code => code
+    | .error _ => .single ⟨0, by decide⟩
+  #[⟨green, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨1, by decide⟩⟩,
+    ⟨.single ⟨0, by decide⟩, .single ⟨7, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩⟩]
+
+private def crossingResult (entropy : Array Nat) : String :=
+  let sel : CodeSelector 0 := ⟨crossingGroups, entropy, 1, 2⟩
+  let prepared := Fast.MultiLookup.prepare sel (by change crossingGroups.size ≤ 16; decide)
+  let r := BitReader.ofByteArray (bytes [2, 0])
+  match Fast.MultiLookup.loop 3 prepared r (Vector.replicate 6 0) ColorCache.absent 0 with
+  | .ok (out, tail) => s!"{out.toArray.toList} remaining {tail.bitsRemaining}"
+  | .error e => e.val.message
+
+private def multiLookupChecks : IO (List Check) := do
+  let data ← IO.FS.readBinFile "bench/corpus/dev-photo.webp"
+  -- Keep a full backing file and declare a shorter VP8L window of 24576 bytes.
+  let cut := (((data.set! 16 0).set! 17 96).set! 18 0).set! 19 0
+  let cutOK := match decode {} cut with
+    | .error .truncated => agrees {} cut
+    | _ => false
+  let eligible (cs prec groups pixels bits : Nat) :=
+    decide (Fast.MultiLookup.Eligible cs prec groups pixels bits)
+  let missingGroup := "invalid prefix code: the entropy image names a prefix code group the stream did not supply"
+  return [
+    expectEq "run crosses tile and row, then singleton consumes zero bits"
+      (crossingResult #[0, 1]) "[0, 0, 0, 0, 0, 458752] remaining 14",
+    expectEq "invalid group after crossing run" (crossingResult #[0, 65535]) missingGroup,
+    expectEq "missing entropy tile after crossing run" (crossingResult #[0]) missingGroup,
+    expectEq "accept the inclusive group and setup limits"
+      (toString [eligible 0 2 2 4096 20480, eligible 0 2 16 32768 163840]) "[true, true]",
+    expectEq "reject an untiled selector, a present cache and out-of-range group counts"
+      (toString [eligible 0 0 2 65536 327680, eligible 4 2 2 65536 327680,
+        eligible 0 2 1 65536 327680, eligible 0 2 17 65536 327680]) "[false, false, false, false]",
+    expectEq "check each per-group setup threshold before preparing tables"
+      (toString [eligible 0 2 2 4095 20480, eligible 0 2 2 4096 20479]) "[false, false]",
+    expectEq "five-group corpus image equals reference" (toString (agrees {} data)) "true",
+    expectEq "five-group chunk ends inside entropy data" (toString cutOK) "true"]
+
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks
-                ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
+                ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"
