@@ -1,0 +1,11 @@
+{
+  "c_sha256": "07acd74ad7e184d91a2bb2d917d01a07f8f292984103abfa8a4a59adf66ca48b",
+  "object_sha256": "c3d266b3ea63327ec6ce011fe1bbfd4488f981ef052e262b7532a6a065ca61c9",
+  "byte_loads": 5,
+  "word_shifts": 4,
+  "cursor_advances": 1,
+  "loop_back_edges": 5,
+  "direct_self_calls": 0,
+  "replay_edges": 5,
+  "slow_green_starts_at_original_cursor": true
+}

@@ -1,0 +1,30 @@
+{
+  "w14": {
+    "lp_lean_x2dwebp_LeanWebP_Lz77_copyRun___redArg": {
+      "relative_virtual_address": "0x10874c",
+      "size_bytes": 732
+    },
+    "lp_lean_x2dwebp___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00LeanWebP_Transforms_apply_spec__0": {
+      "relative_virtual_address": "0x10c6e0",
+      "size_bytes": 392
+    },
+    "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Pixels_0__LeanWebP_Fast_Pixels_decodePixelsWith___at___00LeanWebP_Fast_Pixels_decodePixels_spec__1___redArg": {
+      "relative_virtual_address": "0x11ddb4",
+      "size_bytes": 7636
+    }
+  },
+  "w15": {
+    "lp_lean_x2dwebp_LeanWebP_Lz77_copyRun___redArg": {
+      "relative_virtual_address": "0x1087cc",
+      "size_bytes": 732
+    },
+    "lp_lean_x2dwebp___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00LeanWebP_Transforms_apply_spec__0": {
+      "relative_virtual_address": "0x10c760",
+      "size_bytes": 392
+    },
+    "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Pixels_0__LeanWebP_Fast_Pixels_decodePixelsWith___at___00LeanWebP_Fast_Pixels_decodePixels_spec__1___redArg": {
+      "relative_virtual_address": "0x11de34",
+      "size_bytes": 7636
+    }
+  }
+}

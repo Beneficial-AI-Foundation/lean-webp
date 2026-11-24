@@ -1,0 +1,74 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-large.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-noise.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 142,
+    "green_miss_or_nonliteral": 276,
+    "literal_hit": 5800,
+    "red_miss": 181,
+    "short_window": 1
+  },
+  "bench/corpus/dev-palette.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-photo.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-texture.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "alpha_miss": 0,
+    "blue_miss": 0,
+    "green_miss_or_nonliteral": 0,
+    "literal_hit": 0,
+    "red_miss": 0,
+    "short_window": 0
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "LeanWebP/Decoder/BulkWindow.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/BulkLiteral.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "LeanWebP/Decoder/Fast/LookupPixels.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  },
+  "Tests/Unit.lean": {
+    "result": {
+      "partial": false,
+      "success": true,
+      "timed_out": false,
+      "items": []
+    }
+  }
+}
