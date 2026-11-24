@@ -364,6 +364,40 @@ def tileTransformChecks : List Check :=
       (.crossColor 0 1 #[]) 1 0 (Vector.replicate 0 0) (.ok [])
   ]
 
+private def paletteStageCheck {paletteBits srcWidth height : Nat} (name : String)
+    (bits outWidth : Nat) (palette : Vector UInt32 (2 ^ paletteBits))
+    (src : Vector UInt32 (srcWidth * height)) (expected : Except DecodeError (Nat × List UInt32)) :
+    Check :=
+  let t := Transform.colorIndexing bits paletteBits outWidth palette
+  let result := Fast.Transforms.apply t ({ width := srcWidth, pixels := src } : Transforms.Stage height)
+  let actual := result.map fun st => (st.width, st.pixels.toArray.toList)
+  expectEq name (reprStr (actual.mapError ClosedError.toError)) (reprStr expected)
+
+def paletteStageChecks : List Check :=
+  let palette : Vector UInt32 (2 ^ 2) := ⟨#[11, 22, 33, 44], rfl⟩
+  [ paletteStageCheck (srcWidth := 2) (height := 1) "one byte per index masks high bits"
+      0 2 palette ⟨#[0xfffffaab, 0xcd01], rfl⟩ (.ok (2, [33, 22]))
+  , paletteStageCheck (srcWidth := 2) (height := 2) "two indices per byte restart on partial rows"
+      1 3 palette ⟨#[0x2100, 0xf300, 0x1200, 0xf000], rfl⟩ (.ok (3, [22, 33, 44, 33, 22, 11]))
+  , paletteStageCheck (srcWidth := 2) (height := 1) "four indices per byte in low-bit-first order"
+      2 5 palette ⟨#[0xe400, 0xff00], rfl⟩ (.ok (5, [11, 22, 33, 44, 44]))
+  , paletteStageCheck (srcWidth := 1) (height := 1) "eight one-bit indices per byte"
+      3 8 (paletteBits := 1) ⟨#[11, 22], rfl⟩ ⟨#[0x8100], rfl⟩
+      (.ok (8, [22, 11, 11, 11, 11, 11, 11, 22]))
+  , paletteStageCheck (srcWidth := 1) (height := 0) "empty rows still restore declared output width"
+      3 7 palette (Vector.replicate 0 0) (.ok (7, []))
+  , paletteStageCheck (srcWidth := 0) (height := 1) "zero width precedes sampling mismatch"
+      0 1 palette (Vector.replicate 0 0) (.error (.invalidReference "image width is zero"))
+  , paletteStageCheck (srcWidth := 1) (height := 1) "inconsistent sampling fails before expansion"
+      3 9 palette ⟨#[0], rfl⟩
+      (.error (.invalidReference "indexed image width does not match the declared palette sampling"))
+  , paletteStageCheck (srcWidth := 1) (height := 1) "oversized packing preserves source bounds error"
+      4 2 palette ⟨#[0], rfl⟩
+      (.error (.invalidReference "palette index reads past the end of the indexed image"))
+  , expectEq "palette extraction accepts shifts larger than a machine word"
+      (toString (Fast.PaletteIndex.extractIndex 2 3 rfl 255 (2 ^ 80)).val) "0"
+  ]
+
 /-- Render a header inspection. -/
 def inspectOf (b : ByteArray) : String :=
   match inspect b with
@@ -582,7 +616,7 @@ private def multiLookupChecks : IO (List Check) := do
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
-                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ entropySelectorChecks
+                ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
   let failures := checks.filterMap id
   for f in failures do

@@ -1,4 +1,5 @@
 import LeanWebP.Decoder.Fast.CrossColor
+import LeanWebP.Decoder.Fast.PaletteIndex
 
 /-! The predictor and cross-color loops take a tile coordinate function so that
 the reference divisor and the executable shift can be compared on the same loop.
@@ -79,6 +80,7 @@ decreasing_by all_goals omega
     | .crossColor bits tilesPerRow codes => do
         let px ← crossColorLoop st.width tilesPerRow (coord bits) restoreColor hw codes st.pixels 0 0 0
         return { st with pixels := px }
+    | .colorIndexing bits paletteBits outWidth palette => PaletteIndex.expand bits paletteBits outWidth palette st
     | _ => LeanWebP.Transforms.apply t st
   else LeanWebP.Transforms.apply t st
 
@@ -94,7 +96,7 @@ theorem applyWith_div_eq_ref {h} (t : Transform) (st : Stage h) :
   unfold applyWith
   rw [color_eq]
   by_cases hw : 0 < st.width
-  · cases t <;> simp only [applyWithColor, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
+  · cases t <;> simp only [applyWithColor, PaletteIndex.expand_eq_ref, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
   · simp only [applyWithColor, LeanWebP.Transforms.apply, hw, ↓reduceDIte]
 
 def apply {h} (t : Transform) (st : Stage h) : Except ClosedError (Stage h) :=
