@@ -13,3 +13,5 @@ lake env lean --run Tests/BurstWide.lean
 lake env lean --run Tests/SubimageWord.lean
 lake env lean --run Tests/GroupSpan.lean
 lake env lean --run Tests/MachinePrepared.lean
+lake env lean --run Tests/RunSlots.lean
+lake env lean --run Tests/GreenEmission.lean

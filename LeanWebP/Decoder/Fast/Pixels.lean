@@ -1,5 +1,5 @@
 import LeanWebP.Decoder.Pixels
-import LeanWebP.Decoder.Fast.WordCopy
+import LeanWebP.Decoder.Fast.RunSlots
 
 namespace LeanWebP.Fast.ColorCache
 
@@ -53,43 +53,21 @@ theorem selectGroup_eq {size : Nat} (sel : CodeSelector size) (width : Nat) :
   simp only [selectGroup, CodeSelector.codesFor, entropyTileIndex_eq]
   rfl'
 
-/-- Insert the completed run in forward order so the latest colliding pixel wins. -/
-@[specialize] private def insertRunWith {n size : Nat}
-    (put : ColorCache size → UInt32 → ColorCache size) (cache : ColorCache size)
-    (pixels : Vector UInt32 n) (start : Nat) :
-    (count : Nat) → (h : start + count ≤ n) → ColorCache size
-  | 0, _ => cache
-  | k + 1, h =>
-      have hs : start < n := by omega
-      insertRunWith put (put cache (pixels[start]'hs)) pixels (start + 1) k (by omega)
-
 /-- Forward insertion preserves every zero-slot cache, including its stored hash width. -/
 theorem insertRun_zero_eq {n : Nat} (cache : ColorCache 0) (pixels : Vector UInt32 n)
     (start count : Nat) (h : start + count ≤ n) :
-    LeanWebP.Pixels.insertRun cache pixels start count h = cache := by
-  induction count generalizing start with
-  | zero => rfl
-  | succ k ih =>
-    simpa only [LeanWebP.Pixels.insertRun, LeanWebP.ColorCache.insert, dite_true] using
-      ih (start + 1) (by omega)
+    LeanWebP.Pixels.insertRun cache pixels start count h = cache :=
+  RunSlots.absent_eq ..
 
-/-- A copied run needs a forward scan only when the stream has cache slots. -/
+/-- Update the cache after the W18 copy worker has completed the output vector. -/
 @[inline] def insertRun {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n)
     (start count : Nat) (h : start + count ≤ n) : ColorCache size :=
-  if size = 0 then cache else insertRunWith Fast.ColorCache.insert cache pixels start count h
+  RunSlots.insertRun cache pixels start count h
 
 theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n)
     (start count : Nat) (h : start + count ≤ n) :
-    insertRun cache pixels start count h = LeanWebP.Pixels.insertRun cache pixels start count h := by
-  unfold insertRun
-  split
-  · rename_i hz
-    subst size
-    exact (insertRun_zero_eq ..).symm
-  · have same : @Fast.ColorCache.insert size = @LeanWebP.ColorCache.insert size :=
-      funext fun cc => funext (Fast.ColorCache.insert_eq_ref cc)
-    rw [same]
-    rfl'
+    insertRun cache pixels start count h = LeanWebP.Pixels.insertRun cache pixels start count h :=
+  RunSlots.insertRun_eq_ref ..
 
 /-- Decode pixels from `pos` to the end of the image. -/
 @[specialize] private def decodePixelsWith {b : ByteArray} {n cacheSize : Nat}

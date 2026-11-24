@@ -168,3 +168,7 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.PreparedKernel.spanWithSide_eq
 #print axioms LeanWebP.Fast.PreparedKernel.span_select
 #print axioms LeanWebP.Fast.PreparedKernel.machineEntry_sound
+#print axioms LeanWebP.Fast.RunSlots.absent_eq
+#print axioms LeanWebP.Fast.RunSlots.slotIndex_eq_ref
+#print axioms LeanWebP.Fast.RunSlots.insertRun_eq_ref
+#print axioms LeanWebP.GreenPixels.loop_eq
