@@ -12,25 +12,28 @@ structure PreparedGroup (cs : Nat) where
   codes : GroupCodes cs
   tables : LookupPixels.Tables codes
 
-structure PreparedSelector (cs : Nat) where
+structure PreparedSelector (cs : Nat) (limit : Nat := maxGroups) where
   groups : Array (PreparedGroup cs)
-  bounded : groups.size ≤ maxGroups
+  bounded : groups.size ≤ limit
   entropy : Array Nat
   precision : Nat
   entropyWidth : Nat
 
 /-- Map only over the already parsed, checked array. No group IDs are used as sizes. -/
-def prepare {cs : Nat} (sel : CodeSelector cs) (h : sel.groups.size ≤ maxGroups) :
-    PreparedSelector cs :=
-  { groups := sel.groups.map fun g => ⟨g, LookupPixels.prepare g⟩
+@[specialize] def prepareWith {cs limit : Nat} (build : (g : GroupCodes cs) → LookupPixels.Tables g)
+    (sel : CodeSelector cs) (h : sel.groups.size ≤ limit) : PreparedSelector cs limit :=
+  { groups := sel.groups.map fun g => ⟨g, build g⟩
     bounded := by simpa using h
     entropy := sel.entropy
     precision := sel.precision
     entropyWidth := sel.entropyWidth }
 
+def prepare {cs : Nat} (sel : CodeSelector cs) (h : sel.groups.size ≤ maxGroups) :
+    PreparedSelector cs := prepareWith LookupPixels.prepare sel h
+
 /-- Use the original tile arithmetic at each symbol's starting position,
 including the new position after an overlapping run crosses rows or tiles. -/
-def PreparedSelector.select {cs : Nat} (g : PreparedSelector cs) (width pos : Nat) :
+def PreparedSelector.select {cs limit : Nat} (g : PreparedSelector cs limit) (width pos : Nat) :
     Option (PreparedGroup cs) :=
   if g.precision == 0 then g.groups[0]?
   else
@@ -39,10 +42,11 @@ def PreparedSelector.select {cs : Nat} (g : PreparedSelector cs) (width pos : Na
     | none => none
     | some i => g.groups[i]?
 
-theorem select_eq_codesFor {cs : Nat} (sel : CodeSelector cs) (h : sel.groups.size ≤ maxGroups)
+theorem selectWith_eq_codesFor {cs limit : Nat} (build : (g : GroupCodes cs) → LookupPixels.Tables g)
+    (sel : CodeSelector cs) (h : sel.groups.size ≤ limit)
     (width pos : Nat) :
-    ((prepare sel h).select width pos).map PreparedGroup.codes = sel.codesFor width pos := by
-  simp only [prepare, PreparedSelector.select, CodeSelector.codesFor, Fast.Pixels.entropyTileIndex_eq]
+    ((prepareWith build sel h).select width pos).map PreparedGroup.codes = sel.codesFor width pos := by
+  simp only [prepareWith, PreparedSelector.select, CodeSelector.codesFor, Fast.Pixels.entropyTileIndex_eq]
   by_cases hp : sel.precision == 0
   · simp [hp, Array.getElem?_map, Option.map_map, Function.comp_def]
   · simp only [hp, Bool.false_eq_true, ↓reduceIte]
@@ -50,7 +54,12 @@ theorem select_eq_codesFor {cs : Nat} (sel : CodeSelector cs) (h : sel.groups.si
       pos % width / 2 ^ sel.precision]? <;>
       simp [Array.getElem?_map, Option.map_map, Function.comp_def]
 
-def loop {n cacheSize : Nat} (width : Nat) (groups : PreparedSelector cacheSize)
+theorem select_eq_codesFor {cs : Nat} (sel : CodeSelector cs) (h : sel.groups.size ≤ maxGroups)
+    (width pos : Nat) :
+    ((prepare sel h).select width pos).map PreparedGroup.codes = sel.codesFor width pos :=
+  selectWith_eq_codesFor LookupPixels.prepare sel h width pos
+
+def loop {n cacheSize limit : Nat} (width : Nat) (groups : PreparedSelector cacheSize limit)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cacheSize)
     (pos : Nat) : Except ClosedError (Vector UInt32 n × BitReader b) :=
   if hdone : n ≤ pos then
@@ -81,11 +90,11 @@ def loop {n cacheSize : Nat} (width : Nat) (groups : PreparedSelector cacheSize)
                             (green <<< 8) |||
                             UInt32.ofNat blue.val
                           loop width groups r₄ (pixels.set pos argb hpos)
-                            (cache.insert argb) (pos + 1)
+                            (Fast.ColorCache.insert cache argb) (pos + 1)
           | .cacheRef key hkey =>
               let argb := cache.lookup key hkey
               loop width groups r₁ (pixels.set pos argb hpos)
-                (cache.insert argb) (pos + 1)
+                (Fast.ColorCache.insert cache argb) (pos + 1)
           | .lengthCode sym hsym =>
               have hdistAlphabet : sym < numDistanceCodes :=
                 Nat.lt_of_lt_of_le hsym (by decide)
@@ -107,7 +116,7 @@ def loop {n cacheSize : Nat} (width : Nat) (groups : PreparedSelector cacheSize)
                               let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
                               have hlen : 0 < len.val := len.property
                               loop width groups r₄ copied
-                                (LeanWebP.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
+                                (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
                             else
                               .error (ClosedError.invalidReference
                                 "a backward reference would copy past the end of the image")
@@ -117,8 +126,8 @@ def loop {n cacheSize : Nat} (width : Nat) (groups : PreparedSelector cacheSize)
 termination_by n - pos
 decreasing_by all_goals omega
 
-theorem loop_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
-    (groups : PreparedSelector cs)
+theorem loop_eq_ref {n cs limit : Nat} (width : Nat) (sel : CodeSelector cs)
+    (groups : PreparedSelector cs limit)
     (selected : ∀ pos, (groups.select width pos).map PreparedGroup.codes = sel.codesFor width pos)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
     loop width groups r pixels cache pos =
@@ -154,8 +163,12 @@ theorem loop_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
               | ok alphaR =>
                 obtain ⟨alpha, r4⟩ := alphaR
                 simp only
+                rw [Fast.ColorCache.insert_eq_ref]
                 apply loop_eq_ref width sel groups selected
-        | cacheRef key hkey => apply loop_eq_ref width sel groups selected
+        | cacheRef key hkey =>
+          simp only
+          rw [Fast.ColorCache.insert_eq_ref]
+          apply loop_eq_ref width sel groups selected
         | lengthCode sym hsym =>
           simp only
           cases hl : Lz77.prefixValue sym (Nat.lt_of_lt_of_le hsym (by decide)) rr with
@@ -173,7 +186,7 @@ theorem loop_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
               | ok planeR =>
                 obtain ⟨planeCode, r4⟩ := planeR
                 simp only
-                repeat' first | rfl | apply loop_eq_ref width sel groups selected | split
+                repeat' first | rfl | rw [Fast.Pixels.insertRun_eq_ref] | apply loop_eq_ref width sel groups selected | split
 termination_by n - pos
 decreasing_by all_goals omega
 

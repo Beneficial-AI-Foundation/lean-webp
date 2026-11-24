@@ -613,11 +613,97 @@ private def multiLookupChecks : IO (List Check) := do
     expectEq "five-group corpus image equals reference" (toString (agrees {} data)) "true",
     expectEq "five-group chunk ends inside entropy data" (toString cutOK) "true"]
 
+private def cachedCode (g : Fin (greenAlphabetSize 2)) (blue : Fin Spec.numLiteralCodes) : GroupCodes 2 :=
+  ⟨.single g, .single ⟨0, by decide⟩, .single blue, .single ⟨0, by decide⟩, .single ⟨0, by decide⟩⟩
+
+/-- The previous row holds alternating colliding values. The run copies at distance four
+and ends in a different row/tile. The immediately following cache reference must see
+the last copied value. Every interior skipped tile deliberately names a missing group. -/
+private def cachedRun (long : Bool) (lastGroup : Nat) : String :=
+  let len := if long then 33 else 5
+  let lengthSymbol : Fin (greenAlphabetSize 2) := if long then ⟨266, by decide⟩ else ⟨260, by decide⟩
+  let groups := #[cachedCode lengthSymbol ⟨0, by decide⟩, cachedCode ⟨280, by decide⟩ ⟨0, by decide⟩]
+  let tile := (4 + len) / 4 / 2 * 2 + (4 + len) % 4 / 2
+  let entropy := (Array.replicate (tile + 1) 65535).set! 0 0 |>.set! tile lastGroup
+  let sel : CodeSelector 2 := ⟨groups,entropy,1,2⟩
+  let prepared := Fast.MultiLookup.prepareWith (Fast.CachedLookup.Channels.build .all) sel
+    (limit := 80) (by change 2 ≤ 80; decide)
+  let src : Vector UInt32 (4 + len + 1) :=
+    Vector.ofFn fun i => if i.val < 4 then (if i.val % 2 = 0 then 1 else 2) else 0
+  let cache := Fast.ColorCache.insert (Fast.ColorCache.insert (ColorCache.empty 1 (by decide)) 1) 2
+  let reader := BitReader.ofByteArray (bytes [0])
+  match Fast.MultiLookup.loop 4 prepared reader src cache 4 with
+  | .error e => e.val.tag
+  | .ok (out,r) =>
+    let expected := (List.range (4 + len)).map (fun i => if i % 2 = 0 then (1:UInt32) else 2) ++ [1]
+    s!"{out.toArray.toList == expected} {r.pos}"
+
+/-- Seventeen groups with five canonical channels would cost 85 tables. The green-only
+plan has 17 tables, and its unresolved nine-bit green restarts at the unaligned cursor.
+The other literal channels then decode correctly without prepared tables. -/
+private def greenOnlyFallback : String := Id.run do
+  let lengths (n : Nat) : Vector Nat n :=
+    Vector.ofFn fun i => if i.val < 8 then i.val + 1 else if i.val < 10 then 9 else 0
+  let .ok green := Fast.PrefixCode.build (lengths (greenAlphabetSize 2)) | return "green fixture"
+  let .ok literal := Fast.PrefixCode.build (lengths Spec.numLiteralCodes) | return "literal fixture"
+  let .ok dist := Fast.PrefixCode.build (lengths Spec.numDistanceCodes) | return "distance fixture"
+  let g : GroupCodes 2 := ⟨green,literal,literal,literal,dist⟩
+  let sel : CodeSelector 2 := ⟨Array.replicate 17 g, #[65535,16],15,2⟩
+  let data := ByteArray.mk (Array.replicate 5000 255)
+  let r : BitReader data := ⟨0,5000,7,by simp [data, ByteArray.size], by decide, by decide⟩
+  let result := Fast.CachedLookup.decode 34816 sel r (Vector.replicate 34816 0)
+    (ColorCache.empty 1 (by decide)) 34815
+  match result with
+  | .error e => return e.val.tag
+  | .ok (out, after) =>
+    return s!"{Fast.CachedLookup.weight .all sel}/{Fast.CachedLookup.weight .green sel} {out[34815]} at {after.pos}"
+
+private def cachedLookupChecks : IO (List Check) := do
+  let groups := #[cachedCode ⟨0, by decide⟩ ⟨1, by decide⟩, cachedCode ⟨280, by decide⟩ ⟨0, by decide⟩]
+  let selector : CodeSelector 2 := ⟨groups,#[0,1],1,2⟩
+  let prepared := Fast.MultiLookup.prepareWith (Fast.CachedLookup.Channels.build .green) selector
+    (limit := 80) (by change 2 ≤ 80; decide)
+  let direct := match Fast.MultiLookup.loop 4 prepared (BitReader.ofByteArray (bytes []))
+      (Vector.replicate 4 0) (ColorCache.empty 1 (by decide)) 0 with
+    | .error e => e.val.tag
+    | .ok (out, r) => s!"{out.toArray.toList} at {r.pos}"
+  let groupsFit (groups precision pixels : Nat) :=
+    decide (Fast.CachedLookup.EligibleGroups groups precision pixels)
+  let tablesFit (count bits : Nat) := decide (Fast.CachedLookup.EligibleTables count bits)
+  let mut tests := [
+    expectEq "cached metadata requires multiple tiled groups and inclusive pixel budget"
+      (toString [groupsFit 1 2 4096, groupsFit 2 0 4096, groupsFit 2 2 4095,
+        groupsFit 2 2 4096, groupsFit 80 2 163840, groupsFit 81 2 165888])
+      "[false, false, false, true, true, false]",
+    expectEq "cached payload needs positive count, capped tables and sufficient logical bits"
+      (toString [tablesFit 0 163840, tablesFit 80 163839, tablesFit 80 163840, tablesFit 81 165888])
+      "[false, false, true, false]",
+    expectEq "weighted green-only mode and long-code original-cursor fallback" greenOnlyFallback "85/17 151587081 at 43",
+    expectEq "cached singleton literals then direct references" direct "[1, 1, 1, 1] at 0",
+    expectEq "short overlap preserves latest colliding slot" (cachedRun false 1) "true 1",
+    expectEq "long overlap skips malformed tiles and keeps forward cache order" (cachedRun true 1) "true 4",
+    expectEq "bad group immediately after a cached overlap" (cachedRun true 65535) "invalidHuffman"]
+  for name in ["large","tiled"] do
+    let data ← IO.FS.readBinFile s!"bench/corpus/dev-{name}.webp"
+    let small : Config := { maxPixels := 64 }
+    let sizeGate := match decode small data with
+      | .error e => e.tag == "tooLarge" && agrees small data
+      | .ok _ => false
+    tests := expectEq s!"cached {name} rejects before preparing groups" (toString sizeGate) "true" :: tests
+    tests := expectEq s!"cached {name} equals frozen" (toString (agrees {} data)) "true" :: tests
+    -- Leave trailing physical bytes beyond the declared 32 KiB VP8L boundary.
+    let cut := (((data.set! 16 0).set! 17 128).set! 18 0).set! 19 0
+    let same := match decode {} cut with
+      | .error .truncated => agrees {} cut
+      | _ => false
+    tests := expectEq s!"cached {name} logical tail falls back at original cursor" (toString same) "true" :: tests
+  return tests
+
 def main : IO UInt32 := do
   let checks := bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
-                ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
+                ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)
   let failures := checks.filterMap id
   for f in failures do
     IO.eprintln s!"FAIL  {f}"

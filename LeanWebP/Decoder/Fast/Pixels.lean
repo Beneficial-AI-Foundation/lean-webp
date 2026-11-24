@@ -62,6 +62,20 @@ theorem selectGroup_eq {size : Nat} (sel : CodeSelector size) (width : Nat) :
       have hs : start < n := by omega
       insertRunWith put (put cache (pixels[start]'hs)) pixels (start + 1) k (by omega)
 
+/-- W3's forward cache update for a completed copy, shared with table decoding. -/
+@[inline] def insertRun {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n)
+    (start count : Nat) (h : start + count ≤ n) : ColorCache size :=
+  insertRunWith Fast.ColorCache.insert cache pixels start count h
+
+theorem insertRun_eq_ref {n size : Nat} (cache : ColorCache size) (pixels : Vector UInt32 n)
+    (start count : Nat) (h : start + count ≤ n) :
+    insertRun cache pixels start count h = LeanWebP.Pixels.insertRun cache pixels start count h := by
+  have same : @Fast.ColorCache.insert size = @LeanWebP.ColorCache.insert size :=
+    funext fun cc => funext (Fast.ColorCache.insert_eq_ref cc)
+  unfold insertRun
+  rw [same]
+  rfl'
+
 /-- Decode pixels from `pos` to the end of the image. -/
 @[specialize] private def decodePixelsWith {b : ByteArray} {n cacheSize : Nat}
     (put : ColorCache cacheSize → UInt32 → ColorCache cacheSize)
