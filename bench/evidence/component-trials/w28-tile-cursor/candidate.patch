@@ -1,0 +1,194 @@
+diff --git a/LeanWebP/Decoder/Fast/Transforms.lean b/LeanWebP/Decoder/Fast/Transforms.lean
+index f0a4653..62efb87 100644
+--- a/LeanWebP/Decoder/Fast/Transforms.lean
++++ b/LeanWebP/Decoder/Fast/Transforms.lean
+@@ -244,6 +244,42 @@ private theorem tileEnd_bounds (width bits side x : Nat) (hs : side = spanWidth
+   next =>
+     exact ⟨by omega, by omega, fun i hlo hhi => Nat.div_eq_of_lt_le (by omega) (by omega)⟩
+ 
++private theorem tileEnd_next_boundary (w bits side x : Nat)
++    (hs : side = spanWidth w bits) (hx : x < w)
++    (hstop : tileEnd w bits side x < w) :
++    tileEnd w bits side (tileEnd w bits side x) =
++      min w (tileEnd w bits side x + side) := by
++  subst side
++  by_cases whole : (w-1) >>> bits = 0
++  · have hw : 0 < w := by omega
++    have hmul : w ≤ ((x >>> bits)+1)*w :=
++      Nat.le_mul_of_pos_left w (Nat.succ_pos _)
++    have htile : tileEnd w bits (spanWidth w bits) x = w := by
++      simp [tileEnd, spanWidth, whole, Nat.min_eq_left hmul]
++    rw [htile] at hstop
++    omega
++  · let q := x >>> bits
++    have hprod : (q+1) * 2^bits < w := by
++      have hm : min w ((q+1)*2^bits) < w := by
++        simpa [tileEnd, spanWidth, whole, q] using hstop
++      by_cases hwle : w ≤ (q+1)*2^bits
++      · rw [Nat.min_eq_left hwle] at hm
++        omega
++      · omega
++    have ht : tileEnd w bits (spanWidth w bits) x = (q+1)*2^bits := by
++      simp [tileEnd, spanWidth, whole, q, Nat.min_eq_right (Nat.le_of_lt hprod)]
++    have hshift : (((q+1)*2^bits) >>> bits) = q+1 := by
++      rw [Nat.shiftRight_eq_div_pow]
++      exact Nat.mul_div_cancel (q+1) (Nat.two_pow_pos _)
++    have hsum : (q+1)*2^bits + 2^bits = (q+2)*2^bits := by
++      calc
++        (q+1)*2^bits + 2^bits = (q+1)*2^bits + 1*2^bits := by rw [Nat.one_mul]
++        _ = ((q+1)+1)*2^bits := by rw [← Nat.add_mul]
++        _ = (q+2)*2^bits := by congr 1 <;> omega
++    rw [ht]
++    simp only [tileEnd, spanWidth, if_neg whole]
++    rw [hshift, hsum]
++
+ /-- Resume on the next row exactly when the completed span reached the row end. -/
+ private def resume {n} (w bits stride : Nat) (hw : 0 < w) (modes : Array UInt32)
+     (v : Vector UInt32 n) (p x y : Nat) (hx : x ≤ p) (hy : y = 0 ∨ w+x ≤ p) :=
+@@ -284,41 +320,126 @@ private theorem matchesTile_spec (modes : Array UInt32) (i : Nat) (tile : UInt32
+ 
+ /-- Scan subsequent equal predictor tiles, stopping at the first missing or
+ different entry. The row/image limit also bounds lookahead on a partial row. -/
+-private def extendTiles (w bits side base lim : Nat) (hs : side = spanWidth w bits)
+-    (hl : lim ≤ w) (modes : Array UInt32) (tile : UInt32) (x : Nat) : Nat :=
++private def extendTilesAux (w bits side base lim : Nat) (hs : side = spanWidth w bits)
++    (hl : lim ≤ w) (modes : Array UInt32) (tile : UInt32) (x boundary : Nat)
++    (hxb : x < boundary) : Nat :=
+   if h : x < lim then
+     if matchesTile modes (base+(x >>> bits)) tile then
+-      have bounds := tileEnd_bounds w bits side x hs (by omega)
+-      extendTiles w bits side base lim hs hl modes tile (min lim (tileEnd w bits side x))
++      let next := min lim boundary
++      if hnext : next < lim then
++        have hblim : boundary < lim := by
++          by_cases hle : lim ≤ boundary
++          · omega
++          · exact Nat.lt_of_not_ge hle
++        have nextEq : next = boundary := by dsimp [next]; exact Nat.min_eq_right (Nat.le_of_lt hblim)
++        have hbw : boundary < w := by omega
++        have hside : 0 < side := by
++          rw [hs]
++          unfold spanWidth
++          split
++          · omega
++          · exact Nat.two_pow_pos _
++        have hadvance : boundary < min w (boundary+side) := by
++          exact Nat.lt_min.mpr ⟨hbw, by omega⟩
++        extendTilesAux w bits side base lim hs hl modes tile next (min w (boundary+side))
++          (by rw [nextEq]; exact hadvance)
++      else next
+     else x
+   else x
+ termination_by lim-x
+-decreasing_by omega
++decreasing_by
++  all_goals
++    simp_wf
++    have hstep : x < min lim boundary := Nat.lt_min.mpr ⟨by assumption, hxb⟩
++    omega
+ 
+-private theorem extendTiles_bounds (w bits side base lim : Nat) (hs : side = spanWidth w bits)
+-    (hl : lim ≤ w) (modes : Array UInt32) (tile : UInt32) (x : Nat) (hx : x ≤ lim) :
+-    let z := extendTiles w bits side base lim hs hl modes tile x
++private def extendTiles (w bits side base lim : Nat) (hs : side = spanWidth w bits)
++    (hl : lim ≤ w) (modes : Array UInt32) (tile : UInt32) (x : Nat) : Nat :=
++  if hx : x < lim then
++    have bounds := tileEnd_bounds w bits side x hs (by omega)
++    extendTilesAux w bits side base lim hs hl modes tile x (tileEnd w bits side x) bounds.1
++  else x
++
++private theorem extendTilesAux_bounds (w bits side base lim : Nat)
++    (hs : side = spanWidth w bits) (hl : lim ≤ w) (modes : Array UInt32)
++    (tile : UInt32) (x boundary : Nat) (hx : x ≤ lim) (hxb : x < boundary)
++    (hboundary : boundary = tileEnd w bits side x) :
++    let z := extendTilesAux w bits side base lim hs hl modes tile x boundary hxb
+     x ≤ z ∧ z ≤ lim ∧ ∀ i, x ≤ i → i < z → modes[base+(i >>> bits)]? = some tile := by
+   dsimp only
+-  rw [extendTiles]
++  rw [extendTilesAux]
+   split
+-  next h =>
++  next hxlt =>
+     split
+     next found =>
+       have bounds := tileEnd_bounds w bits side x hs (by omega)
+-      let next := min lim (tileEnd w bits side x)
+-      have progress : x < next := by dsimp [next]; omega
+-      have rest := extendTiles_bounds w bits side base lim hs hl modes tile next (by dsimp [next]; omega)
+-      refine ⟨Nat.le_trans (Nat.le_of_lt progress) rest.1, rest.2.1, ?_⟩
+-      intro i lo hi
+-      by_cases early : i < next
+-      · rw [bounds.2.2 i lo (by dsimp [next] at early; omega), (matchesTile_spec _ _ _).mp found]
+-      · exact rest.2.2 i (by omega) hi
+-    next => exact ⟨by omega, hx, by omega⟩
+-  next => exact ⟨by omega, hx, by omega⟩
++      let next := min lim boundary
++      have progress : x < next := Nat.lt_min.mpr ⟨hxlt, hxb⟩
++      dsimp only [next]
++      split
++      next hnext =>
++        have hblim : boundary < lim := by
++          by_cases hle : lim ≤ boundary
++          · omega
++          · exact Nat.lt_of_not_ge hle
++        have nextEq : next = boundary := by dsimp [next]; exact Nat.min_eq_right (Nat.le_of_lt hblim)
++        have hbw : boundary < w := by omega
++        have hside : 0 < side := by
++          rw [hs]
++          unfold spanWidth
++          split
++          · omega
++          · exact Nat.two_pow_pos _
++        have hadvance : boundary < min w (boundary+side) := by
++          exact Nat.lt_min.mpr ⟨hbw, by omega⟩
++        have hboundaryNext : min w (boundary+side) = tileEnd w bits side next := by
++          rw [nextEq, hboundary]
++          have hstop : tileEnd w bits side x < w := by rw [← hboundary]; exact hbw
++          exact (tileEnd_next_boundary w bits side x hs (by omega) hstop).symm
++        have rest := extendTilesAux_bounds w bits side base lim hs hl modes tile next
++          (min w (boundary+side)) (by omega)
++          (by rw [nextEq]; exact hadvance) hboundaryNext
++        refine ⟨Nat.le_trans (Nat.le_of_lt progress) rest.1, rest.2.1, ?_⟩
++        intro i lo hi
++        by_cases early : i < next
++        · have hiTile : i < tileEnd w bits side x := by
++            rw [← hboundary]
++            have hn : next ≤ boundary := by dsimp [next]; exact Nat.min_le_right _ _
++            omega
++          rw [bounds.2.2 i lo hiTile, (matchesTile_spec _ _ _).mp found]
++        · exact rest.2.2 i (by omega) hi
++      next hlast =>
++        have nextEq : next = lim := by
++          by_cases hle : lim ≤ boundary
++          · dsimp [next]; exact Nat.min_eq_left hle
++          · have hb : boundary < lim := Nat.lt_of_not_ge hle
++            change ¬ min lim boundary < lim at hlast
++            dsimp [next]
++            omega
++        refine ⟨by omega, by omega, ?_⟩
++        intro i lo hi
++        have hiTile : i < tileEnd w bits side x := by
++          rw [← hboundary]
++          have hn : next ≤ boundary := by dsimp [next]; exact Nat.min_le_right _ _
++          omega
++        rw [bounds.2.2 i lo hiTile, (matchesTile_spec _ _ _).mp found]
++    next found => exact ⟨by omega, by omega, by intro i lo hi; omega⟩
++  next hxlt => exact ⟨by omega, by omega, by intro i lo hi; omega⟩
+ termination_by lim-x
+ decreasing_by omega
+ 
++private theorem extendTiles_bounds (w bits side base lim : Nat) (hs : side = spanWidth w bits)
++    (hl : lim ≤ w) (modes : Array UInt32) (tile : UInt32) (x : Nat) (hx : x ≤ lim) :
++    let z := extendTiles w bits side base lim hs hl modes tile x
++    x ≤ z ∧ z ≤ lim ∧ ∀ i, x ≤ i → i < z → modes[base+(i >>> bits)]? = some tile := by
++  dsimp only [extendTiles]
++  split
++  next hxlt =>
++    have bounds := tileEnd_bounds w bits side x hs (by omega)
++    exact extendTilesAux_bounds w bits side base lim hs hl modes tile x
++      (tileEnd w bits side x) hx bounds.1 rfl
++  next hxlt => exact ⟨by omega, by omega, by intro i lo hi; omega⟩
++
+ private def spanStop (w bits side base lim : Nat) (hs : side = spanWidth w bits)
+     (hl : lim ≤ w) (modes : Array UInt32) (tile : UInt32) (x : Nat) (hx : x < lim)
+     (found : modes[base+(x >>> bits)]? = some tile) :
