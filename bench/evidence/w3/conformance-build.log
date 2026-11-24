@@ -1,0 +1,7 @@
+libwebp 1.3.2 checksum ok
+building libwebp 1.3.2 reference tools
+
+reference tools ready:
+tools/libwebp-1.3.2-src/examples/cwebp
+tools/libwebp-1.3.2-src/examples/dwebp
+tools/libwebp-1.3.2-src/examples/webpinfo
