@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "input_aliases_slots": 1,
+    "input_unique": 4024,
+    "pixels": 37676,
+    "runs": 4031,
+    "shared_stores": 3692,
+    "slots_unique": 8,
+    "stores": 37676
+  },
+  "suite": "4764 complete cache folds, 48 overlap cases and 24 full tagged result/cursor comparisons; ownership, hash and machine boundaries passed"
+}

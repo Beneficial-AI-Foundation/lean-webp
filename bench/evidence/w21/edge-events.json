@@ -1,0 +1,134 @@
+{
+  "single-10239-0.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 1,
+      "literal_shared": 0,
+      "literals": 6,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "bbbb4d1238aadf776f6e09ad1b4f4e9560008ad977da567ea851b3621058a940",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "single-10239-17.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 1,
+      "literal_shared": 0,
+      "literals": 6,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "bbbb4d1238aadf776f6e09ad1b4f4e9560008ad977da567ea851b3621058a940",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "single-10240-0.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "6c6e9e2f972f090d010b39cb99e6b2006d3f4ce2e40d788e024be17a896684a1",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "single-10240-17.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "6c6e9e2f972f090d010b39cb99e6b2006d3f4ce2e40d788e024be17a896684a1",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "single-10241-0.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "8f122fc6df37cb1cdb755b6052ba73e3bab324a08927e6e3ea43468b26c7eebb",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  },
+  "single-10241-17.webp": {
+    "green": {
+      "copy_shared": 0,
+      "images": 0,
+      "literal_shared": 0,
+      "literals": 0,
+      "overlap_runs": 0,
+      "pixels": 0,
+      "runs": 0
+    },
+    "pam_sha256": "8f122fc6df37cb1cdb755b6052ba73e3bab324a08927e6e3ea43468b26c7eebb",
+    "slot_shifts": {},
+    "slots": {
+      "input_aliases_slots": 0,
+      "input_unique": 0,
+      "pixels": 0,
+      "runs": 0,
+      "shared_stores": 0,
+      "slots_unique": 0,
+      "stores": 0
+    }
+  }
+}

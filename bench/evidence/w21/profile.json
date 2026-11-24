@@ -1,0 +1,286 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "allocation_calls": 762,
+    "batch_ns": 1024630833,
+    "reps": 114475,
+    "requested_bytes": 15120,
+    "samples": 1017,
+    "stages": {
+      "color cache": 24,
+      "copy and cache insert": 29,
+      "other": 50,
+      "other pixel loop": 297,
+      "other prefix setup": 399,
+      "symbol lookup": 218
+    },
+    "top_self": {
+      "BitReader_readBit": 71,
+      "Fast_FusedBuilder_scan": 73,
+      "Fast_RunSlots_insertRun___redArg": 29,
+      "WordCopy_copy___redArg": 27,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 60,
+      "lean_alloc_small_object_core": 72,
+      "lean_array_push": 20,
+      "lean_copy_expand_array": 34,
+      "lean_dec_ref_cold": 58,
+      "lean_free_object": 20,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LengthReservoir_0__LeanWebP_Fast_LengthReservoir_wordLoop___redArg": 21,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Pixels_0__LeanWebP_Fast_Pixels_decodePixelsWith___at___00LeanWebP_Fast_Pixels_decodePixels_spec__0___redArg": 48,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_scanKey___redArg": 41,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_PrefixCode_0__LeanWebP_PrefixCode_step___redArg": 94,
+      "mi_free": 66
+    }
+  },
+  "bench/corpus/dev-large.webp": {
+    "allocation_calls": 47520,
+    "batch_ns": 997240334,
+    "reps": 171,
+    "requested_bytes": 1147496,
+    "samples": 991,
+    "stages": {
+      "color cache": 113,
+      "copy and cache insert": 77,
+      "inverse transforms": 416,
+      "other": 351,
+      "other prefix setup": 33,
+      "symbol lookup": 1
+    },
+    "top_self": {
+      "ColorCache_lookup___redArg": 32,
+      "Fast_ColorCache_insert": 81,
+      "Fast_RunSlots_insertRun___redArg": 76,
+      "Lookup8_advance___redArg": 9,
+      "WordCopy_copy___redArg": 66,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 45,
+      "lean_array_push": 13,
+      "lean_dec_ref_cold": 13,
+      "lean_mk_array": 11,
+      "lp_lean_x2dwebp___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00LeanWebP_Transforms_apply_spec__0": 155,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg": 148,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorMode___redArg": 127,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_fusedLoop___redArg": 37,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_tileIx": 50,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_wordSweep___at___00__private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorMode_spec__2___redArg": 39
+    }
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "allocation_calls": 401,
+    "batch_ns": 1011840751,
+    "reps": 69799,
+    "requested_bytes": 8552,
+    "samples": 1004,
+    "stages": {
+      "color cache": 7,
+      "inverse transforms": 553,
+      "other": 89,
+      "other pixel loop": 95,
+      "other prefix setup": 241,
+      "symbol lookup": 19
+    },
+    "top_self": {
+      "BitReader_readBits": 14,
+      "Fast_CrossColor_signExtendByte": 17,
+      "Fast_FusedBuilder_flatten___redArg": 18,
+      "Fast_FusedBuilder_scan": 57,
+      "WordCopy_copy___redArg": 47,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 70,
+      "lean_alloc_small_object_core": 34,
+      "lean_dec_ref_cold": 31,
+      "lean_mk_array": 16,
+      "lp_lean_x2dwebp___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00LeanWebP_Fast_FusedBuilder_countsFromBuckets_spec__0": 16,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorMode___redArg": 58,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_fusedLoop___redArg": 186,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_tileIx": 149,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_wordSweep___at___00__private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorMode_spec__2___redArg": 99,
+      "mi_free": 23
+    }
+  },
+  "bench/corpus/dev-noise.webp": {
+    "allocation_calls": 6417,
+    "batch_ns": 1014667417,
+    "reps": 6724,
+    "requested_bytes": 158896,
+    "samples": 1007,
+    "stages": {
+      "other": 886,
+      "other prefix setup": 121
+    },
+    "top_self": {
+      "Fast_LiteralBurst_span___redArg": 436,
+      "Lookup8_advance___redArg": 14,
+      "l_Array_ofFn_go___redArg": 16,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 29,
+      "lean_alloc_small_object_core": 35,
+      "lean_apply_1": 17,
+      "lean_array_push": 52,
+      "lean_dec_ref_cold": 44,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LiteralBurst_0__LeanWebP_Fast_LiteralBurst_finish___redArg": 16,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LiteralBurst_0__LeanWebP_Fast_LiteralBurst_unread___redArg": 14,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_scanKey___redArg": 10,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_walk___redArg": 101,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_WideSymbol_0__LeanWebP_WideSymbol_block___redArg": 47,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_WideSymbol_0__LeanWebP_WideSymbol_scan___redArg": 14,
+      "mi_free": 23
+    }
+  },
+  "bench/corpus/dev-palette.webp": {
+    "allocation_calls": 5093,
+    "batch_ns": 1002638626,
+    "reps": 11359,
+    "requested_bytes": 100704,
+    "samples": 996,
+    "stages": {
+      "color cache": 3,
+      "copy and cache insert": 167,
+      "inverse transforms": 187,
+      "other": 76,
+      "other pixel loop": 378,
+      "other prefix setup": 54,
+      "symbol lookup": 131
+    },
+    "top_self": {
+      "BitReader_readBit": 61,
+      "BitReader_readBits": 34,
+      "Fast_FusedBuilder_scan": 11,
+      "Fast_RunSlots_insertRun___redArg": 167,
+      "WordCopy_copy___redArg": 121,
+      "cfree": 18,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 52,
+      "lean_alloc_small_object_core": 72,
+      "lean_dec_ref_cold": 26,
+      "lean_mk_array": 28,
+      "lp_lean_x2dwebp___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00LeanWebP_Transforms_apply_spec__0": 187,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Pixels_0__LeanWebP_Fast_Pixels_decodePixelsWith___at___00LeanWebP_Fast_Pixels_decodePixels_spec__0___redArg": 14,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_PrefixCode_0__LeanWebP_PrefixCode_step___redArg": 48,
+      "malloc": 13,
+      "mi_free": 42
+    }
+  },
+  "bench/corpus/dev-photo.webp": {
+    "allocation_calls": 74237,
+    "batch_ns": 1021418084,
+    "reps": 670,
+    "requested_bytes": 1661640,
+    "samples": 1013,
+    "stages": {
+      "color cache": 31,
+      "copy and cache insert": 1,
+      "inverse transforms": 206,
+      "other": 722,
+      "other prefix setup": 48,
+      "symbol lookup": 5
+    },
+    "top_self": {
+      "Fast_ColorCache_insert": 31,
+      "Fast_SubimageWord_loop": 33,
+      "Transforms_predict": 23,
+      "lean_alloc_small_object_core": 50,
+      "lean_array_push": 24,
+      "lean_dec_ref_cold": 47,
+      "lp_lean_x2dwebp___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00LeanWebP_Transforms_apply_spec__0": 31,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg": 286,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorMode___redArg": 27,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorSweep___at___00__private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_colorMode_spec__0___redArg": 22,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_fusedLoop___redArg": 21,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_walk___redArg": 34,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_WideSymbol_0__LeanWebP_WideSymbol_block___redArg": 64,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_WideSymbol_0__LeanWebP_WideSymbol_scan___redArg": 26,
+      "mi_free": 38
+    }
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "allocation_calls": 654,
+    "batch_ns": 1005445542,
+    "reps": 40924,
+    "requested_bytes": 13712,
+    "samples": 999,
+    "stages": {
+      "color cache": 2,
+      "copy and cache insert": 1,
+      "inverse transforms": 453,
+      "other": 146,
+      "other pixel loop": 215,
+      "other prefix setup": 140,
+      "symbol lookup": 42
+    },
+    "top_self": {
+      "BitReader_readBit": 16,
+      "BitReader_readBits": 12,
+      "Fast_FusedBuilder_scan": 34,
+      "WordCopy_copy___redArg": 140,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 106,
+      "lean_alloc_small_object_core": 27,
+      "lean_copy_expand_array": 10,
+      "lean_dec_ref_cold": 24,
+      "lean_mk_array": 33,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_extendTiles___redArg": 108,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_modeSpan___redArg": 248,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_spanStop___redArg": 22,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_Transforms_0__LeanWebP_Fast_Transforms_spansLoop___redArg": 59,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_PrefixCode_0__LeanWebP_PrefixCode_step___redArg": 14,
+      "mi_free": 23
+    }
+  },
+  "bench/corpus/dev-texture.webp": {
+    "allocation_calls": 1621,
+    "batch_ns": 1129589251,
+    "reps": 30886,
+    "requested_bytes": 32240,
+    "samples": 1122,
+    "stages": {
+      "other": 873,
+      "other prefix setup": 156,
+      "symbol lookup": 93
+    },
+    "top_self": {
+      "BitReader_readBit": 51,
+      "BitReader_readBits": 37,
+      "Fast_FusedBuilder_scan": 32,
+      "GreenPixels_loop": 21,
+      "WordCopy_copy___redArg": 417,
+      "cfree": 15,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 155,
+      "lean_alloc_small_object_core": 48,
+      "lean_array_push": 12,
+      "lean_dec_ref_cold": 21,
+      "lean_mk_array": 86,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_LengthReservoir_0__LeanWebP_Fast_LengthReservoir_wordLoop___redArg": 13,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_scanKey___redArg": 18,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_PrefixCode_0__LeanWebP_PrefixCode_step___redArg": 41,
+      "mi_free": 44
+    }
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "allocation_calls": 71035,
+    "batch_ns": 1020936751,
+    "reps": 305,
+    "requested_bytes": 1745120,
+    "samples": 1014,
+    "stages": {
+      "color cache": 79,
+      "copy and cache insert": 45,
+      "inverse transforms": 350,
+      "other": 502,
+      "other pixel loop": 2,
+      "other prefix setup": 28,
+      "symbol lookup": 8
+    },
+    "top_self": {
+      "BitReader_readBits": 13,
+      "ColorCache_lookup___redArg": 20,
+      "Fast_ColorCache_insert": 59,
+      "Fast_RunSlots_insertRun___redArg": 44,
+      "WordCopy_copy___redArg": 31,
+      "l_Array_ofFn_go___redArg": 12,
+      "lean::lean_del_core_other(lean_object*, unsigned char, lean_object*)": 44,
+      "lean_alloc_small_object_core": 20,
+      "lean_apply_1": 12,
+      "lean_dec_ref_cold": 24,
+      "lean_mk_array": 14,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PaletteIndex_0__LeanWebP_Fast_PaletteIndex_colorIndexLoop___at___00LeanWebP_Fast_PaletteIndex_expand_spec__0___redArg": 328,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Fast_PreparedKernel_0__LeanWebP_Fast_PreparedKernel_go___redArg": 225,
+      "lp_lean_x2dwebp___private_LeanWebP_Decoder_Lookup8_0__LeanWebP_Lookup8_walk___redArg": 33,
+      "mi_free": 17
+    }
+  }
+}

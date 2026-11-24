@@ -1,0 +1,32 @@
+{
+  "baseline": "dd1be13d9a9672d84d29cf34008a0844337b0ca7",
+  "targets": {
+    "dev-palette": 0.8,
+    "dev-texture": 0.75,
+    "dev-large": 0.92,
+    "mixed": 0.94
+  },
+  "inputs": {
+    "bench/corpus/dev-icon.webp": "206cb5a3a9307526e16776c52839c7bb74fb284dfb6bfe2b78f3391f0b3be8ad",
+    "bench/corpus/dev-palette.webp": "f5af309aa6695287340e7fdc51acc9dcbce7bd9ec9dd1f6664c6edd9cfea288b",
+    "bench/corpus/dev-sprite.webp": "4540c8363add6dcf24d894233854f9dd92d5ebb3069d387c4a249bba81a0d17a",
+    "bench/corpus/dev-photo.webp": "df1426d9e1d415dd24fa8746281c752cf2f8296104ac57d1754401a2ad50dc18",
+    "bench/corpus/dev-noise.webp": "b573703e1ea6fef1e5f83382e227407c861846b7fdcdec3dbbef2de12e1da968",
+    "bench/corpus/dev-texture.webp": "b1a3b4fabff95eb0155fdccb8f9de2828c4dbdfb83c58982fac5888cc32424d0",
+    "bench/corpus/dev-narrow.webp": "f468f684a08fc1e4f192b7cb08fbc4b4eb4a00a72fc13df4d0d0b983276296ff",
+    "bench/corpus/dev-large.webp": "00be702dbd4115708cc356f4d8d2396f3d8cd6f9f6e45de4249d733fe59f929a",
+    "bench/corpus/dev-tiled.webp": "7e6721b70fb02bc891922e99b37cc04e0ff4d9753c54aefdea41b3aa96b40f25"
+  },
+  "class_ideal_speedup": {
+    "icon": 1.077922077922078,
+    "palette": 1.2889598884558273,
+    "sprite": 1.0,
+    "photo": 1.0,
+    "noise": 1.0,
+    "texture": 1.5707547169811322,
+    "narrow": 1.0,
+    "large": 1.293103448275862
+  },
+  "ideal_mixed_union_speedup": 1.1384685859733663,
+  "eligible_effects_projection_vs_W20": 0.9009533436668442
+}
