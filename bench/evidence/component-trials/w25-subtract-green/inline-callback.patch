@@ -1,0 +1,44 @@
+diff --git a/LeanWebP/Decoder/Fast/Transforms.lean b/LeanWebP/Decoder/Fast/Transforms.lean
+index f0a4653..56fd606 100644
+--- a/LeanWebP/Decoder/Fast/Transforms.lean
++++ b/LeanWebP/Decoder/Fast/Transforms.lean
+@@ -463,6 +463,20 @@ independent, but the tile lookup still needs the row and column. -/
+ termination_by n - pos
+ decreasing_by all_goals omega
+ 
++@[inline] private def greenAddFast (argb : UInt32) : UInt32 :=
++  let green : UInt32 := (argb >>> 8) &&& 0xff
++  let redBlue : UInt32 := (argb &&& (0x00ff00ff : UInt32)) + ((green <<< 16) ||| green)
++  (argb &&& (0xff00ff00 : UInt32)) ||| (redBlue &&& (0x00ff00ff : UInt32))
++
++private def greenMapFast {n : Nat} (pixels : Vector UInt32 n) : Vector UInt32 n :=
++  pixels.map greenAddFast
++
++private theorem greenMapFast_eq {n : Nat} (pixels : Vector UInt32 n) :
++    greenMapFast pixels = pixels.map LeanWebP.Transforms.addGreenToBlueAndRed := by
++  apply Vector.ext
++  intro i hi
++  simp [greenMapFast, greenAddFast, LeanWebP.Transforms.addGreenToBlueAndRed]
++
+ @[specialize] private def applyWithColor (restoreColor : UInt32 → UInt32 → UInt32)
+     (coord : Nat → Nat → Nat) {height : Nat}
+     (t : Transform) (st : Stage height) : Except ClosedError (Stage height) :=
+@@ -475,8 +489,8 @@ decreasing_by all_goals omega
+     | .crossColor bits tilesPerRow codes => do
+         let px ← crossColorLoop st.width tilesPerRow (coord bits) restoreColor hw codes st.pixels 0 0 0
+         return { st with pixels := px }
++    | .subtractGreen => .ok { st with pixels := greenMapFast st.pixels }
+     | .colorIndexing bits paletteBits outWidth palette => PaletteIndex.expand bits paletteBits outWidth palette st
+-    | _ => LeanWebP.Transforms.apply t st
+   else LeanWebP.Transforms.apply t st
+ 
+ @[specialize] def applyWith (coord : Nat → Nat → Nat) {height : Nat}
+@@ -491,7 +505,7 @@ theorem applyWith_div_eq_ref {h} (t : Transform) (st : Stage h) :
+   unfold applyWith
+   rw [color_eq]
+   by_cases hw : 0 < st.width
+-  · cases t <;> simp only [applyWithColor, PaletteIndex.expand_eq_ref, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
++  · cases t <;> simp only [applyWithColor, PaletteIndex.expand_eq_ref, greenMapFast_eq, LeanWebP.Transforms.apply, hw, ↓reduceDIte] <;> rfl'
+   · simp only [applyWithColor, LeanWebP.Transforms.apply, hw, ↓reduceDIte]
+ 
+ def apply {h} (t : Transform) (st : Stage h) : Except ClosedError (Stage h) :=
