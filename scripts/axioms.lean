@@ -172,3 +172,14 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.RunSlots.slotIndex_eq_ref
 #print axioms LeanWebP.Fast.RunSlots.insertRun_eq_ref
 #print axioms LeanWebP.GreenPixels.loop_eq
+#print axioms LeanWebP.Lookup8.makeTree_height
+#print axioms LeanWebP.Lookup8.makeTree_correct
+#print axioms LeanWebP.Lookup8.treeFor_correct
+#print axioms LeanWebP.Lookup8.emitCode_eq
+#print axioms LeanWebP.Lookup8.emitFor_correct
+#print axioms LeanWebP.Fast.FusedBuilder.finish_of_scan
+#print axioms LeanWebP.Fast.StreamBuckets.run_eq
+#print axioms LeanWebP.Fast.StreamBuckets.extend
+#print axioms LeanWebP.Fast.StreamBuckets.finish_agrees
+#print axioms LeanWebP.Fast.StreamedDescriptors.body_eq
+#print axioms LeanWebP.Fast.StreamedDescriptors.read_eq_ref
