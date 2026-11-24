@@ -1,0 +1,29 @@
+{
+  "targets": {
+    "large": 0.9,
+    "photo": 0.92,
+    "tiled": 0.85,
+    "mixed": 0.96
+  },
+  "inputs": {
+    "bench/corpus/dev-icon.webp": "206cb5a3a9307526e16776c52839c7bb74fb284dfb6bfe2b78f3391f0b3be8ad",
+    "bench/corpus/dev-palette.webp": "f5af309aa6695287340e7fdc51acc9dcbce7bd9ec9dd1f6664c6edd9cfea288b",
+    "bench/corpus/dev-sprite.webp": "4540c8363add6dcf24d894233854f9dd92d5ebb3069d387c4a249bba81a0d17a",
+    "bench/corpus/dev-photo.webp": "df1426d9e1d415dd24fa8746281c752cf2f8296104ac57d1754401a2ad50dc18",
+    "bench/corpus/dev-noise.webp": "b573703e1ea6fef1e5f83382e227407c861846b7fdcdec3dbbef2de12e1da968",
+    "bench/corpus/dev-texture.webp": "b1a3b4fabff95eb0155fdccb8f9de2828c4dbdfb83c58982fac5888cc32424d0",
+    "bench/corpus/dev-narrow.webp": "f468f684a08fc1e4f192b7cb08fbc4b4eb4a00a72fc13df4d0d0b983276296ff",
+    "bench/corpus/dev-large.webp": "00be702dbd4115708cc356f4d8d2396f3d8cd6f9f6e45de4249d733fe59f929a",
+    "bench/corpus/dev-tiled.webp": "7e6721b70fb02bc891922e99b37cc04e0ff4d9753c54aefdea41b3aa96b40f25"
+  },
+  "baseline_profile": "8b8807bd683c85b5f7dedddbbf2c75e266a313db",
+  "runner_hashes": {
+    "w19": "24332ddde0eb7d2b734978106910116375ad9e64e739a59c4844a71adab664c3",
+    "spans": "68a02a94759ca70e28cc57233b35cc01ff706b7eab91fda773c4123c43453f28",
+    "machine-only": "b2c4f931f4fe302297ee2b627bb1ca6b765ca4d389c1cbde3f413cbf105eb3db",
+    "w20": "affef6589a2ee0adc9ab375bdda8e2980beead7035ca8100e3e23446ef864c3c"
+  },
+  "whole_ceiling": 1.3248682098710445,
+  "targeted_ceiling": 1.202260522556979,
+  "provenance": "W19 independently rebuilt (core 2/3) and byte-compared with saved official W19 runner. Source frozen before scoring."
+}

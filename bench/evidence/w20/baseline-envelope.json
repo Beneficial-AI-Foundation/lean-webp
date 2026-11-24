@@ -1,0 +1,60 @@
+{
+  "images": {
+    "dev-icon": {
+      "targeted_samples": 0,
+      "total_samples": 994,
+      "whole_loop": 0,
+      "upper_image_speedup": 1.0
+    },
+    "dev-palette": {
+      "targeted_samples": 0,
+      "total_samples": 993,
+      "whole_loop": 0,
+      "upper_image_speedup": 1.0
+    },
+    "dev-sprite": {
+      "targeted_samples": 0,
+      "total_samples": 982,
+      "whole_loop": 0,
+      "upper_image_speedup": 1.0
+    },
+    "dev-photo": {
+      "targeted_samples": 563,
+      "total_samples": 1012,
+      "whole_loop": 574,
+      "upper_image_speedup": 2.2538975501113585
+    },
+    "dev-noise": {
+      "targeted_samples": 0,
+      "total_samples": 1002,
+      "whole_loop": 0,
+      "upper_image_speedup": 1.0
+    },
+    "dev-texture": {
+      "targeted_samples": 0,
+      "total_samples": 927,
+      "whole_loop": 0,
+      "upper_image_speedup": 1.0
+    },
+    "dev-narrow": {
+      "targeted_samples": 0,
+      "total_samples": 987,
+      "whole_loop": 0,
+      "upper_image_speedup": 1.0
+    },
+    "dev-large": {
+      "targeted_samples": 301,
+      "total_samples": 1018,
+      "whole_loop": 627,
+      "upper_image_speedup": 1.4198047419804742
+    },
+    "dev-tiled": {
+      "targeted_samples": 463,
+      "total_samples": 1001,
+      "whole_loop": 599,
+      "upper_image_speedup": 1.8605947955390334
+    }
+  },
+  "ideal_mixed_speedup": 1.202260522556979,
+  "whole_loop_ceiling": 1.3248682098710445
+}
