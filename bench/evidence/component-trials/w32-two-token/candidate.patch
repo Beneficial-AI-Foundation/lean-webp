@@ -1,0 +1,75 @@
+diff --git a/LeanWebP/Decoder/Fast/PreparedKernel.lean b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+index ca2037b..823baa1 100644
+--- a/LeanWebP/Decoder/Fast/PreparedKernel.lean
++++ b/LeanWebP/Decoder/Fast/PreparedKernel.lean
+@@ -511,8 +511,25 @@ private def go {n cs lim} (width : Nat) (groups : PreparedSelector cs lim)
+           (fun rr v c j hj => if hr : Fits rr then
+               go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j side hs group bound (fun k lo hi => good k (by omega) hi)
+             else MultiLookup.loop width groups rr v c j))
+-        (fun px off bitBound _ => go width groups base room word hw al hal off bitBound
+-          (pixels.set pos px hp) (Fast.ColorCache.insert cache px) (pos+1) side hs group bound (fun j lo hi => good j (by omega) hi)))
++        (fun px off bitBound _ =>
++          let pixels1 := pixels.set pos px hp
++          let cache1 := Fast.ColorCache.insert cache px
++          if hpair : pos+1 < n ∧ pos+1 < bound ∧ off.toNat ≤ 24 then
++            withToken group cache1 base room word hw al hal off hpair.2.2
++              (fun k hk stage _ => coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++                (fun pc t => firstAt base room word k hk pc t) width group
++                (cursor base room k (by omega)) stage pixels1 cache1 (pos+1) hpair.1
++                (fun rr v c j hj => if hr : Fits rr then
++                    go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j
++                      side hs group bound (fun k lo hi => good k (by omega) hi)
++                  else MultiLookup.loop width groups rr v c j))
++              (fun px2 off2 bitBound2 _ =>
++                go width groups base room word hw al hal off2 bitBound2
++                  (pixels1.set (pos+1) px2 hpair.1)
++                  (Fast.ColorCache.insert cache1 px2) (pos+2) side hs group bound
++                  (fun j lo hi => good j (by omega) hi))
++          else go width groups base room word hw al hal off bitBound
++            pixels1 cache1 (pos+1) side hs group bound (fun j lo hi => good j (by omega) hi)))
+   else
+     let cur := cursor base room used.toNat hu
+     if hr : Fits cur then go width groups cur hr (gather cur hr) rfl (alignment cur) (alignment_eq cur) 0 (by decide) pixels cache pos side hs cached stop valid
+@@ -548,8 +565,40 @@ private theorem go_eq {n cs lim} (width : Nat) (groups : PreparedSelector cs lim
+           · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
+           · rfl
+         · intro px k hk ok
+-          rw [go_eq]
+-          exact writes_eq width groups group _ _ pixels cache pos (by omega) hg px ok
++          split
++          · next hpair =>
++              let pixels1 := pixels.set pos px (by omega)
++              let cache1 := Fast.ColorCache.insert cache px
++              have hp1 : pos+1 < n := hpair.1
++              have hg2 : groups.select width (pos+1) = some group := good (pos+1) (by omega) (by omega)
++              apply withToken_spec group cache1 base room word hw al hal k hpair.2.2 _ _
++                (fun result => result = MultiLookup.loop width groups (cursor base room used.toNat hu) pixels cache pos)
++              · intro k2 hk2 stage2 matched
++                have nextEq : coldWith (fun pc t rr => WideSymbol.fresh pc t rr)
++                    (fun pc t => firstAt base room word k2 hk2 pc t) width group
++                    (cursor base room k2 (by omega)) stage2 pixels1 cache1 (pos+1) hp1
++                    (fun rr v c j hj => if hr : Fits rr then
++                      go width groups rr hr (gather rr hr) rfl (alignment rr) (alignment_eq rr) 0 (by decide) v c j
++                        side hs group bound (fun j lo hi => good j (by omega) hi)
++                      else MultiLookup.loop width groups rr v c j) =
++                    MultiLookup.loop width groups (cursor base room k.toNat hk) pixels1 cache1 (pos+1) := by
++                  subst word
++                  apply cold_eq width groups group (cursor base room k.toNat hk) base room k2 hk2 stage2 matched
++                    pixels1 cache1 (pos+1) hp1 hg2
++                  intro rr v c j hj
++                  split
++                  · exact go_eq width groups rr _ _ rfl _ (alignment_eq _) 0 (by decide) v c j _ _ _ _ _
++                  · rfl
++                rw [nextEq]
++                exact writes_eq width groups group _ _ pixels cache pos (by omega) hg px ok
++              · intro px2 k2 hk2 matched2
++                rw [go_eq]
++                exact (writes_eq width groups group (cursor base room k.toNat hk)
++                    (cursor base room k2.toNat hk2) pixels1 cache1 (pos+1) hp1 hg2 px2 matched2).trans
++                  (writes_eq width groups group (cursor base room used.toNat hu)
++                    (cursor base room k.toNat hk) pixels cache pos (by omega) hg px ok)
++          · rw [go_eq]
++            exact writes_eq width groups group _ _ pixels cache pos (by omega) hg px ok
+     next spent =>
+       dsimp only
+       split
