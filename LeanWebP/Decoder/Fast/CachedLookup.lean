@@ -1,4 +1,4 @@
-import LeanWebP.Decoder.Fast.MultiLookup
+import LeanWebP.Decoder.Fast.PreparedKernel
 
 namespace LeanWebP.Fast.CachedLookup
 
@@ -96,7 +96,7 @@ def decode {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : BitReader b)
   if hg : EligibleGroups sel.groups.size sel.precision n then
     let plan := choosePlan sel
     if EligibleTables plan.2 r.bitsRemaining then
-      loop width (prepareWith plan.1.build sel hg.2.1) r pixels cache pos
+      PreparedKernel.run width (prepareWith plan.1.build sel hg.2.1) r pixels cache pos
     else Fast.Pixels.decodePixels width sel r pixels cache pos
   else Fast.Pixels.decodePixels width sel r pixels cache pos
 
@@ -107,7 +107,8 @@ theorem decode_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs) (r : Bi
   split
   · dsimp only
     split
-    · exact loop_eq_ref width sel _ (selectWith_eq_codesFor _ sel _ width) ..
+    · rw [PreparedKernel.run_eq]
+      exact loop_eq_ref width sel _ (selectWith_eq_codesFor _ sel _ width) ..
     · exact Fast.Pixels.decodePixels_eq_ref ..
   · exact Fast.Pixels.decodePixels_eq_ref ..
 

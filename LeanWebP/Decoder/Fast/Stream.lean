@@ -51,13 +51,13 @@ theorem readGroups_eq_ref (cacheSize count : Nat) (r : BitReader b) (acc : Array
 
 def decodeTopPixels {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :=
-  if cs = 0 then MultiLookup.decode width sel r pixels cache pos
+  if cs = 0 then PreparedKernel.decodeAbsent width sel r pixels cache pos
   else CachedLookup.decode width sel r pixels cache pos
 
 theorem decodeTopPixels_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
     (r : BitReader b) (pixels : Vector UInt32 n) (cache : ColorCache cs) (pos : Nat) :
     decodeTopPixels width sel r pixels cache pos = LeanWebP.Pixels.decodePixels width sel r pixels cache pos := by
-  simp [decodeTopPixels, MultiLookup.decode_eq_ref, CachedLookup.decode_eq_ref]
+  simp [decodeTopPixels, PreparedKernel.decodeAbsent_eq_ref, CachedLookup.decode_eq_ref]
 
 def decodeTopImage (width height : Nat) (r : BitReader b) :
     Except ClosedError (Vector UInt32 (width * height) × BitReader b) :=
