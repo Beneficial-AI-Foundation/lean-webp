@@ -103,6 +103,7 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.MultiLookup.decode
 #print axioms LeanWebP.Fast.MultiLookup.decode_eq_ref
 #print axioms LeanWebP.Fast.MultiLookup.payloadBudget
+#print axioms LeanWebP.Fast.Pixels.insertRun_zero_eq
 #print axioms LeanWebP.Fast.Pixels.insertRun_eq_ref
 #print axioms LeanWebP.Fast.MultiLookup.selectWith_eq_codesFor
 #print axioms LeanWebP.Fast.CachedLookup.payload_eq
