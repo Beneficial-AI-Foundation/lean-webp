@@ -1,0 +1,30 @@
+{
+  "aliased": {
+    "pixel_lengths": {
+      "1": 1,
+      "2": 7
+    },
+    "refresh": 8,
+    "reuse": 7,
+    "shared": 1,
+    "stores": 15,
+    "tokens_per_span": {
+      "1": 1,
+      "2": 7
+    }
+  },
+  "unique": {
+    "pixel_lengths": {
+      "1": 1,
+      "2": 7
+    },
+    "refresh": 8,
+    "reuse": 7,
+    "shared": 0,
+    "stores": 15,
+    "tokens_per_span": {
+      "1": 1,
+      "2": 7
+    }
+  }
+}

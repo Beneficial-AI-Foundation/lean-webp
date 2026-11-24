@@ -1,0 +1,121 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "pixel_lengths": {},
+    "refresh": 0,
+    "reuse": 0,
+    "shared": 0,
+    "stores": 0,
+    "tokens_per_span": {}
+  },
+  "bench/corpus/dev-large.webp": {
+    "pixel_lengths": {
+      "1": 31,
+      "2": 31,
+      "3": 15,
+      "16": 1,
+      "29": 1,
+      "30": 2,
+      "31": 5,
+      "32": 9032
+    },
+    "refresh": 9118,
+    "reuse": 254403,
+    "shared": 0,
+    "stores": 262420,
+    "tokens_per_span": {
+      "1": 579,
+      "2": 237,
+      "3": 15,
+      "4": 93,
+      "5": 2,
+      "28": 3,
+      "29": 26,
+      "30": 3,
+      "31": 7,
+      "32": 8153
+    }
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "pixel_lengths": {},
+    "refresh": 0,
+    "reuse": 0,
+    "shared": 0,
+    "stores": 0,
+    "tokens_per_span": {}
+  },
+  "bench/corpus/dev-noise.webp": {
+    "pixel_lengths": {},
+    "refresh": 0,
+    "reuse": 0,
+    "shared": 0,
+    "stores": 0,
+    "tokens_per_span": {}
+  },
+  "bench/corpus/dev-palette.webp": {
+    "pixel_lengths": {},
+    "refresh": 0,
+    "reuse": 0,
+    "shared": 0,
+    "stores": 0,
+    "tokens_per_span": {}
+  },
+  "bench/corpus/dev-photo.webp": {
+    "pixel_lengths": {
+      "1": 30,
+      "2": 29,
+      "3": 34,
+      "4": 8397
+    },
+    "refresh": 8490,
+    "reuse": 25005,
+    "shared": 0,
+    "stores": 33327,
+    "tokens_per_span": {
+      "1": 81,
+      "2": 79,
+      "3": 64,
+      "4": 8266
+    }
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "pixel_lengths": {},
+    "refresh": 0,
+    "reuse": 0,
+    "shared": 0,
+    "stores": 0,
+    "tokens_per_span": {}
+  },
+  "bench/corpus/dev-texture.webp": {
+    "pixel_lengths": {},
+    "refresh": 0,
+    "reuse": 0,
+    "shared": 0,
+    "stores": 0,
+    "tokens_per_span": {}
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "pixel_lengths": {
+      "8": 16,
+      "13": 4,
+      "14": 22,
+      "15": 236,
+      "16": 9819
+    },
+    "refresh": 10097,
+    "reuse": 122739,
+    "shared": 0,
+    "stores": 130488,
+    "tokens_per_span": {
+      "1": 1777,
+      "3": 1,
+      "4": 127,
+      "7": 1,
+      "11": 1,
+      "12": 10,
+      "13": 51,
+      "14": 28,
+      "15": 261,
+      "16": 7840
+    }
+  }
+}

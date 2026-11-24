@@ -1,0 +1,95 @@
+{
+  "core": 7,
+  "end": "2026-11-24T06:54:08.278806+00:00",
+  "fixture_orders": {
+    "dev-icon": [
+      "spans",
+      "machine",
+      "w20",
+      "w19"
+    ],
+    "dev-large": [
+      "spans",
+      "w19",
+      "machine",
+      "w20"
+    ],
+    "dev-narrow": [
+      "spans",
+      "machine",
+      "w20",
+      "w19"
+    ],
+    "dev-noise": [
+      "machine",
+      "spans",
+      "w19",
+      "w20"
+    ],
+    "dev-palette": [
+      "w19",
+      "machine",
+      "w20",
+      "spans"
+    ],
+    "dev-photo": [
+      "spans",
+      "machine",
+      "w20",
+      "w19"
+    ],
+    "dev-sprite": [
+      "spans",
+      "w20",
+      "w19",
+      "machine"
+    ],
+    "dev-texture": [
+      "spans",
+      "w20",
+      "machine",
+      "w19"
+    ],
+    "dev-tiled": [
+      "machine",
+      "spans",
+      "w20",
+      "w19"
+    ]
+  },
+  "hashes": {
+    "machine": "b2c4f931f4fe302297ee2b627bb1ca6b765ca4d389c1cbde3f413cbf105eb3db",
+    "spans": "68a02a94759ca70e28cc57233b35cc01ff706b7eab91fda773c4123c43453f28",
+    "w19": "24332ddde0eb7d2b734978106910116375ad9e64e739a59c4844a71adab664c3",
+    "w20": "affef6589a2ee0adc9ab375bdda8e2980beead7035ca8100e3e23446ef864c3c"
+  },
+  "rounds": 12,
+  "seed": 47620,
+  "square": [
+    [
+      0,
+      1,
+      3,
+      2
+    ],
+    [
+      1,
+      2,
+      0,
+      3
+    ],
+    [
+      2,
+      3,
+      1,
+      0
+    ],
+    [
+      3,
+      0,
+      2,
+      1
+    ]
+  ],
+  "start": "2026-11-24T06:53:10.054382+00:00"
+}
