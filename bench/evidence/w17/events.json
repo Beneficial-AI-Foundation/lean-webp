@@ -1,0 +1,113 @@
+{
+  "bench/corpus/dev-icon.webp": [],
+  "bench/corpus/dev-large.webp": [
+    {
+      "calls": 49120,
+      "id": 10,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 784897
+    },
+    {
+      "calls": 16352,
+      "id": 11,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 261632
+    },
+    {
+      "calls": 1,
+      "id": 13,
+      "kind": "fusedLoop",
+      "shared_stores": 0,
+      "stores": 2047
+    }
+  ],
+  "bench/corpus/dev-narrow.webp": [
+    {
+      "calls": 512,
+      "id": 11,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 1024
+    },
+    {
+      "calls": 1,
+      "id": 13,
+      "kind": "fusedLoop",
+      "shared_stores": 0,
+      "stores": 515
+    }
+  ],
+  "bench/corpus/dev-noise.webp": [],
+  "bench/corpus/dev-palette.webp": [],
+  "bench/corpus/dev-photo.webp": [
+    {
+      "calls": 975,
+      "id": 9,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 3892
+    },
+    {
+      "calls": 888,
+      "id": 10,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 3552
+    },
+    {
+      "calls": 2958,
+      "id": 11,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 11740
+    },
+    {
+      "calls": 4347,
+      "id": 12,
+      "kind": "colorSweep",
+      "shared_stores": 0,
+      "stores": 17297
+    },
+    {
+      "calls": 1,
+      "id": 13,
+      "kind": "fusedLoop",
+      "shared_stores": 0,
+      "stores": 383
+    }
+  ],
+  "bench/corpus/dev-sprite.webp": [
+    {
+      "calls": 159,
+      "id": 3,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 7520
+    },
+    {
+      "calls": 95,
+      "id": 5,
+      "kind": "wordSweep",
+      "shared_stores": 0,
+      "stores": 1505
+    },
+    {
+      "calls": 254,
+      "id": 6,
+      "kind": "extendTiles",
+      "shared_stores": 0,
+      "stores": 0
+    },
+    {
+      "calls": 1,
+      "id": 7,
+      "kind": "spansLoop",
+      "shared_stores": 0,
+      "stores": 191
+    }
+  ],
+  "bench/corpus/dev-texture.webp": [],
+  "bench/corpus/dev-tiled.webp": []
+}
