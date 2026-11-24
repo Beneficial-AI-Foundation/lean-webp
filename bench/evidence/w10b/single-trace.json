@@ -1,0 +1,12 @@
+{
+  "path": "LookupPixels",
+  "absent_runs": 1,
+  "skipped_pixels": 4,
+  "output_suffix": [
+    1,
+    2,
+    1,
+    2
+  ],
+  "consumed_bits": 0
+}

@@ -1,0 +1,86 @@
+{
+  "images": {
+    "dev-icon": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1016,
+      "scan_samples": {
+        "present_scalar_top": 26
+      },
+      "speedup_ceiling": 1.0
+    },
+    "dev-large": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1011,
+      "scan_samples": {
+        "present_multi_top": 93
+      },
+      "speedup_ceiling": 1.0
+    },
+    "dev-narrow": {
+      "affected_fraction": 0.07260406582768635,
+      "affected_samples": 75,
+      "samples": 1033,
+      "scan_samples": {
+        "absent_scalar_sub": 10,
+        "absent_scalar_top": 65
+      },
+      "speedup_ceiling": 1.0782881002087683
+    },
+    "dev-noise": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 1012,
+      "scan_samples": {},
+      "speedup_ceiling": 1.0
+    },
+    "dev-palette": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 960,
+      "scan_samples": {
+        "present_scalar_top": 323
+      },
+      "speedup_ceiling": 1.0
+    },
+    "dev-photo": {
+      "affected_fraction": 0.001,
+      "affected_samples": 1,
+      "samples": 1000,
+      "scan_samples": {
+        "absent_scalar_sub": 1
+      },
+      "speedup_ceiling": 1.001001001001001
+    },
+    "dev-sprite": {
+      "affected_fraction": 0.11498973305954825,
+      "affected_samples": 112,
+      "samples": 974,
+      "scan_samples": {
+        "absent_scalar_sub": 4,
+        "absent_scalar_top": 108
+      },
+      "speedup_ceiling": 1.1299303944315546
+    },
+    "dev-texture": {
+      "affected_fraction": 0.24205128205128204,
+      "affected_samples": 236,
+      "samples": 975,
+      "scan_samples": {
+        "absent_scalar_top": 236
+      },
+      "speedup_ceiling": 1.3193504736129904
+    },
+    "dev-tiled": {
+      "affected_fraction": 0.0,
+      "affected_samples": 0,
+      "samples": 997,
+      "scan_samples": {
+        "present_multi_top": 38
+      },
+      "speedup_ceiling": 1.0
+    }
+  },
+  "mixed_speedup_ceiling": 1.0612620857646926
+}
