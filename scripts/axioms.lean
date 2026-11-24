@@ -156,3 +156,4 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.LiteralBurst.Shape.payloadBytes
 #print axioms LeanWebP.Fast.Transforms.predictorSpans_eq
 #print axioms LeanWebP.Fast.Transforms.colorPredict_eq
+#print axioms LeanWebP.WordCopy.copy_eq

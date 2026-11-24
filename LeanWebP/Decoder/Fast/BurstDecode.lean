@@ -80,7 +80,7 @@ def loop {n cs : Nat} (width : Nat) (codes : GroupCodes cs) (tables : LookupPixe
                           if hend : pos + len.val ≤ n then
                             have hd : 0 < dist :=
                               Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
-                            let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
+                            let copied := WordCopy.copy pixels pos dist hd hback len.val hend
                             have hlen : 0 < len.val := len.property
                             loop width codes tables shape cap output r₄ copied
                               (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val)
@@ -150,7 +150,7 @@ theorem loop_eq_ref {n cs : Nat} (width : Nat) (sel : CodeSelector cs)
             | ok planeR =>
               obtain ⟨planeCode, r4⟩ := planeR
               simp only
-              repeat' first | rfl | rw [Fast.Pixels.insertRun_eq_ref] | apply loop_eq_ref width sel codes tables shape cap output zero selected | split
+              repeat' first | rfl | rw [WordCopy.copy_eq] | rw [Fast.Pixels.insertRun_eq_ref] | apply loop_eq_ref width sel codes tables shape cap output zero selected | split
 termination_by n-index
 decreasing_by all_goals simp_all (config := {zetaDelta := true}) only; omega
 

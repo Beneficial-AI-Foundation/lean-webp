@@ -155,7 +155,7 @@ the reservoir kernel. Only this miss path uses the ordinary reader intermediates
                         if hend : pos + len.val ≤ n then
                           have hd : 0 < dist :=
                             Lz77.planeCodeToDistance_pos width planeCode.val planeCode.property
-                          let copied := Lz77.copyRun pixels pos dist hd hback len.val hend
+                          let copied := WordCopy.copy pixels pos dist hd hback len.val hend
                           have hlen : 0 < len.val := len.property
                           next r₄ copied
                             (Fast.Pixels.insertRun cache copied pos len.val hend) (pos + len.val) (by omega)
