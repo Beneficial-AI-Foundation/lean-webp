@@ -1,0 +1,1039 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-palette.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-photo.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-noise.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-texture.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "decodes": 1,
+    "full_cost": -1,
+    "mode": -1,
+    "selected_cost": -1,
+    "weighted_scan_ns": [],
+    "setup_ns": [],
+    "events": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": []
+  },
+  "bench/corpus/dev-large.webp": {
+    "decodes": 7,
+    "full_cost": 32,
+    "mode": 0,
+    "selected_cost": 32,
+    "weighted_scan_ns": [
+      334,
+      125,
+      250,
+      167,
+      208,
+      125,
+      125
+    ],
+    "setup_ns": [
+      241584,
+      251875,
+      248083,
+      247084,
+      249625,
+      254375,
+      236958
+    ],
+    "events": [
+      0,
+      224,
+      1893780,
+      9198,
+      7,
+      33306,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      144,
+      1,
+      521,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      19078,
+      125,
+      10087,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": [
+      {
+        "id": 0,
+        "selections": 14336,
+        "events": [
+          0,
+          21,
+          16310,
+          840,
+          0,
+          1407,
+          0
+        ]
+      },
+      {
+        "id": 1,
+        "selections": 107499,
+        "events": [
+          0,
+          21,
+          124320,
+          4431,
+          0,
+          10654,
+          0
+        ]
+      },
+      {
+        "id": 2,
+        "selections": 4480,
+        "events": [
+          0,
+          28,
+          7224,
+          161,
+          0,
+          140,
+          0
+        ]
+      },
+      {
+        "id": 3,
+        "selections": 128933,
+        "events": [
+          0,
+          21,
+          141078,
+          315,
+          0,
+          6272,
+          0
+        ]
+      },
+      {
+        "id": 4,
+        "selections": 42987,
+        "events": [
+          0,
+          21,
+          48538,
+          259,
+          0,
+          2912,
+          0
+        ]
+      },
+      {
+        "id": 5,
+        "selections": 7168,
+        "events": [
+          0,
+          21,
+          7931,
+          49,
+          0,
+          406,
+          0
+        ]
+      },
+      {
+        "id": 6,
+        "selections": 236390,
+        "events": [
+          0,
+          28,
+          246344,
+          1015,
+          0,
+          5446,
+          0
+        ]
+      },
+      {
+        "id": 7,
+        "selections": 2625,
+        "events": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          5250,
+          0
+        ]
+      },
+      {
+        "id": 8,
+        "selections": 1225294,
+        "events": [
+          0,
+          14,
+          1225700,
+          0,
+          0,
+          21,
+          0
+        ]
+      },
+      {
+        "id": 9,
+        "selections": 71680,
+        "events": [
+          0,
+          21,
+          71092,
+          2128,
+          0,
+          770,
+          0
+        ]
+      },
+      {
+        "id": 10,
+        "selections": 3276,
+        "events": [
+          0,
+          28,
+          5243,
+          0,
+          7,
+          28,
+          0
+        ]
+      }
+    ]
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "decodes": 7,
+    "full_cost": 52,
+    "mode": 0,
+    "selected_cost": 52,
+    "weighted_scan_ns": [
+      250,
+      167,
+      167,
+      166,
+      83,
+      167,
+      125
+    ],
+    "setup_ns": [
+      396959,
+      372458,
+      366583,
+      388375,
+      348417,
+      373542,
+      353667
+    ],
+    "events": [
+      0,
+      364,
+      934080,
+      1246,
+      0,
+      751604,
+      0
+    ],
+    "slow_samples": [
+      0,
+      0,
+      0,
+      20,
+      0,
+      11744,
+      0
+    ],
+    "slow_sample_ns": [
+      0,
+      0,
+      0,
+      2082,
+      0,
+      213805,
+      0
+    ],
+    "bypass_reasons": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "per_group": [
+      {
+        "id": 0,
+        "selections": 3927,
+        "events": [
+          0,
+          14,
+          7385,
+          0,
+          0,
+          861,
+          0
+        ]
+      },
+      {
+        "id": 1,
+        "selections": 2632,
+        "events": [
+          0,
+          7,
+          2247,
+          385,
+          0,
+          3983,
+          0
+        ]
+      },
+      {
+        "id": 2,
+        "selections": 50099,
+        "events": [
+          0,
+          7,
+          50022,
+          77,
+          0,
+          19929,
+          0
+        ]
+      },
+      {
+        "id": 3,
+        "selections": 50071,
+        "events": [
+          0,
+          14,
+          50141,
+          56,
+          0,
+          37632,
+          0
+        ]
+      },
+      {
+        "id": 4,
+        "selections": 50071,
+        "events": [
+          0,
+          14,
+          50141,
+          28,
+          0,
+          38661,
+          0
+        ]
+      },
+      {
+        "id": 5,
+        "selections": 50064,
+        "events": [
+          0,
+          14,
+          50162,
+          42,
+          0,
+          37359,
+          0
+        ]
+      },
+      {
+        "id": 6,
+        "selections": 9464,
+        "events": [
+          0,
+          7,
+          9464,
+          0,
+          0,
+          9464,
+          0
+        ]
+      },
+      {
+        "id": 7,
+        "selections": 7084,
+        "events": [
+          0,
+          7,
+          7084,
+          0,
+          0,
+          10402,
+          0
+        ]
+      },
+      {
+        "id": 8,
+        "selections": 7014,
+        "events": [
+          0,
+          14,
+          7035,
+          0,
+          0,
+          11277,
+          0
+        ]
+      },
+      {
+        "id": 9,
+        "selections": 7119,
+        "events": [
+          0,
+          7,
+          7119,
+          0,
+          0,
+          11340,
+          0
+        ]
+      },
+      {
+        "id": 10,
+        "selections": 7126,
+        "events": [
+          0,
+          7,
+          7126,
+          0,
+          0,
+          11466,
+          0
+        ]
+      },
+      {
+        "id": 11,
+        "selections": 49987,
+        "events": [
+          0,
+          14,
+          50064,
+          84,
+          0,
+          20160,
+          0
+        ]
+      },
+      {
+        "id": 12,
+        "selections": 50078,
+        "events": [
+          0,
+          7,
+          50029,
+          49,
+          0,
+          38045,
+          0
+        ]
+      },
+      {
+        "id": 13,
+        "selections": 49973,
+        "events": [
+          0,
+          14,
+          50120,
+          0,
+          0,
+          38598,
+          0
+        ]
+      },
+      {
+        "id": 14,
+        "selections": 50001,
+        "events": [
+          0,
+          14,
+          50092,
+          28,
+          0,
+          38262,
+          0
+        ]
+      },
+      {
+        "id": 15,
+        "selections": 7112,
+        "events": [
+          0,
+          7,
+          7112,
+          0,
+          0,
+          10206,
+          0
+        ]
+      },
+      {
+        "id": 16,
+        "selections": 7098,
+        "events": [
+          0,
+          7,
+          7098,
+          0,
+          0,
+          11067,
+          0
+        ]
+      },
+      {
+        "id": 17,
+        "selections": 7098,
+        "events": [
+          0,
+          7,
+          7098,
+          0,
+          0,
+          11781,
+          0
+        ]
+      },
+      {
+        "id": 18,
+        "selections": 7084,
+        "events": [
+          0,
+          7,
+          7084,
+          0,
+          0,
+          11298,
+          0
+        ]
+      },
+      {
+        "id": 19,
+        "selections": 50078,
+        "events": [
+          0,
+          14,
+          50155,
+          28,
+          0,
+          38304,
+          0
+        ]
+      },
+      {
+        "id": 20,
+        "selections": 49896,
+        "events": [
+          0,
+          14,
+          49952,
+          133,
+          0,
+          20076,
+          0
+        ]
+      },
+      {
+        "id": 21,
+        "selections": 49980,
+        "events": [
+          0,
+          14,
+          50057,
+          77,
+          0,
+          40068,
+          0
+        ]
+      },
+      {
+        "id": 22,
+        "selections": 49945,
+        "events": [
+          0,
+          14,
+          50001,
+          91,
+          0,
+          39312,
+          0
+        ]
+      },
+      {
+        "id": 23,
+        "selections": 7084,
+        "events": [
+          0,
+          7,
+          7084,
+          0,
+          0,
+          11431,
+          0
+        ]
+      },
+      {
+        "id": 24,
+        "selections": 7077,
+        "events": [
+          0,
+          14,
+          7091,
+          0,
+          0,
+          10332,
+          0
+        ]
+      },
+      {
+        "id": 25,
+        "selections": 7042,
+        "events": [
+          0,
+          7,
+          7042,
+          0,
+          0,
+          11123,
+          0
+        ]
+      },
+      {
+        "id": 26,
+        "selections": 7119,
+        "events": [
+          0,
+          7,
+          7119,
+          0,
+          0,
+          11025,
+          0
+        ]
+      },
+      {
+        "id": 27,
+        "selections": 48258,
+        "events": [
+          0,
+          14,
+          48314,
+          21,
+          0,
+          36330,
+          0
+        ]
+      },
+      {
+        "id": 28,
+        "selections": 50057,
+        "events": [
+          0,
+          14,
+          50148,
+          63,
+          0,
+          39312,
+          0
+        ]
+      },
+      {
+        "id": 29,
+        "selections": 49994,
+        "events": [
+          0,
+          14,
+          50127,
+          42,
+          0,
+          38283,
+          0
+        ]
+      },
+      {
+        "id": 30,
+        "selections": 50078,
+        "events": [
+          0,
+          14,
+          50155,
+          42,
+          0,
+          38367,
+          0
+        ]
+      },
+      {
+        "id": 31,
+        "selections": 8897,
+        "events": [
+          0,
+          7,
+          8897,
+          0,
+          0,
+          13188,
+          0
+        ]
+      },
+      {
+        "id": 32,
+        "selections": 7091,
+        "events": [
+          0,
+          7,
+          7091,
+          0,
+          0,
+          10794,
+          0
+        ]
+      },
+      {
+        "id": 33,
+        "selections": 7098,
+        "events": [
+          0,
+          7,
+          7098,
+          0,
+          0,
+          11032,
+          0
+        ]
+      },
+      {
+        "id": 34,
+        "selections": 7126,
+        "events": [
+          0,
+          7,
+          7126,
+          0,
+          0,
+          10836,
+          0
+        ]
+      }
+    ]
+  }
+}
