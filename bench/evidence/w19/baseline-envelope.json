@@ -1,0 +1,47 @@
+{
+  "images": {
+    "bench/corpus/dev-icon.webp": {
+      "total": 996
+    },
+    "bench/corpus/dev-palette.webp": {
+      "total": 1037
+    },
+    "bench/corpus/dev-sprite.webp": {
+      "total": 1021,
+      "subimage_loop": 46,
+      "union": 46
+    },
+    "bench/corpus/dev-photo.webp": {
+      "total": 995,
+      "prepared_scalar": 166,
+      "union": 378,
+      "subimage_loop": 212
+    },
+    "bench/corpus/dev-noise.webp": {
+      "total": 1009,
+      "single_burst_scalar": 287,
+      "union": 287
+    },
+    "bench/corpus/dev-texture.webp": {
+      "total": 870
+    },
+    "bench/corpus/dev-narrow.webp": {
+      "total": 1005,
+      "subimage_loop": 31,
+      "union": 31
+    },
+    "bench/corpus/dev-large.webp": {
+      "total": 1017,
+      "prepared_scalar": 20,
+      "union": 27,
+      "subimage_loop": 7
+    },
+    "bench/corpus/dev-tiled.webp": {
+      "total": 1003,
+      "prepared_scalar": 42,
+      "union": 54,
+      "subimage_loop": 12
+    }
+  },
+  "ideal_mixed_speedup": 1.1253248373522993
+}

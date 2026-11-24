@@ -1,0 +1,110 @@
+{
+  "bench/corpus/dev-icon.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 0,
+    "prepared_fresh_reads": 0,
+    "prepared_word_reads": 0,
+    "subimage_activated_subimages": 0,
+    "subimage_word_reads": 0,
+    "wide_depth9_entries": 0,
+    "wide_total_word_reads": 0
+  },
+  "bench/corpus/dev-large.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 1110,
+    "prepared_fresh_reads": 2300,
+    "prepared_word_reads": 1110,
+    "subimage_activated_subimages": 3,
+    "subimage_word_reads": 387,
+    "wide_depth9_entries": 1314,
+    "wide_total_word_reads": 1701
+  },
+  "bench/corpus/dev-narrow.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 0,
+    "prepared_fresh_reads": 0,
+    "prepared_word_reads": 0,
+    "subimage_activated_subimages": 0,
+    "subimage_word_reads": 0,
+    "wide_depth9_entries": 0,
+    "wide_total_word_reads": 0
+  },
+  "bench/corpus/dev-noise.webp": {
+    "burst_first_unread": 599,
+    "burst_fresh_reads": 733,
+    "burst_word_reads": 599,
+    "prepared_first_unread": 0,
+    "prepared_fresh_reads": 0,
+    "prepared_word_reads": 0,
+    "subimage_activated_subimages": 0,
+    "subimage_word_reads": 0,
+    "wide_depth9_entries": 615,
+    "wide_total_word_reads": 615
+  },
+  "bench/corpus/dev-palette.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 0,
+    "prepared_fresh_reads": 0,
+    "prepared_word_reads": 0,
+    "subimage_activated_subimages": 0,
+    "subimage_word_reads": 0,
+    "wide_depth9_entries": 0,
+    "wide_total_word_reads": 0
+  },
+  "bench/corpus/dev-photo.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 3077,
+    "prepared_fresh_reads": 7694,
+    "prepared_word_reads": 3077,
+    "subimage_activated_subimages": 3,
+    "subimage_word_reads": 8742,
+    "wide_depth9_entries": 3739,
+    "wide_total_word_reads": 12260
+  },
+  "bench/corpus/dev-sprite.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 0,
+    "prepared_fresh_reads": 0,
+    "prepared_word_reads": 0,
+    "subimage_activated_subimages": 0,
+    "subimage_word_reads": 0,
+    "wide_depth9_entries": 0,
+    "wide_total_word_reads": 0
+  },
+  "bench/corpus/dev-texture.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 0,
+    "prepared_fresh_reads": 0,
+    "prepared_word_reads": 0,
+    "subimage_activated_subimages": 0,
+    "subimage_word_reads": 0,
+    "wide_depth9_entries": 0,
+    "wide_total_word_reads": 0
+  },
+  "bench/corpus/dev-tiled.webp": {
+    "burst_first_unread": 0,
+    "burst_fresh_reads": 0,
+    "burst_word_reads": 0,
+    "prepared_first_unread": 178,
+    "prepared_fresh_reads": 2696,
+    "prepared_word_reads": 178,
+    "subimage_activated_subimages": 1,
+    "subimage_word_reads": 212,
+    "wide_depth9_entries": 178,
+    "wide_total_word_reads": 390
+  }
+}

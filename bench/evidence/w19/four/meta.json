@@ -1,0 +1,95 @@
+{
+  "core": 7,
+  "end": "2026-11-24T06:29:33.845229+00:00",
+  "fixture_orders": {
+    "dev-icon": [
+      "prepared",
+      "w19",
+      "w18",
+      "burst"
+    ],
+    "dev-large": [
+      "w19",
+      "burst",
+      "w18",
+      "prepared"
+    ],
+    "dev-narrow": [
+      "w19",
+      "prepared",
+      "burst",
+      "w18"
+    ],
+    "dev-noise": [
+      "w19",
+      "w18",
+      "burst",
+      "prepared"
+    ],
+    "dev-palette": [
+      "prepared",
+      "burst",
+      "w18",
+      "w19"
+    ],
+    "dev-photo": [
+      "prepared",
+      "burst",
+      "w18",
+      "w19"
+    ],
+    "dev-sprite": [
+      "burst",
+      "prepared",
+      "w18",
+      "w19"
+    ],
+    "dev-texture": [
+      "burst",
+      "w18",
+      "prepared",
+      "w19"
+    ],
+    "dev-tiled": [
+      "w19",
+      "prepared",
+      "w18",
+      "burst"
+    ]
+  },
+  "hashes": {
+    "burst": "301011d4aa1704e20e28c94c7a8ea4bc8e96cde3164c38a3e1793392741e2ed3",
+    "prepared": "091e9d379b58fb2d0ce14b233386f63bad9f89d022b6e3aac5a12d3cfe40c2cd",
+    "w18": "987bcde833f3144390d2a9c8b9426fd06809f8e7b53d118e21ab835d29cf8c8f",
+    "w19": "24332ddde0eb7d2b734978106910116375ad9e64e739a59c4844a71adab664c3"
+  },
+  "rounds": 12,
+  "seed": 47619,
+  "square": [
+    [
+      0,
+      1,
+      3,
+      2
+    ],
+    [
+      1,
+      2,
+      0,
+      3
+    ],
+    [
+      2,
+      3,
+      1,
+      0
+    ],
+    [
+      3,
+      0,
+      2,
+      1
+    ]
+  ],
+  "start": "2026-11-24T06:28:36.257875+00:00"
+}
