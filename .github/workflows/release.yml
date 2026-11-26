@@ -1,0 +1,75 @@
+name: Release
+
+# Build the webp-verify decoder CLI for each supported platform and attach it to
+# the GitHub Release. Triggered by pushing a version tag (e.g. `v0.1.0`), or manually.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The decoder is core Lean + Std with a small C compile step; it builds
+          # on Linux and macOS only (no Windows).
+          - os: ubuntu-latest
+            target: linux-x86_64
+          - os: macos-14          # Apple silicon
+            target: macos-arm64
+          - os: macos-13          # Intel
+            target: macos-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the webp-verify binary
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          build-args: "webp-verify"
+          use-github-cache: true
+
+      - name: Package
+        shell: bash
+        run: |
+          ver="${GITHUB_REF_NAME:-dev}"
+          name="webp-verify-${ver}-${{ matrix.target }}"
+          mkdir -p "dist/${name}"
+          cp .lake/build/bin/webp-verify "dist/${name}/"
+          cp README.md LIMITS.md LICENSE "dist/${name}/" 2>/dev/null || true
+          tar -C dist -czf "${name}.tar.gz" "${name}"
+          shasum -a 256 "${name}.tar.gz" > "${name}.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            webp-verify-*.tar.gz
+            webp-verify-*.tar.gz.sha256
+
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach binaries to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/webp-verify-*.tar.gz
+            dist/webp-verify-*.tar.gz.sha256
+          generate_release_notes: true
