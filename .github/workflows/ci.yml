@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build and check
+    strategy:
+      fail-fast: false
+      matrix:
+        # The decoder and CLI build on Linux and macOS (core Lean + Std, a C
+        # compiler and Python 3; no Windows).
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # elan + the toolchain pinned in lean-toolchain, with the .lake cache.
+      # This builds the library (checking every proof) and the webp-verify CLI.
+      - name: Build the library, the proofs and the webp-verify CLI
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          build-args: "webp-verify"
+          use-github-cache: true
+
+      # scripts/check.sh rebuilds (so Lean re-checks everything), runs the axiom
+      # audit (scripts/audit.py: fails on `sorry`, `native_decide`, `partial`,
+      # unchecked indexing, etc.) and the unit-test suites. Needs Python 3, which
+      # the runners provide.
+      - name: Proofs, gates, axiom audit, unit tests
+        run: ./scripts/check.sh
