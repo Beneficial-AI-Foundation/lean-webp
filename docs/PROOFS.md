@@ -1,7 +1,7 @@
 # What is proved
 
 40 theorems, all proved. No theorem depends on `sorry` or on `native_decide`
-(`scripts/check.sh` checks both). The ones that matter:
+(`SRC/LEAN/scripts/check.sh` checks both). The ones that matter:
 
 | Claim | How it holds | Theorems |
 |---|---|---|
@@ -13,7 +13,7 @@
 
 ## Read these before quoting the above
 
-- **Matching libwebp is tested, not proved.** `scripts/check-conformance.py` shows
+- **Matching libwebp is tested, not proved.** `SRC/LEAN/scripts/check-conformance.py` shows
   1,000 of 1,000 images pixel-identical. That is a test result; no theorem claims it.
 - **The specification was restated to finish one proof.** The Kraft condition in
   `Spec/Huffman.lean` is written per length class ("so many codes of each length,
