@@ -11,11 +11,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: SRC/LEAN
 
       - name: Proofs, gates, axiom audit, unit tests
-        run: ./scripts/check.sh
+        run: ./SRC/LEAN/scripts/check.sh
 
       - name: Pixel-identical to libwebp
+        working-directory: SRC/LEAN
         run: |
           ./scripts/fetch-reference-tools.sh
           python3 -I scripts/check-conformance.py --count 400 --size 96

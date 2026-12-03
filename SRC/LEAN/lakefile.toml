@@ -1,0 +1,35 @@
+name = "lean-webp"
+version = "0.1.0"
+defaultTargets = ["CODE", "PROOF", "webp-verify", "webp-test"]
+
+# No external dependencies on purpose: core Lean + Std only, so `lake build`
+# works offline and the trusted base stays small.
+#
+# Three layers (see AGENTS.md): CODE is the decoder and the CLI, SPEC states the
+# guarantees, PROOF proves them. CODE imports neither SPEC nor PROOF.
+
+[[lean_lib]]
+name = "CODE"
+roots = ["CODE.LeanWebP"]
+
+[[lean_lib]]
+name = "PROOF"
+roots = ["PROOF.LeanWebPProofs"]
+
+# The executable is built from CODE only.
+[[lean_exe]]
+name = "webp-verify"
+root = "CODE.WebpVerify"
+
+[[lean_exe]]
+name = "webp-test"
+root = "Tests.Unit"
+
+# Native benchmark bindings are built only by the benchmark driver.
+[[lean_lib]]
+name = "Bench"
+roots = ["Bench.Bindings"]
+
+[[lean_exe]]
+name = "webp-run-expansion-test"
+root = "Tests.RunExpansion"
