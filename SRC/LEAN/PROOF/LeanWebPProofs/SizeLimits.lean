@@ -12,8 +12,9 @@ What is left to prove is that `decode` actually composes those pieces the way it
 appears to, and reports the right error when the check fails.
 -/
 import CODE.LeanWebP.Decoder.Decode
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Stability.Limits
 
-namespace LeanWebP.Proofs
+namespace LeanWebPProofs
 
 open LeanWebP
 
@@ -44,9 +45,16 @@ theorem decode_rejects_oversize {cfg : Config} {b : ByteArray} {hdr : Header}
         ClosedError.tooLarge]
       rfl
 
+/-- The spec: the size check refuses an oversized header
+(`LeanWebP.Header.checkSize_rejects_oversize`, proved next to `checkSize` in
+`CODE/LeanWebP/Decoder/Limits.lean`), and so does `decode` end to end
+(`decode_rejects_oversize` above). -/
+theorem oversized_images_refused : LeanWebPSpec.oversized_images_refused :=
+  ⟨LeanWebP.Header.checkSize_rejects_oversize, decode_rejects_oversize⟩
+
 /-- The limit is a bound on pixels, and the default is 64 MP. A buffer of that
 many 32-bit pixels is 256 MB, which is the number the configuration is really
 choosing. Callers decoding untrusted uploads may well want it lower. -/
 example : ({} : Config).maxPixels = 64 * 1024 * 1024 := rfl
 
-end LeanWebP.Proofs
+end LeanWebPProofs

@@ -42,7 +42,8 @@ def without_comments(source):
 def main():
     subprocess.run(["sha256sum", "--check", "--quiet", "scripts/reference.sha256"], check=True)
     paths = [Path("CODE/LeanWebP.lean"), *Path("CODE/LeanWebP").rglob("*.lean"),
-             *Path("PROOF").rglob("*.lean")]
+             Path("SPEC/LeanWebPSpec.lean"), *Path("SPEC").rglob("*.lean"),
+             Path("PROOF/LeanWebPProofs.lean"), *Path("PROOF").rglob("*.lean")]
     seen = set()
     while paths:
         path = paths.pop()
@@ -61,7 +62,7 @@ def main():
 
     script = Path("scripts/axioms.lean")
     expected = re.findall(r"^#print axioms (\S+)$", script.read_text(), re.M)
-    if "LeanWebP.decode_eq_ref" not in expected or len(set(expected)) != len(expected):
+    if "LeanWebPProofs.decode_eq_ref" not in expected or len(set(expected)) != len(expected):
         raise SystemExit("missing release theorem or duplicate audit declaration")
     output = subprocess.check_output(["lake", "env", "lean", str(script)], text=True)
     reported = []

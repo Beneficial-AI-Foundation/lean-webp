@@ -10,20 +10,23 @@ project-specific assumptions.
 -/
 import CODE.LeanWebP
 import PROOF.LeanWebPProofs
-open LeanWebP LeanWebP.Proofs
+open LeanWebP
 
 #print axioms LeanWebP.Image.pixels_size
-#print axioms LeanWebP.Proofs.image_size
-#print axioms LeanWebP.Proofs.decode_output_size
-#print axioms LeanWebP.Proofs.decode_pixelCount
+#print axioms LeanWebPProofs.image_size
+#print axioms LeanWebPProofs.decode_output_size
+#print axioms LeanWebPProofs.decode_pixelCount
+#print axioms LeanWebPProofs.image_buffer_size
+#print axioms LeanWebPProofs.hashKey_lt
 #print axioms LeanWebP.Header.checkSize_rejects_oversize
-#print axioms LeanWebP.Proofs.decode_rejects_oversize
-#print axioms LeanWebP.Proofs.parseHeader_dimensions
-#print axioms LeanWebP.Proofs.chunk_in_range
-#print axioms LeanWebP.Proofs.decodeSymbol_in_alphabet
-#print axioms LeanWebP.Proofs.single_consumes_nothing
-#print axioms LeanWebP.Proofs.canonical_lookup_in_range
-#print axioms LeanWebP.Proofs.decode_total
+#print axioms LeanWebPProofs.decode_rejects_oversize
+#print axioms LeanWebPProofs.oversized_images_refused
+#print axioms LeanWebPProofs.parseHeader_dimensions
+#print axioms LeanWebPProofs.chunk_in_range
+#print axioms LeanWebPProofs.decodeSymbol_in_alphabet
+#print axioms LeanWebPProofs.single_consumes_nothing
+#print axioms LeanWebPProofs.canonical_lookup_in_range
+#print axioms LeanWebPProofs.decode_total
 #print axioms LeanWebP.hashKey_lt
 #print axioms LeanWebP.Lz77.planeCodeToDistance_pos
 #print axioms LeanWebP.Spec.RepeatCode.offset_pos
@@ -48,11 +51,11 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Spec.kraftFrom_step
 #print axioms LeanWebP.Spec.kraftFrom_done
 #print axioms LeanWebP.sumFrom_done
-#print axioms LeanWebP.Proofs.tally_matches_order
-#print axioms LeanWebP.Proofs.kraftWalk_saturates
-#print axioms LeanWebP.Proofs.symbols_match_count
+#print axioms LeanWebPProofs.tally_matches_order
+#print axioms LeanWebPProofs.kraftWalk_saturates
+#print axioms LeanWebPProofs.symbols_match_count
 -- The specification link: Spec.kraftFrom <-> what the decoder runs.
-#print axioms LeanWebP.Proofs.kraft_condition_of_walk
+#print axioms LeanWebPProofs.kraft_condition_of_walk
 
 #print axioms LeanWebP.Fast.PrefixCode.countsOfFrom_get
 #print axioms LeanWebP.Fast.PrefixCode.countsOf_get
@@ -88,7 +91,7 @@ open LeanWebP LeanWebP.Proofs
 #print axioms LeanWebP.Fast.Transforms.applyAll_eq_ref
 #print axioms LeanWebP.Fast.decodeStream_eq_ref
 #print axioms LeanWebP.Fast.decodeBody_eq_ref
-#print axioms LeanWebP.decode_eq_ref
+#print axioms LeanWebPProofs.decode_eq_ref
 #print axioms LeanWebP.decode
 #print axioms LeanWebP.decodeRef
 

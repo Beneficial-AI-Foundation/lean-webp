@@ -22,8 +22,9 @@ Three mechanisms, none of which is a theorem in this file:
 What remains for this file are the facts the types do not give for free.
 -/
 import CODE.LeanWebP.Decoder.Decode
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Stability.Bounds
 
-namespace LeanWebP.Proofs
+namespace LeanWebPProofs
 
 open LeanWebP
 
@@ -35,17 +36,20 @@ caller has to defend against a zero or absurd width. Both sides are 14-bit
 `parseHeader` discharges from the 14-bit mask at construction. No `parseHeader`
 result can exist without them, so there is nothing left to establish here --
 which is also what let the runtime width check in `decodeBody` be deleted. -/
-theorem parseHeader_dimensions {b : ByteArray} {c : Riff.Chunk b} {hdr : Header}
-    (_h : parseHeader b c = .ok hdr) :
-    1 ≤ hdr.width ∧ hdr.width ≤ Spec.maxDimension ∧
-    1 ≤ hdr.height ∧ hdr.height ≤ Spec.maxDimension :=
-  ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
+theorem parseHeader_dimensions : LeanWebPSpec.parseHeader_dimensions :=
+  fun {_b} {_c} {hdr} _h => ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
 
 /-- A located chunk is always inside its input. Holds by construction: the proof
 is a field of `Riff.Chunk`, not an obligation discharged here. Recorded so the
 property is greppable from this file. -/
-theorem chunk_in_range {b : ByteArray} (c : Riff.Chunk b) :
-    c.offset + c.length ≤ b.size := c.inRange
+theorem chunk_in_range : LeanWebPSpec.chunk_in_range :=
+  fun c => c.inRange
+
+/-- The colour cache's hash always names a slot that exists. The lemma itself is
+`LeanWebP.hashKey_lt` in `CODE/LeanWebP/Decoder/ColorCache.lean`, where the cache
+uses it to index without a runtime check; this is its spec-typed form. -/
+theorem hashKey_lt : LeanWebPSpec.hashKey_lt :=
+  fun argb _ h => LeanWebP.hashKey_lt argb h
 
 /-
 Arriving with `Decoder/HuffmanTable.lean` on days 3-4, the substantive theorem
@@ -64,4 +68,4 @@ analogue and must land with it. Say it this way in the write-up; do not claim to
 have proved libwebp's bug away.
 -/
 
-end LeanWebP.Proofs
+end LeanWebPProofs

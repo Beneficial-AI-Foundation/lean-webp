@@ -25,14 +25,15 @@ this property is void, `scripts/check.sh` fails, and `docs/PROOFS.md` must
 say so.
 -/
 import CODE.LeanWebP.Decoder.Decode
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Stability.Limits
 
-namespace LeanWebP.Proofs
+namespace LeanWebPProofs
 
 open LeanWebP
 
 /-- `decode` is a function, so it returns on every input. Trivially true: it
 records the property rather than establishing it. See the comment above. -/
-theorem decode_total (cfg : Config) (b : ByteArray) :
-    ∃ r, decode cfg b = r := ⟨_, rfl⟩
+theorem decode_total : LeanWebPSpec.decode_total :=
+  fun _cfg _b => ⟨_, rfl⟩
 
-end LeanWebP.Proofs
+end LeanWebPProofs

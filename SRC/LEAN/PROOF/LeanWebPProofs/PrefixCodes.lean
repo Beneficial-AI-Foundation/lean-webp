@@ -18,25 +18,26 @@ branch, and the theorem that the branch is unreachable for codes accepted by
 `build` is stated below and not yet proved.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Security.PrefixCodes
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Correctness.CodeTables
+import SPEC.LeanWebPSpec.SECONDARY_SPECS.PrefixCodes
 
-namespace LeanWebP.Proofs
+namespace LeanWebPProofs
 
 open LeanWebP
 
 /-- A decoded symbol always lies in the alphabet. True by the return type; stated
 so the property is citable and so a future change to the signature breaks here
 rather than silently. -/
-theorem decodeSymbol_in_alphabet {n : Nat} {b : ByteArray}
-    (pc : PrefixCode n) (r : BitReader b) {s : Fin n} {r' : BitReader b}
-    (_h : pc.decodeSymbol r = .ok (s, r')) :
-    s.val < n := s.isLt
+theorem decodeSymbol_in_alphabet : LeanWebPSpec.decodeSymbol_in_alphabet :=
+  fun _pc _r {s} {_r'} _h => s.isLt
 
 /-- A single-symbol code consumes no input, so callers that loop on
 `bitsRemaining` must not assume every symbol costs at least one bit. Recorded
 because it is a termination hazard for the LZ77 and meta-prefix loops: a loop
 whose measure is only the bit position would not decrease here. -/
-theorem single_consumes_nothing {n : Nat} {b : ByteArray} (s : Fin n) (r : BitReader b) :
-    (PrefixCode.single s).decodeSymbol r = .ok (s, r) := rfl
+theorem single_consumes_nothing : LeanWebPSpec.single_consumes_nothing :=
+  fun _s _r => rfl
 
 /-- Canonical decoding never indexes outside its symbol array.
 
@@ -49,11 +50,8 @@ This replaces an earlier `decode_index_in_range`, which was a `sorry` asserting
 that a runtime check in the per-symbol loop never fired. The check is gone: the
 loop has no index error branch at all, and what remains is a single O(16) test at
 construction time (`PrefixCode.canonical`'s `hfit` field). -/
-theorem canonical_lookup_in_range {n : Nat} {counts : Vector Nat lengthSlots}
-    {symbols : Array (Fin n)} {len index offset : Nat} (hlen : len < lengthSlots)
-    (hinv : index + sumFrom counts len ≤ symbols.size)
-    (hoff : offset < counts[len]'hlen) :
-    index + offset < symbols.size := by
+theorem canonical_lookup_in_range : LeanWebPSpec.canonical_lookup_in_range := by
+  intro n counts symbols len index offset hlen hinv hoff
   have := count_le_sumFrom counts len hlen
   omega
 
@@ -64,9 +62,8 @@ and the canonical ordering.
 is now *defined* as the size of each length's symbol list, so this is a matching
 recursion between `sumFrom` and `orderFrom`. `build` no longer carries a runtime
 check that they agree. -/
-theorem tally_matches_order {n : Nat} (lengths : Vector Nat n) :
-    sumFrom (PrefixCode.countsOf lengths) 1 = (PrefixCode.canonicalOrder lengths).size :=
-  PrefixCode.sumFrom_countsOf_eq lengths
+theorem tally_matches_order : LeanWebPSpec.tally_matches_order :=
+  fun lengths => PrefixCode.sumFrom_countsOf_eq lengths
 
 /-- The implementation's incremental walk computes exactly the Kraft sum.
 
@@ -79,9 +76,8 @@ That is the completeness condition, and it is the same fact libwebp checks as
 "the tree is full" (`num_nodes == 2 * leaves - 1`). Refusing the moment the running
 total exceeds the space available is the CVE-2023-4863 bug class, and this is the
 theorem that says doing so is the right test. -/
-theorem kraftWalk_saturates (counts : Vector Nat lengthSlots)
-    (h : PrefixCode.kraftWalk counts 1 1 = .ok 0) :
-    PrefixCode.weightedSum counts 1 = 2 ^ Spec.maxCodeLength := by
+theorem kraftWalk_saturates : LeanWebPSpec.kraftWalk_saturates := by
+  intro counts h
   have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
   simpa using this
 
@@ -93,17 +89,15 @@ This closes the chain the project claims: RFC 9649 → (human review) →
 specification, written by length class; `weightedSum` is what the implementation
 accumulates; `kraftWalk` is what it actually runs. All three are now connected by
 proof rather than by inspection. -/
-theorem kraft_condition_of_walk {n : Nat} (lengths : Vector Nat n)
-    (h : PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0) :
-    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength := by
+theorem kraft_condition_of_walk : LeanWebPSpec.kraft_condition_of_walk := by
+  intro n lengths h
   rw [← PrefixCode.weightedSum_eq_kraft lengths]
   exact kraftWalk_saturates _ h
 
 /-- Collecting a length's symbols and counting them agree -- the specification
 counts, the decoder collects. -/
-theorem symbols_match_count {n : Nat} (lengths : Vector Nat n) (len : Nat) :
-    (PrefixCode.symbolsOfLength lengths len).size = Spec.countOf lengths len :=
-  PrefixCode.symbolsOfLength_size lengths len
+theorem symbols_match_count : LeanWebPSpec.symbols_match_count :=
+  fun lengths len => PrefixCode.symbolsOfLength_size lengths len
 
 /-!
 ### On restating the specification
@@ -132,4 +126,4 @@ identity is a sum-over-fibres argument and remains unproved; it is now a remark
 about the specification rather than a gap in the chain from specification to code.
 -/
 
-end LeanWebP.Proofs
+end LeanWebPProofs

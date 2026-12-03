@@ -1,6 +1,6 @@
 name = "lean-webp"
 version = "0.1.0"
-defaultTargets = ["CODE", "PROOF", "webp-verify", "webp-test"]
+defaultTargets = ["CODE", "SPEC", "PROOF", "webp-verify", "webp-test"]
 
 # No external dependencies on purpose: core Lean + Std only, so `lake build`
 # works offline and the trusted base stays small.
@@ -11,6 +11,10 @@ defaultTargets = ["CODE", "PROOF", "webp-verify", "webp-test"]
 [[lean_lib]]
 name = "CODE"
 roots = ["CODE.LeanWebP"]
+
+[[lean_lib]]
+name = "SPEC"
+roots = ["SPEC.LeanWebPSpec"]
 
 [[lean_lib]]
 name = "PROOF"

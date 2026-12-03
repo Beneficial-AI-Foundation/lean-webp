@@ -11,8 +11,9 @@ but it is earned by the data structure, not by an argument. `docs/PROOFS.md` say
 so, and the write-up should too.
 -/
 import CODE.LeanWebP.Decoder.Decode
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Stability.Bounds
 
-namespace LeanWebP.Proofs
+namespace LeanWebPProofs
 
 open LeanWebP
 
@@ -29,4 +30,8 @@ theorem decode_pixelCount {cfg : Config} {b : ByteArray} {img : Image}
     (_h : decode cfg b = .ok img) :
     img.pixelCount = img.pixels.size := rfl
 
-end LeanWebP.Proofs
+/-- The spec: the three facts above, together. -/
+theorem image_buffer_size : LeanWebPSpec.image_buffer_size :=
+  ⟨image_size, fun h => ⟨decode_output_size h, decode_pixelCount h⟩⟩
+
+end LeanWebPProofs
