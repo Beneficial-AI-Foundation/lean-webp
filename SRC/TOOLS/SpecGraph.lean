@@ -20,6 +20,11 @@ def ourRoots : List Name := [`LeanWebPSpec, `LeanWebPProofs, `LeanWebP]
 
 def ours (n : Name) : Bool := ourRoots.any (·.isPrefixOf n)
 
+/-- The constants a declaration's type and value mention. (`ConstantInfo.getUsedConstants` is
+gone in recent Lean; `Expr.getUsedConstants` is not.) -/
+def usedConsts (ci : ConstantInfo) : List Name :=
+  (ci.type.getUsedConstants ++ ((ci.value? (allowOpaque := true)).map (·.getUsedConstants) |>.getD #[])).toList
+
 /-- spec name ↦ proof name: theorems whose type is a spec constant `LeanWebPSpec.x`. -/
 def specProofs (env : Environment) : Std.HashMap Name Name := Id.run do
   let mut m := {}
@@ -41,7 +46,7 @@ def specDefs (env : Environment) : Array Name := Id.run do
 partial def usedSpecs (env : Environment) (proofOf : Std.HashMap Name Name) (start : Name) : Array Name := Id.run do
   let specOf : Std.HashMap Name Name := proofOf.fold (fun acc s p => acc.insert p s) {}
   let mut seen : Std.HashSet Name := {}
-  let mut todo := (env.find? start).map (·.getUsedConstants.toList) |>.getD []
+  let mut todo := (env.find? start).map usedConsts |>.getD []
   let mut out := #[]
   while !todo.isEmpty do
     let c := todo.head!
@@ -51,7 +56,7 @@ partial def usedSpecs (env : Environment) (proofOf : Std.HashMap Name Name) (sta
     if let some s := specOf.get? c then
       out := out.push s                      -- another spec's proof: an edge, stop here
     else if let some ci := env.find? c then
-      todo := ci.getUsedConstants.toList ++ todo   -- a helper: look inside
+      todo := usedConsts ci ++ todo   -- a helper: look inside
   return out
 
 def sortNames (xs : Array Name) : Array Name := xs.qsort (·.toString < ·.toString)
