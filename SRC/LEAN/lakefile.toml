@@ -27,6 +27,10 @@ root = "CODE.WebpVerify"
 
 # Tests are not default targets: VeriLib's analysis imports every default executable root into one
 # environment, and two `main`s cannot coexist there. `scripts/check.sh` builds them.
+[[lean_lib]]
+name = "Tests"
+roots = ["Tests.Unit"]
+
 [[lean_exe]]
 name = "webp-test"
 root = "Tests.UnitMain"
