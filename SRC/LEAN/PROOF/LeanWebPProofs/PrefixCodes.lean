@@ -29,15 +29,17 @@ open LeanWebP
 /-- A decoded symbol always lies in the alphabet. True by the return type; stated
 so the property is citable and so a future change to the signature breaks here
 rather than silently. -/
-theorem decodeSymbol_in_alphabet : LeanWebPSpec.decodeSymbol_in_alphabet :=
-  fun _pc _r {s} {_r'} _h => s.isLt
+theorem decodeSymbol_in_alphabet : LeanWebPSpec.decodeSymbol_in_alphabet := by
+  intro _n _b _pc _r s _r' _h
+  exact s.isLt
 
 /-- A single-symbol code consumes no input, so callers that loop on
 `bitsRemaining` must not assume every symbol costs at least one bit. Recorded
 because it is a termination hazard for the LZ77 and meta-prefix loops: a loop
 whose measure is only the bit position would not decrease here. -/
-theorem single_consumes_nothing : LeanWebPSpec.single_consumes_nothing :=
-  fun _s _r => rfl
+theorem single_consumes_nothing : LeanWebPSpec.single_consumes_nothing := by
+  intro _n _b _s _r
+  rfl
 
 /-- Canonical decoding never indexes outside its symbol array.
 
@@ -62,8 +64,9 @@ and the canonical ordering.
 is now *defined* as the size of each length's symbol list, so this is a matching
 recursion between `sumFrom` and `orderFrom`. `build` no longer carries a runtime
 check that they agree. -/
-theorem tally_matches_order : LeanWebPSpec.tally_matches_order :=
-  fun lengths => PrefixCode.sumFrom_countsOf_eq lengths
+theorem tally_matches_order : LeanWebPSpec.tally_matches_order := by
+  intro _n lengths
+  exact PrefixCode.sumFrom_countsOf_eq lengths
 
 /-- The implementation's incremental walk computes exactly the Kraft sum.
 
@@ -96,8 +99,9 @@ theorem kraft_condition_of_walk : LeanWebPSpec.kraft_condition_of_walk := by
 
 /-- Collecting a length's symbols and counting them agree -- the specification
 counts, the decoder collects. -/
-theorem symbols_match_count : LeanWebPSpec.symbols_match_count :=
-  fun lengths len => PrefixCode.symbolsOfLength_size lengths len
+theorem symbols_match_count : LeanWebPSpec.symbols_match_count := by
+  intro _n lengths len
+  exact PrefixCode.symbolsOfLength_size lengths len
 
 /-!
 ### On restating the specification

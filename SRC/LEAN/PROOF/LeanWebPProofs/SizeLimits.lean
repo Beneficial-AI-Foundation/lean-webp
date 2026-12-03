@@ -49,8 +49,11 @@ theorem decode_rejects_oversize {cfg : Config} {b : ByteArray} {hdr : Header}
 (`LeanWebP.Header.checkSize_rejects_oversize`, proved next to `checkSize` in
 `CODE/LeanWebP/Decoder/Limits.lean`), and so does `decode` end to end
 (`decode_rejects_oversize` above). -/
-theorem oversized_images_refused : LeanWebPSpec.oversized_images_refused :=
-  ⟨LeanWebP.Header.checkSize_rejects_oversize, decode_rejects_oversize⟩
+theorem oversized_images_refused : LeanWebPSpec.oversized_images_refused := by
+  unfold LeanWebPSpec.oversized_images_refused
+  refine ⟨LeanWebP.Header.checkSize_rejects_oversize, ?_⟩
+  intro _cfg _b _hdr hparse hsize
+  exact decode_rejects_oversize hparse hsize
 
 /-- The limit is a bound on pixels, and the default is 64 MP. A buffer of that
 many 32-bit pixels is 256 MB, which is the number the configuration is really

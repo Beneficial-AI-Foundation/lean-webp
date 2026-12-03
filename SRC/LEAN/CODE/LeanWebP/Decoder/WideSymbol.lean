@@ -29,9 +29,9 @@ private theorem bit_eq (r : BitReader b) (hr : Fits r) (off j : Nat) (ho : off â
       readBit_at (atPos r hr (off+8) (by omega)) (pairAt r hr (off+8) (by omega)) (j-8) (by omega)
 
 local macro "frozenStep" : term =>
-  pure (Lean.mkIdent ((Lean.Name.num `_private.LeanWebP.Decoder.PrefixCode 0) ++ `LeanWebP.PrefixCode.step))
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.PrefixCode 0) ++ `LeanWebP.PrefixCode.step))
 local macro "frozenStepEq" : term =>
-  pure (Lean.mkIdent ((Lean.Name.num `_private.LeanWebP.Decoder.PrefixCode 0) ++ `LeanWebP.PrefixCode.step.eq_def))
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.PrefixCode 0) ++ `LeanWebP.PrefixCode.step.eq_def))
 
 /-- The two register slices cover every canonical width, including 15. Only a
 terminal result constructs a reader. Counts and symbols are borrowed. -/

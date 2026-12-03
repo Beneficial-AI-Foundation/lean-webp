@@ -31,7 +31,10 @@ theorem decode_pixelCount {cfg : Config} {b : ByteArray} {img : Image}
     img.pixelCount = img.pixels.size := rfl
 
 /-- The spec: the three facts above, together. -/
-theorem image_buffer_size : LeanWebPSpec.image_buffer_size :=
-  ⟨image_size, fun h => ⟨decode_output_size h, decode_pixelCount h⟩⟩
+theorem image_buffer_size : LeanWebPSpec.image_buffer_size := by
+  unfold LeanWebPSpec.image_buffer_size
+  refine ⟨image_size, ?_⟩
+  intro _cfg _b _img h
+  exact ⟨decode_output_size h, decode_pixelCount h⟩
 
 end LeanWebPProofs

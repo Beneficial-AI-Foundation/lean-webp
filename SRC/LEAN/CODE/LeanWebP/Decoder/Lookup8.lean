@@ -27,11 +27,11 @@ private def walk {n : Nat} (counts : Vector Nat lengthSlots) (symbols : Array (F
 /- Proof-only spelling of the W0 private declaration, which is preserved in
 the frozen module. The reference runs the very same constant in decodeSymbol. -/
 local macro "frozenStep" : term =>
-  pure (Lean.mkIdent ((Lean.Name.num `_private.LeanWebP.Decoder.PrefixCode 0) ++
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.PrefixCode 0) ++
     `LeanWebP.PrefixCode.step))
 
 local macro "frozenStepEq" : term =>
-  pure (Lean.mkIdent ((Lean.Name.num `_private.LeanWebP.Decoder.PrefixCode 0) ++
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.PrefixCode 0) ++
     `LeanWebP.PrefixCode.step.eq_def))
 
 private theorem walk_sound {n : Nat} {b : ByteArray} (counts : Vector Nat lengthSlots)

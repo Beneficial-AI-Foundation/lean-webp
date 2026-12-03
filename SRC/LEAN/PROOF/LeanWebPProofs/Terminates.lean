@@ -33,7 +33,8 @@ open LeanWebP
 
 /-- `decode` is a function, so it returns on every input. Trivially true: it
 records the property rather than establishing it. See the comment above. -/
-theorem decode_total : LeanWebPSpec.decode_total :=
-  fun _cfg _b => ⟨_, rfl⟩
+theorem decode_total : LeanWebPSpec.decode_total := by
+  intro cfg b
+  exact ⟨_, rfl⟩
 
 end LeanWebPProofs
