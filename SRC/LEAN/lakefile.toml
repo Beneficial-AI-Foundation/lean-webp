@@ -1,6 +1,6 @@
 name = "lean-webp"
 version = "0.1.0"
-defaultTargets = ["CODE", "SPEC", "PROOF", "webp-verify", "webp-test"]
+defaultTargets = ["CODE", "SPEC", "PROOF", "webp-verify"]
 
 # No external dependencies on purpose: core Lean + Std only, so `lake build`
 # works offline and the trusted base stays small.
@@ -25,9 +25,11 @@ roots = ["PROOF.LeanWebPProofs"]
 name = "webp-verify"
 root = "CODE.WebpVerify"
 
+# Tests are not default targets: VeriLib's analysis imports every default executable root into one
+# environment, and two `main`s cannot coexist there. `scripts/check.sh` builds them.
 [[lean_exe]]
 name = "webp-test"
-root = "Tests.Unit"
+root = "Tests.UnitMain"
 
 # Native benchmark bindings are built only by the benchmark driver.
 [[lean_lib]]

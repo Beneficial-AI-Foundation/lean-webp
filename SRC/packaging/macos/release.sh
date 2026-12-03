@@ -27,6 +27,7 @@ cat "$WORK/build.log"
 lake build webp-verify
 if grep -q "declaration uses 'sorry'" "$WORK/build.log"; then echo "sorry in the build" >&2; exit 1; fi
 python3 "$ROOT/SRC/packaging/check_axioms.py" "$ROOT/specs.csv" LeanWebPProofs PROOF.LeanWebPProofs
+lake build webp-test
 ./.lake/build/bin/webp-test
 
 # Stage, sign ad hoc (VeriLib adds its own signature to the release), pack.

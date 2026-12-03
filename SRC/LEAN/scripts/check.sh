@@ -4,6 +4,7 @@ export LEAN_ABORT_ON_PANIC=1
 cd "$(dirname "$0")/.."
 lake build
 python3 -I scripts/audit.py
+lake build webp-test
 ./.lake/build/bin/webp-test
 lake env lean --run Tests/ColorPredict.lean
 lake env lean --run Tests/MachineSpan.lean

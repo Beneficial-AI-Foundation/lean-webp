@@ -27,20 +27,6 @@ def reportError (e : DecodeError) : IO UInt32 := do
   IO.println "        no memory was written outside the decoder's buffers"
   return e.exitCode
 
-/-- Serialise an image as binary PAM (RGBA). PAM is used rather than PNG because
-it needs no compression library, and `dwebp -pam` emits the same format, so
-output can be compared byte for byte against the reference. -/
-def toPam (img : Image) : ByteArray := Id.run do
-  let header := s!"P7\nWIDTH {img.width}\nHEIGHT {img.height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n"
-  let mut out := header.toUTF8
-  for argb in img.pixels.toArray do
-    out := out
-      |>.push (((argb >>> 16) &&& 0xFF).toUInt8)
-      |>.push (((argb >>> 8) &&& 0xFF).toUInt8)
-      |>.push ((argb &&& 0xFF).toUInt8)
-      |>.push (((argb >>> 24) &&& 0xFF).toUInt8)
-  return out
-
 def showInfo (hdr : Header) : IO UInt32 := do
   let alpha := if hdr.hasAlphaHint then "yes" else "no"
   IO.println s!"format: VP8L lossless  size: {hdr.width}x{hdr.height}  alpha: {alpha}"

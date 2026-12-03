@@ -483,20 +483,6 @@ def decodeOf (b : ByteArray) : String :=
   | .ok img => s!"decoded {img.width}x{img.height}"
   | .error e => s!"{e.tag} ({reprStr e.disposition})"
 
-/-- Serialise an image as PAM, matching `dwebp -pam` so output can be compared
-byte for byte. Mirrors `Cli/Main.lean`; kept here so the test does not depend on
-the CLI. -/
-def toPam (img : Image) : ByteArray := Id.run do
-  let header := s!"P7\nWIDTH {img.width}\nHEIGHT {img.height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n"
-  let mut out := header.toUTF8
-  for argb in img.pixels.toArray do
-    out := out
-      |>.push (((argb >>> 16) &&& 0xFF).toUInt8)
-      |>.push (((argb >>> 8) &&& 0xFF).toUInt8)
-      |>.push ((argb &&& 0xFF).toUInt8)
-      |>.push (((argb >>> 24) &&& 0xFF).toUInt8)
-  return out
-
 /-- Compare a decode against libwebp's committed output. -/
 def conformanceCheck (webp expected : ByteArray) : String :=
   match decode {} webp with
@@ -1115,7 +1101,8 @@ private def burstChecks : List Check := Id.run do
     expectEq "unrepresentable initial output position is already finished"
       (render (decodeAt (2^65))) (render (refAt (2^65)))]
 
-def main : IO UInt32 := do
+/-- Run every unit check; the `webp-test` executable (`Tests/UnitMain.lean`) calls this. -/
+def runUnitTests : IO UInt32 := do
   let checks := wideChecks ++ burstBoundaryChecks ++ burstChecks ++ bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
