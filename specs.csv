@@ -1,0 +1,23 @@
+Folder,Topic,Specification description,Lean name
+Security,,,
+,Prefix codes,,
+,,"A WebP file carries its own decoding tables. When the decoder's check of such a table reports no unused space, the table's code lengths add up to exactly the space available (the ""Kraft condition"" in the format's rules), so the table is complete and not over-full.",LeanWebPProofs.kraft_condition_of_walk
+,,"Whenever the decoder reads a symbol with a decoding table, the symbol it gets is one of that table's own symbols, never a number outside the table's range.",LeanWebPProofs.decodeSymbol_in_alphabet
+,,"When the decoder looks a code up in a table's sorted list of symbols, it reads a position inside the list, provided its running count is consistent: the symbols still to come fit in the list, and the code is one of those of the current length.",LeanWebPProofs.canonical_lookup_in_range
+Privacy,,,
+Stability,,,
+,Bounds,,
+,,"Every image holds exactly width × height pixels. In particular, an image returned by a successful decode has exactly width × height pixels, and the pixel count it reports is that same number.",LeanWebPProofs.image_buffer_size
+,,"Whenever the decoder accepts an image's header, the width and height it reports are each between 1 and 16,384 pixels.",LeanWebPProofs.parseHeader_dimensions
+,,Every section of a file that the decoder locates lies entirely inside the file: its start plus its length never goes past the end of the file.,LeanWebPProofs.chunk_in_range
+,,"The colour cache, a small table of recently used colours, is never asked for a slot it does not have: in a cache of 2^bits slots (bits at most 32), the slot chosen for any colour is one of them.",LeanWebPProofs.hashKey_lt
+,Limits,,
+,,"An image with more pixels than the configured limit (64 million by default) is refused with a ""too large"" error that gives its pixel count. This holds for the size check itself and for decoding as a whole: whenever a file's header can be read and declares too many pixels, decoding returns exactly that error.",LeanWebPProofs.oversized_images_refused
+,,"Decoding gives an answer, an image or an error, for every file and every setting. On its own this statement is trivially true; that decoding always finishes comes from Lean accepting each decoder function only after checking that it ends.",LeanWebPProofs.decode_total
+Correctness,,,
+,Reference decoder,,
+,,"For every file and every setting, the fast decoder gives exactly the same result as the simpler reference decoder kept in the project: the same image, or the same error.",LeanWebPProofs.decode_eq_ref
+,Code tables,,
+,,"For every code length, the list of symbols the decoder collects for that length is exactly as long as the number of symbols the format's rules count for it.",LeanWebPProofs.symbols_match_count
+,,Two ways the decoder counts the symbols that have a code give the same number: adding up its tally for each code length gives the length of its sorted list of symbols.,LeanWebPProofs.tally_matches_order
+,,A decoding table with only one symbol gives that symbol without reading anything from the file.,LeanWebPProofs.single_consumes_nothing

@@ -1,7 +1,6 @@
-/.lake/
-/build/
-/tools/
-/playground/build/
+/SRC/LEAN/.lake/
+/SRC/LEAN/build/
+/SRC/LEAN/tools/
+/SRC/playground/build/
 __pycache__/
 *.pyc
-/playground/__pycache__/

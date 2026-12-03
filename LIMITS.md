@@ -15,7 +15,7 @@ doesn't look inside. That costs some compatibility; it never misreads a file.
 - **Tested, not proved:** pixel-identical output to libwebp (1,000/1,000 generated
   images), and refusal of the attack files.
 - **Trusted, unverified:** Lean's kernel and compiler, the C compiler, the OS, and
-  the playground's web wrapper (`playground/server.py`).
+  the playground's web wrapper (`SRC/playground/server.py`).
 
 ## Measured
 
