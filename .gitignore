@@ -4,3 +4,5 @@
 /SRC/playground/build/
 __pycache__/
 *.pyc
+/.lake/
+/tools/
