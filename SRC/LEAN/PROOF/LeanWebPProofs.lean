@@ -8,3 +8,5 @@ import PROOF.LeanWebPProofs.SizeLimits
 import PROOF.LeanWebPProofs.PrefixCodes
 import PROOF.LeanWebPProofs.ReferenceDecoder
 import PROOF.LeanWebPProofs.Routing
+import PROOF.LeanWebPProofs.Header
+import PROOF.LeanWebPProofs.CanonicalCodes

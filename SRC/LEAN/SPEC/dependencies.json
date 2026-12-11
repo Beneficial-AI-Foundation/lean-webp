@@ -1,16 +1,22 @@
 {
+  "LeanWebPSpec.canonical_decoding": {"kind": "PRIMARY", "proof": "LeanWebPProofs.canonical_decoding", "uses": [], "used_by": []},
   "LeanWebPSpec.canonical_lookup_in_range": {"kind": "PRIMARY", "proof": "LeanWebPProofs.canonical_lookup_in_range", "uses": [], "used_by": []},
   "LeanWebPSpec.chunk_in_range": {"kind": "PRIMARY", "proof": "LeanWebPProofs.chunk_in_range", "uses": [], "used_by": []},
+  "LeanWebPSpec.complete_codes_accepted": {"kind": "PRIMARY", "proof": "LeanWebPProofs.complete_codes_accepted", "uses": [], "used_by": []},
   "LeanWebPSpec.decodeSymbol_in_alphabet": {"kind": "PRIMARY", "proof": "LeanWebPProofs.decodeSymbol_in_alphabet", "uses": [], "used_by": []},
   "LeanWebPSpec.decode_eq_ref": {"kind": "PRIMARY", "proof": "LeanWebPProofs.decode_eq_ref", "uses": [], "used_by": []},
+  "LeanWebPSpec.decode_matches_header": {"kind": "PRIMARY", "proof": "LeanWebPProofs.decode_matches_header", "uses": [], "used_by": []},
   "LeanWebPSpec.hashKey_lt": {"kind": "PRIMARY", "proof": "LeanWebPProofs.hashKey_lt", "uses": [], "used_by": []},
   "LeanWebPSpec.image_buffer_size": {"kind": "PRIMARY", "proof": "LeanWebPProofs.image_buffer_size", "uses": [], "used_by": []},
   "LeanWebPSpec.kraftWalk_saturates": {"kind": "SECONDARY", "proof": "LeanWebPProofs.kraftWalk_saturates", "uses": [], "used_by": ["LeanWebPSpec.kraft_condition_of_walk"]},
   "LeanWebPSpec.kraft_condition_of_walk": {"kind": "PRIMARY", "proof": "LeanWebPProofs.kraft_condition_of_walk", "uses": ["LeanWebPSpec.kraftWalk_saturates"], "used_by": []},
   "LeanWebPSpec.oversized_images_refused": {"kind": "PRIMARY", "proof": "LeanWebPProofs.oversized_images_refused", "uses": [], "used_by": []},
   "LeanWebPSpec.parseHeader_dimensions": {"kind": "PRIMARY", "proof": "LeanWebPProofs.parseHeader_dimensions", "uses": [], "used_by": []},
+  "LeanWebPSpec.parseHeader_fields": {"kind": "PRIMARY", "proof": "LeanWebPProofs.parseHeader_fields", "uses": [], "used_by": []},
   "LeanWebPSpec.routable_only_for_lossy": {"kind": "PRIMARY", "proof": "LeanWebPProofs.routable_only_for_lossy", "uses": [], "used_by": []},
   "LeanWebPSpec.single_consumes_nothing": {"kind": "PRIMARY", "proof": "LeanWebPProofs.single_consumes_nothing", "uses": [], "used_by": []},
+  "LeanWebPSpec.size_check_transparent_within_limit": {"kind": "PRIMARY", "proof": "LeanWebPProofs.size_check_transparent_within_limit", "uses": [], "used_by": []},
+  "LeanWebPSpec.symbol_lists_are_canonical": {"kind": "PRIMARY", "proof": "LeanWebPProofs.symbol_lists_are_canonical", "uses": [], "used_by": []},
   "LeanWebPSpec.symbols_match_count": {"kind": "PRIMARY", "proof": "LeanWebPProofs.symbols_match_count", "uses": [], "used_by": []},
   "LeanWebPSpec.tally_matches_order": {"kind": "PRIMARY", "proof": "LeanWebPProofs.tally_matches_order", "uses": [], "used_by": []}
 }

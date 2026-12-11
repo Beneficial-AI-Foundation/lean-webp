@@ -1,6 +1,6 @@
 # What is proved
 
-The guarantees are the 13 PRIMARY specs listed in `specs.csv`, each a `def … : Prop` in
+The guarantees are the 19 PRIMARY specs listed in `specs.csv`, each a `def … : Prop` in
 `SRC/LEAN/SPEC/LeanWebPSpec/` with one theorem in `SRC/LEAN/PROOF/LeanWebPProofs/`. No theorem
 depends on `sorry` or on `native_decide` (`SRC/LEAN/scripts/check.sh` checks both). Behind them
 are the many `*_eq_ref` lemmas next to the fast decoder in `CODE/LeanWebP/Decoder/Fast/`.
@@ -17,6 +17,8 @@ proof about this decoder.
 | **Over-subscribed prefix codes are never used** (the CVE-2023-4863 bug class) | Proved: every multi-symbol table the shipped reader returns has lengths of at most 15 that satisfy the Kraft condition exactly, so an over-full one cannot be among them. | `kraft_condition_of_walk`, `kraftWalk_saturates` |
 | **Never reads or writes out of bounds** | By construction, no theorem: buffers are length-indexed (`Vector α n`) and indexed with proofs, or read with checked accessors; `check.sh` bans `panic!`, `partial`, `unsafe` and crashing accessors in the decoder. `decodeSymbol_in_alphabet` and `canonical_lookup_in_range` are supporting facts, not a whole-decoder statement. | — |
 | **Always terminates** | By construction, checked at build time, no theorem: Lean accepts a recursive definition only after checking a decreasing measure, and `scripts/termination.lean` (run by `check.sh`) fails if anything `decode` or `inspect` can run is `partial`, `unsafe` or `opaque`. The Lean runtime's primitives are trusted. | `scripts/termination.lean` |
+| **Prefix codes are the format's canonical codes** | Proved: every complete table is accepted and built canonically, the symbol lists are the canonical ones (also in the shipped scan), and reading a canonical codeword returns its symbol and consumes exactly its bits, for the reference reader and the shipped `Lookup8.decode`. | `complete_codes_accepted`, `symbol_lists_are_canonical`, `canonical_decoding` |
+| **The header is read as the format defines it** | Proved: width, height, alpha hint and version are the VP8L header's bit fields; a decoded image has the header's dimensions and is within the pixel limit; an image within the limit passes the size check unchanged. | `parseHeader_fields`, `decode_matches_header`, `size_check_transparent_within_limit` |
 | **Output is exactly width × height** | By construction: the pixel buffer's length is in its type. | `image_buffer_size` |
 | **Size check runs before the pixel buffer is allocated** | By construction, no theorem: the function that allocates takes the check's result as an argument. No statement about `decode`'s results can express the order. | — |
 

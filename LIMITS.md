@@ -11,7 +11,8 @@ doesn't look inside. That costs some compatibility; it never misreads a file.
 
 - **Proved** (checked by Lean's kernel): the statements in `specs.csv`, among them
   oversized images refused, over-subscribed decoding tables never used, the fast
-  decoder equal to the reference decoder, and fail-closed routing. See `docs/PROOFS.md`.
+  decoder equal to the reference decoder, canonical prefix-code decoding, and fail-closed
+  routing. See `docs/PROOFS.md`.
 - **By construction, not a theorem:** in-bounds access (types and the `check.sh`
   source policy), termination (Lean's termination checker, plus a build check that
   nothing `decode` runs is `partial`, `unsafe` or `opaque`), and the size check

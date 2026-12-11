@@ -8,7 +8,7 @@ runs, every function is accepted only
 after a termination check, and the guarantees in [specs.csv](specs.csv) are
 theorems proved for every possible input, not only the ones tested.
 
-| 13 | 1,000 / 1,000 | 0 |
+| 19 | 1,000 / 1,000 | 0 |
 |---|---|---|
 | guarantees proved ([specs.csv](specs.csv)) | pixel-identical to libwebp (tested) | axioms beyond Lean's standard three |
 
@@ -92,7 +92,7 @@ guarantee in plain English:
 
 | | |
 |---|---|
-| **Proved** | The statements in [specs.csv](specs.csv): oversized images refused with `tooLarge`, the fast decoder equal to the frozen reference decoder, header and colour-cache bounds, over-subscribed decoding tables never used, fail-closed routing. See [docs/PROOFS.md](docs/PROOFS.md). |
+| **Proved** | The statements in [specs.csv](specs.csv): oversized images refused with `tooLarge`, the fast decoder equal to the frozen reference decoder, header and colour-cache bounds, over-subscribed decoding tables never used, complete tables accepted and decoded as the format's canonical codes, the header read as the format defines it, fail-closed routing. See [docs/PROOFS.md](docs/PROOFS.md). |
 | **By construction, no theorem** | In-bounds access (types plus the `check.sh` source policy), termination (Lean's termination checker, plus a build check that nothing `decode` runs is `partial`, `unsafe` or `opaque`), the size check running before the pixel buffer is allocated. |
 | **Tested** | Pixel-equivalence with libwebp; refusal of each attack file for its intended reason. Test results; no theorem claims them. |
 | **Trusted** | The Lean tools, the C compiler, and the playground's web server. |

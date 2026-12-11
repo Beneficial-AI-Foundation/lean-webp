@@ -31,7 +31,5 @@
 - *The decoder opens no network connection and accepts none.* The library is a pure function
   from bytes to an image, and the `webp-verify` command only reads the file named on its command
   line, but no theorem states this.
-- *Complete tables are accepted.* `kraft_condition_of_walk` says what the decoder accepts, not
-  that it accepts every valid table; a builder that refused everything would still satisfy it.
 - *The Kraft condition by length class equals the per-symbol Kraft sum.* `Spec.kraftSumBySymbol`
   is kept for comparison; the equivalence is unproved (see `docs/PROOFS.md`).

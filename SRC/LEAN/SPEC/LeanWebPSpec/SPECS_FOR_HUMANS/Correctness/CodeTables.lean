@@ -6,6 +6,7 @@ with the format specification's counting.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
 import CODE.LeanWebP.Decoder.Fast.CodeLengths
+import CODE.LeanWebP.Decoder.Lookup8
 import CODE.LeanWebP.Spec.Huffman
 
 namespace LeanWebPSpec
@@ -62,5 +63,85 @@ def single_consumes_nothing : Prop :=
       {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size} {r' : BitReader b},
     Fast.CodeLengths.readPrefixCode n r = .ok (.canonical counts symbols hfit, r') →
     2 ≤ symbols.size)
+
+/--PRIMARY SPEC
+The decoder accepts every table whose code lengths are at most 15 and fill the code space exactly
+(the Kraft condition), and builds from them the canonical code the format describes: the count of
+symbols of each length, and the symbols sorted by code length, then by symbol.
+-/
+def complete_codes_accepted : Prop :=
+  ∀ {n : Nat} (lengths : Vector Nat n),
+    (∀ i (h : i < n), lengths[i] ≤ Spec.maxCodeLength) →
+    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength →
+    PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0 ∧
+    Fast.PrefixCode.build lengths =
+      .ok (.canonical (PrefixCode.countsOf lengths) (PrefixCode.canonicalOrder lengths)
+        (Nat.le_of_eq (PrefixCode.sumFrom_countsOf_eq lengths)))
+
+/-- Symbol `a` comes before symbol `b` in canonical order: a shorter code first, and among codes of
+the same length, the smaller symbol first. -/
+def canonLt {n : Nat} (lengths : Vector Nat n) (a b : Fin n) : Prop :=
+  lengths[a] < lengths[b] ∨ (lengths[a] = lengths[b] ∧ a.val < b.val)
+
+/--PRIMARY SPEC
+The list of symbols the decoder collects for a code length holds exactly the symbols of that length,
+in increasing symbol order; the one-pass scan the decoder runs (`Fast.FusedBuilder.scan`) collects
+the same lists; and the decoder's full sorted list of symbols is ordered by code length, then by
+symbol.
+-/
+def symbol_lists_are_canonical : Prop :=
+  (∀ {n : Nat} (lengths : Vector Nat n) (len : Nat) (s : Fin n),
+    s ∈ PrefixCode.symbolsOfLength lengths len ↔ lengths[s] = len) ∧
+  (∀ {n : Nat} (lengths : Vector Nat n) (len : Nat),
+    (PrefixCode.symbolsOfLength lengths len).toList.Pairwise (fun a b => a.val < b.val)) ∧
+  (∀ {n : Nat} (lengths : Vector Nat n) {zeros : Nat} {buckets : Fast.FusedBuilder.Buckets n},
+    Fast.FusedBuilder.scan lengths 0 0 (Vector.replicate lengthSlots #[]) = .ok (zeros, buckets) →
+    ∀ (len : Nat) (h : len < lengthSlots), 0 < len →
+      buckets[len] = PrefixCode.symbolsOfLength lengths len) ∧
+  (∀ {n : Nat} (lengths : Vector Nat n),
+    (PrefixCode.canonicalOrder lengths).toList.Pairwise (canonLt lengths))
+
+/-- The first canonical code of each length: 0 at length 1, and at each next length, the first code
+of the length before plus the number of codes of that length, doubled. -/
+def firstCode (counts : Vector Nat lengthSlots) : Nat → Nat
+  | 0 => 0
+  | 1 => 0
+  | len + 2 => (firstCode counts (len + 1) +
+      (if h : len + 1 < lengthSlots then counts[len + 1] else 0)) * 2
+
+/-- How many of the symbols `0 .. k-1` have code length `len`. -/
+def countBelow {n : Nat} (lengths : Vector Nat n) (len : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => countBelow lengths len k + (if h : k < n then (if lengths[k] = len then 1 else 0) else 0)
+
+/-- The canonical codeword of symbol `s`: the first code of its length plus the number of smaller
+symbols with the same length. -/
+def codeword {n : Nat} (lengths : Vector Nat n) (s : Fin n) : Nat :=
+  firstCode (PrefixCode.countsOf lengths) lengths[s] + countBelow lengths lengths[s] s.val
+
+/-- Read `k` bits, most significant first, appending them to `acc`. -/
+def readMSB {b : ByteArray} (r : BitReader b) : Nat → Nat → Except ClosedError (Nat × BitReader b)
+  | 0, acc => .ok (acc, r)
+  | k + 1, acc => do
+    let (bit, r₁) ← r.readBit
+    readMSB r₁ k (acc * 2 + bit.toNat)
+
+/--PRIMARY SPEC
+Decoding with a table follows the format's canonical code. For a table the decoder builds from code
+lengths, when the next L bits of the input, read most significant first, are the canonical codeword
+of a symbol whose code length is L (the first code of that length plus the number of smaller symbols
+of the same length), the decoder returns that symbol and consumes exactly those L bits. This holds
+for the reference symbol reader and for the table reader the decoder runs (`Lookup8.decode`).
+-/
+def canonical_decoding : Prop :=
+  ∀ {n : Nat} {b : ByteArray} (lengths : Vector Nat n) (counts : Vector Nat lengthSlots)
+    (symbols : Array (Fin n)) (hfit : sumFrom counts 1 ≤ symbols.size)
+    (s : Fin n) (r r' : BitReader b),
+    Fast.PrefixCode.build lengths = .ok (.canonical counts symbols hfit) →
+    1 ≤ lengths[s] →
+    readMSB r lengths[s] 0 = .ok (codeword lengths s, r') →
+    (PrefixCode.canonical counts symbols hfit).decodeSymbol r = .ok (s, r') ∧
+    ∀ t : Option (Lookup8.Table (PrefixCode.canonical counts symbols hfit)),
+      Lookup8.decode (PrefixCode.canonical counts symbols hfit) t r = .ok (s, r')
 
 end LeanWebPSpec

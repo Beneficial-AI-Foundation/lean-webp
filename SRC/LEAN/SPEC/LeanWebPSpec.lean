@@ -11,4 +11,5 @@ import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Stability.Bounds
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Stability.Limits
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Correctness.ReferenceDecoder
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Correctness.CodeTables
+import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Correctness.Header
 import SPEC.LeanWebPSpec.SECONDARY_SPECS.PrefixCodes

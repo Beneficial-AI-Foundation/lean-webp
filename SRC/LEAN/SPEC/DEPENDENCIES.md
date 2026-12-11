@@ -6,17 +6,23 @@ PRIMARY: no other spec's proof uses it. SECONDARY: used by another spec's proof.
 
 | Spec | Kind | Proof | Uses | Used by |
 |---|---|---|---|---|
+| `canonical_decoding` | PRIMARY | `LeanWebPProofs.canonical_decoding` | — | — |
 | `canonical_lookup_in_range` | PRIMARY | `LeanWebPProofs.canonical_lookup_in_range` | — | — |
 | `chunk_in_range` | PRIMARY | `LeanWebPProofs.chunk_in_range` | — | — |
+| `complete_codes_accepted` | PRIMARY | `LeanWebPProofs.complete_codes_accepted` | — | — |
 | `decodeSymbol_in_alphabet` | PRIMARY | `LeanWebPProofs.decodeSymbol_in_alphabet` | — | — |
 | `decode_eq_ref` | PRIMARY | `LeanWebPProofs.decode_eq_ref` | — | — |
+| `decode_matches_header` | PRIMARY | `LeanWebPProofs.decode_matches_header` | — | — |
 | `hashKey_lt` | PRIMARY | `LeanWebPProofs.hashKey_lt` | — | — |
 | `image_buffer_size` | PRIMARY | `LeanWebPProofs.image_buffer_size` | — | — |
 | `kraftWalk_saturates` | SECONDARY | `LeanWebPProofs.kraftWalk_saturates` | — | `kraft_condition_of_walk` |
 | `kraft_condition_of_walk` | PRIMARY | `LeanWebPProofs.kraft_condition_of_walk` | `kraftWalk_saturates` | — |
 | `oversized_images_refused` | PRIMARY | `LeanWebPProofs.oversized_images_refused` | — | — |
 | `parseHeader_dimensions` | PRIMARY | `LeanWebPProofs.parseHeader_dimensions` | — | — |
+| `parseHeader_fields` | PRIMARY | `LeanWebPProofs.parseHeader_fields` | — | — |
 | `routable_only_for_lossy` | PRIMARY | `LeanWebPProofs.routable_only_for_lossy` | — | — |
 | `single_consumes_nothing` | PRIMARY | `LeanWebPProofs.single_consumes_nothing` | — | — |
+| `size_check_transparent_within_limit` | PRIMARY | `LeanWebPProofs.size_check_transparent_within_limit` | — | — |
+| `symbol_lists_are_canonical` | PRIMARY | `LeanWebPProofs.symbol_lists_are_canonical` | — | — |
 | `symbols_match_count` | PRIMARY | `LeanWebPProofs.symbols_match_count` | — | — |
 | `tally_matches_order` | PRIMARY | `LeanWebPProofs.tally_matches_order` | — | — |
