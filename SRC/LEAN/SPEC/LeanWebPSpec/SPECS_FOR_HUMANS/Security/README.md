@@ -26,5 +26,9 @@
 - *The decoder opens no network connection and accepts none.* The library is a pure function
   from bytes to an image, and the `webp-verify` command only reads the file named on its command
   line, but no theorem states this.
+- *Every over-subscribed table is refused by the decoder that ships.* `kraft_condition_of_walk`
+  is about the completeness check on the reference tally; that the shipped builder
+  (`Fast.FusedBuilder.finish`) refuses every table that check rejects is tested on the attack
+  files, not stated by a theorem.
 - *The Kraft condition by length class equals the per-symbol Kraft sum.* `Spec.kraftSumBySymbol`
   is kept for comparison; the equivalence is unproved (see `docs/PROOFS.md`).

@@ -24,7 +24,6 @@ def version : String := "webp-verify 0.1.0 (lean-webp, WebP lossless only)"
 
 def reportError (e : DecodeError) : IO UInt32 := do
   IO.println s!"REJECT  {e.tag}: {e.message}"
-  IO.println "        no memory was written outside the decoder's buffers"
   return e.exitCode
 
 def showInfo (hdr : Header) : IO UInt32 := do

@@ -18,6 +18,6 @@
 - *The size check runs before any pixel buffer is allocated.* Holds by construction (the
   allocating function takes the check's result as an argument), but no theorem states the order.
 - *Memory use is bounded by a function of the configured limit.* Not stated. The default limit
-  of 64 million pixels means buffers of up to 256 MB.
+  of 64 million pixels means pixel buffers of up to about 512 MiB (an 8-byte slot per pixel).
 - *Decoding time.* Measured (roughly 10-25× slower than libwebp before the fast path, about 1.7×
   after), never proved.

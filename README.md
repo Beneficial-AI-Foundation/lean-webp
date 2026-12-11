@@ -1,21 +1,26 @@
 # lean-webp
 
-**WebP decoding with proved memory safety.**
+**A WebP lossless decoder in Lean 4, with machine-checked guarantees.**
 
-A WebP lossless decoder written in [Lean 4](https://lean-lang.org/). Bounds,
-termination and malformed-input handling are machine-checked — for every possible
-input, not only the ones tested.
+A WebP lossless decoder written in [Lean 4](https://lean-lang.org/). Every buffer
+access is either proved in range when the code is compiled or checked when it
+runs, every function is accepted only
+after a termination check, and the guarantees in [specs.csv](specs.csv) are
+theorems proved for every possible input, not only the ones tested.
 
-| 40 | 1,000 / 1,000 | 0 |
+| 14 | 1,000 / 1,000 | 0 |
 |---|---|---|
-| theorems proved | pixel-identical to libwebp | unproved assumptions |
+| guarantees proved ([specs.csv](specs.csv)) | pixel-identical to libwebp (tested) | axioms beyond Lean's standard three |
 
 > **Why.** In 2023 a crafted image could take over a device through libwebp, the
 > WebP decoder in Chrome, Android and many apps
 > ([CVE-2023-4863](https://nvd.nist.gov/vuln/detail/CVE-2023-4863)): it wrote past
-> the end of a buffer. Here, the decoding table's size is part of its type, and a
-> table claiming more entries than exist is refused before anything is built.
-> Lean's kernel checks both.
+> the end of a buffer. Here every table's size is part of its type, so an
+> out-of-range index does not compile; Lean's type checker enforces that, and
+> `scripts/check.sh` bans the escape hatches (`unsafe`, `partial`, `panic!`,
+> crashing accessors). That is a checked build gate, not a theorem about the whole
+> decoder. A table claiming more entries than exist is also refused (tested on the
+> attack files; see [LIMITS.md](LIMITS.md) for what is and isn't proved).
 
 ## Quick start
 
@@ -73,15 +78,20 @@ confirms there is no skipped proof (`sorry`) and no unchecked shortcut
 `SRC/LEAN/SPEC/LeanWebPSpec/`, and [specs.csv](specs.csv) lists every user-facing
 guarantee in plain English:
 
-- `canonical_lookup_in_range` — decoding never looks outside its table
-- `kraft_condition_of_walk` — a table claiming more entries than exist is always refused
+- `canonical_lookup_in_range` — the position used to look a code up in a table's
+  sorted symbol list is inside the list, given the lookup loop's invariant
+- `kraft_condition_of_walk` — when the completeness check accepts a table's code
+  lengths, they fill the code space exactly (the Kraft condition)
+- `routable_only_for_lossy` — only a lossy VP8 file is refused with "try another
+  decoder" (exit 3); everything else it refuses fails closed (exit 2)
 
 ## Claims
 
 | | |
 |---|---|
-| **Proved** | In-bounds access, termination, output of exactly width × height, size limits applied before allocation, refusal of malformed decoding tables. See [docs/PROOFS.md](docs/PROOFS.md). |
-| **Tested** | Pixel-equivalence with libwebp. A test result; no theorem claims it. |
+| **Proved** | The statements in [specs.csv](specs.csv): oversized images refused with `tooLarge`, the fast decoder equal to the frozen reference decoder, header and colour-cache bounds, the Kraft condition for accepted tables, fail-closed routing. See [docs/PROOFS.md](docs/PROOFS.md). |
+| **By construction, no theorem** | In-bounds access (types plus the `check.sh` source policy), termination (Lean's termination checker), the size check running before the pixel buffer is allocated. |
+| **Tested** | Pixel-equivalence with libwebp; refusal of over-subscribed decoding tables and the other attack files. Test results; no theorem claims them. |
 | **Trusted** | The Lean tools, the C compiler, and the playground's web server. |
 
 This removes one well-known class of bug from one widely attacked decoder. It does

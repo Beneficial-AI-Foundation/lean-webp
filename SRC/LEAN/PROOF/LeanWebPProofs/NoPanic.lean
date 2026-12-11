@@ -55,19 +55,14 @@ theorem hashKey_lt : LeanWebPSpec.hashKey_lt := by
   exact LeanWebP.hashKey_lt argb h
 
 /-
-Arriving with `Decoder/HuffmanTable.lean` on days 3-4, the substantive theorem
-for this property:
-
-    theorem decodeSymbol_in_alphabet (tbl : PrefixCode n) (r : BitReader) :
-        (decodeSymbol tbl r).symbol < n
+`decodeSymbol_in_alphabet` is proved in `PrefixCodes.lean`.
 
 Note on CVE-2023-4863: libwebp's bug was a *second-level lookup table* sized by a
-counting pass that disagreed with the filling pass (see docs/PROOFS.md). This
-decoder uses a counts/offsets canonical decoder with no lookup table at all,
-so that specific defect has no counterpart here -- not because it was proved
-impossible, but because the structure it lived in does not exist. If the
-two-level table is added later for speed, its size theorem becomes the direct
-analogue and must land with it. Say it this way in the write-up; do not claim to
+counting pass that disagreed with the filling pass (see docs/PROOFS.md). The fast
+decoder here has a first-level table only (`Decoder/Lookup8.lean`): 256 entries,
+fixed by its type, with the counts/offsets canonical decoder beyond 8 bits. That
+specific defect therefore has no counterpart here -- not because it was proved
+impossible, but because the structure it lived in does not exist. Do not claim to
 have proved libwebp's bug away.
 -/
 

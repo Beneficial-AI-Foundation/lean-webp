@@ -13,9 +13,9 @@ use, without a check. That is the property worth having, and it holds for every
 caller rather than at the points someone remembered to validate.
 
 What is *not* free is that the canonical decoder's internal index into its sorted
-symbol array stays in range. That is currently a runtime check with an error
-branch, and the theorem that the branch is unreachable for codes accepted by
-`build` is stated below and not yet proved.
+symbol array stays in range. The decoding loop carries an invariant for it instead
+of a runtime check, and `canonical_lookup_in_range` below is the lemma that
+discharges it.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Security.PrefixCodes
@@ -60,10 +60,10 @@ theorem canonical_lookup_in_range : LeanWebPSpec.canonical_lookup_in_range := by
 /-- The two computations of "how many symbols are coded" agree: the length tally
 and the canonical ordering.
 
-**Proved**, and by construction rather than by relating two traversals. `countsOf`
-is now *defined* as the size of each length's symbol list, so this is a matching
-recursion between `sumFrom` and `orderFrom`. `build` no longer carries a runtime
-check that they agree. -/
+**Proved** by `PrefixCode.sumFrom_countsOf_eq`: `countsOf` counts the symbols of
+each length with `Spec.countOf`, and the sum of those counts from length 1 matches
+the length of the canonical ordering built by `orderFrom`. `build` no longer
+carries a runtime check that they agree. -/
 theorem tally_matches_order : LeanWebPSpec.tally_matches_order := by
   intro _n lengths
   exact PrefixCode.sumFrom_countsOf_eq lengths

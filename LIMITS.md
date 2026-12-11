@@ -9,11 +9,14 @@ doesn't look inside. That costs some compatibility; it never misreads a file.
 
 ## Proved, tested, trusted
 
-- **Proved** (checked by Lean's kernel): in bounds, terminates, correct output
-  size, size limit applied before allocation, over-subscribed codes refused. See
-  `docs/PROOFS.md`.
+- **Proved** (checked by Lean's kernel): the statements in `specs.csv`, among them
+  oversized images refused, the fast decoder equal to the reference decoder, and
+  fail-closed routing. See `docs/PROOFS.md`.
+- **By construction, not a theorem:** in-bounds access (types and the `check.sh`
+  source policy), termination (Lean's termination checker), and the size check
+  running before any pixel buffer is allocated.
 - **Tested, not proved:** pixel-identical output to libwebp (1,000/1,000 generated
-  images), and refusal of the attack files.
+  images), and refusal of the attack files, including over-subscribed codes.
 - **Trusted, unverified:** Lean's kernel and compiler, the C compiler, the OS, and
   the playground's web wrapper (`SRC/playground/server.py`).
 
