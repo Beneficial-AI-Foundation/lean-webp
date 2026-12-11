@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 lake build
 python3 -I scripts/audit.py
 lake env lean scripts/termination.lean
+python3 -I scripts/stack.py
 lake build webp-test
 ./.lake/build/bin/webp-test
 lake env lean --run Tests/ColorPredict.lean

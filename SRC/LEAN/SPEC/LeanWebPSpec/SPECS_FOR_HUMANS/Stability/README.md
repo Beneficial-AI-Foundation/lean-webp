@@ -17,6 +17,13 @@ every definition `decode` and `inspect` can run and fails if any is `partial`, `
 (or, in this project's code, replaced through `implemented_by` or `extern`). The Lean runtime's own
 primitives are trusted.
 
+**Checked at build time, not a theorem:** stack use does not grow with the input, so a large or
+crafted image cannot crash the decoder by exhausting the native stack. `scripts/stack.py`, run by
+`check.sh`, fails if any function in the compiled C of the project calls itself, directly or
+through other project functions (Lean compiles tail recursion to loops), and decodes every corpus
+and attack file under a 256 KiB stack. Measured use is about 30 KiB, from 64×64 to 8192×8192
+images. The Lean library's own functions are trusted.
+
 **Not proved (open obligations):**
 
 - *The decoder never crashes.* Rests on the types and the `scripts/check.sh` source policy (no
