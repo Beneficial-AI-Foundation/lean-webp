@@ -139,6 +139,21 @@ theorem canonical_lookup_in_range : LeanWebPSpec.canonical_lookup_in_range := by
     rw [Lookup8.decode_eq_decodeSymbol] at h
     exact decodeSymbol_errors pc r h
 
+/-- The shipped finisher's tally of each length's list adds up to the length of the
+lists joined. (`Fast.FusedBuilder` proves this privately; restated here.) -/
+theorem bucketTally_eq {n : Nat} (zeros : Nat) (buckets : Fast.FusedBuilder.Buckets n) (j : Nat)
+    (hj : 0 < j) :
+    sumFrom (Fast.FusedBuilder.countsFromBuckets zeros buckets) j =
+      (Fast.FusedBuilder.flatten buckets j).size := by
+  rw [Fast.FusedBuilder.flatten]
+  split
+  next h =>
+    rw [sumFrom_step _ _ h, bucketTally_eq zeros buckets (j + 1) (by omega), Array.size_append]
+    unfold Fast.FusedBuilder.countsFromBuckets
+    rw [Vector.getElem_set_ne (h := show 0 ≠ j by omega), Vector.getElem_map]
+  next h => rw [sumFrom_done _ _ h]; rfl
+termination_by lengthSlots - j
+
 /-- The two computations of "how many symbols are coded" agree: the length tally
 and the canonical ordering.
 
@@ -147,8 +162,11 @@ each length with `Spec.countOf`, and the sum of those counts from length 1 match
 the length of the canonical ordering built by `orderFrom`. `build` no longer
 carries a runtime check that they agree. -/
 theorem tally_matches_order : LeanWebPSpec.tally_matches_order := by
-  intro _n lengths
-  exact PrefixCode.sumFrom_countsOf_eq lengths
+  refine ⟨?_, ?_⟩
+  · intro _n lengths
+    exact PrefixCode.sumFrom_countsOf_eq lengths
+  · intro _n zeros buckets
+    exact bucketTally_eq zeros buckets 1 (by decide)
 
 /-- The implementation's incremental walk computes exactly the Kraft sum.
 
@@ -342,8 +360,19 @@ theorem single_consumes_nothing : LeanWebPSpec.single_consumes_nothing := by
 /-- Collecting a length's symbols and counting them agree -- the specification
 counts, the decoder collects. -/
 theorem symbols_match_count : LeanWebPSpec.symbols_match_count := by
-  intro _n lengths len
-  exact PrefixCode.symbolsOfLength_size lengths len
+  refine ⟨?_, ?_⟩
+  · intro _n lengths len
+    exact PrefixCode.symbolsOfLength_size lengths len
+  · intro _n lengths zeros buckets h
+    have hc := (Fast.FusedBuilder.scan_counts_order lengths zeros buckets h).1
+    refine ⟨?_, ?_⟩
+    · have := congrArg (fun v : Vector Nat lengthSlots => v[0]) hc
+      simpa [Fast.FusedBuilder.countsFromBuckets, PrefixCode.countsOf_get] using this
+    · intro len hl hpos
+      have := congrArg (fun v : Vector Nat lengthSlots => v[len]'hl) hc
+      simp only [Fast.FusedBuilder.countsFromBuckets, PrefixCode.countsOf_get] at this
+      rw [Vector.getElem_set_ne (h := show 0 ≠ len by omega), Vector.getElem_map] at this
+      exact this
 
 /-!
 ### On restating the specification

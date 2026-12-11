@@ -64,6 +64,7 @@ open LeanWebP
 #print axioms LeanWebP.Spec.kraftFrom_step
 #print axioms LeanWebP.Spec.kraftFrom_done
 #print axioms LeanWebP.sumFrom_done
+#print axioms LeanWebPProofs.bucketTally_eq
 #print axioms LeanWebPProofs.tally_matches_order
 #print axioms LeanWebPProofs.kraftWalk_saturates
 #print axioms LeanWebPProofs.symbols_match_count

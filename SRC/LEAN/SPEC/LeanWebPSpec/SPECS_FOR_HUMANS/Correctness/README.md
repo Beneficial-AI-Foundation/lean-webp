@@ -4,7 +4,8 @@
 
 - `ReferenceDecoder.lean`: the optimised decoder returns exactly what the reference decoder frozen
   at commit 8c58edf returns, for every input and every setting (`decode_eq_ref`).
-- `CodeTables.lean`: building a decoding table agrees with the specification's counting
+- `CodeTables.lean`: building a decoding table, in the reference builder and in the shipped
+  `Fast.FusedBuilder` scan and finisher, agrees with the specification's counting
   (`symbols_match_count`, `tally_matches_order`), and a one-symbol table reads no input,
   while every table the decoder builds or reads from a file that reads input has at least two
   symbols (`single_consumes_nothing`).
