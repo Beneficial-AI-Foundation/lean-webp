@@ -29,6 +29,9 @@ open LeanWebP
 #print axioms LeanWebPProofs.decode_total
 #print axioms LeanWebPProofs.riff_parse_routable
 #print axioms LeanWebPProofs.routable_only_for_lossy
+#print axioms LeanWebPProofs.checkLengths_ok
+#print axioms LeanWebPProofs.build_canonical
+#print axioms LeanWebPProofs.readPrefixCode_built
 #print axioms LeanWebP.hashKey_lt
 #print axioms LeanWebP.Lz77.planeCodeToDistance_pos
 #print axioms LeanWebP.Spec.RepeatCode.offset_pos

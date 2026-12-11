@@ -4,8 +4,10 @@
 ("prefix codes") that an untrusted file describes, the area of the 2023 libwebp attack
 (CVE-2023-4863):
 
-- `kraft_condition_of_walk`: a table that passes the decoder's completeness check fills the
-  code space exactly (the Kraft condition of the format specification).
+- `kraft_condition_of_walk`: every multi-symbol table the decoder reads from a file
+  (`Fast.CodeLengths.readPrefixCode`) or builds (`Fast.PrefixCode.build`) has code lengths of at
+  most 15 that fill the code space exactly (the Kraft condition of the format specification), so
+  an over-subscribed table is never used.
 - `decodeSymbol_in_alphabet`: a symbol read with a table is always one of its symbols.
 - `canonical_lookup_in_range`: the lookup in a table's symbol list stays inside the list, given
   the lookup loop's invariant (which the decoder carries in its types).
@@ -26,9 +28,7 @@
 - *The decoder opens no network connection and accepts none.* The library is a pure function
   from bytes to an image, and the `webp-verify` command only reads the file named on its command
   line, but no theorem states this.
-- *Every over-subscribed table is refused by the decoder that ships.* `kraft_condition_of_walk`
-  is about the completeness check on the reference tally; that the shipped builder
-  (`Fast.FusedBuilder.finish`) refuses every table that check rejects is tested on the attack
-  files, not stated by a theorem.
+- *Complete tables are accepted.* `kraft_condition_of_walk` says what the decoder accepts, not
+  that it accepts every valid table; a builder that refused everything would still satisfy it.
 - *The Kraft condition by length class equals the per-symbol Kraft sum.* `Spec.kraftSumBySymbol`
   is kept for comparison; the equivalence is unproved (see `docs/PROOFS.md`).

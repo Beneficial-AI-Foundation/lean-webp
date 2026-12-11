@@ -7,6 +7,7 @@ the 2023 libwebp attack (CVE-2023-4863) worked. These specs say what this
 decoder guarantees about tables taken from an untrusted file.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
+import CODE.LeanWebP.Decoder.Fast.CodeLengths
 import CODE.LeanWebP.Spec.Huffman
 
 namespace LeanWebPSpec
@@ -14,14 +15,28 @@ namespace LeanWebPSpec
 open LeanWebP
 
 /--PRIMARY SPEC
-A WebP file carries its own decoding tables. When the decoder's check of such a table reports no
-unused space, the table's code lengths add up to exactly the space available (the "Kraft condition"
-in the format's rules), so the table is complete and not over-full.
+A WebP file carries its own decoding tables. Every table with two or more symbols that the decoder
+reads from a file and uses is built from code lengths of at most 15 bits that add up to exactly the
+space available (the "Kraft condition" in the format's rules), so it is complete and not over-full;
+an over-full table is never used. This holds for the decoder's table check, for the table builder
+the decoder runs, and for every table the decoder reads from a file.
 -/
 def kraft_condition_of_walk : Prop :=
-  ∀ {n : Nat} (lengths : Vector Nat n),
+  (∀ {n : Nat} (lengths : Vector Nat n),
     PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0 →
-    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength
+    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength) ∧
+  (∀ {n : Nat} (lengths : Vector Nat n) {counts : Vector Nat lengthSlots}
+      {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size},
+    Fast.PrefixCode.build lengths = .ok (.canonical counts symbols hfit) →
+    (∀ i (h : i < n), lengths[i] ≤ Spec.maxCodeLength) ∧
+    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength) ∧
+  (∀ {n : Nat} {b : ByteArray} (r : BitReader b) {counts : Vector Nat lengthSlots}
+      {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size} {r' : BitReader b},
+    Fast.CodeLengths.readPrefixCode n r = .ok (.canonical counts symbols hfit, r') →
+    ∃ lengths : Vector Nat n,
+      (∀ i (h : i < n), lengths[i] ≤ Spec.maxCodeLength) ∧
+      counts = PrefixCode.countsOf lengths ∧ symbols = PrefixCode.canonicalOrder lengths ∧
+      Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength)
 
 /--PRIMARY SPEC
 Whenever the decoder reads a symbol with a decoding table, the symbol it gets is one of that table's

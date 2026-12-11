@@ -19,8 +19,9 @@ theorems proved for every possible input, not only the ones tested.
 > out-of-range index does not compile; Lean's type checker enforces that, and
 > `scripts/check.sh` bans the escape hatches (`unsafe`, `partial`, `panic!`,
 > crashing accessors). That is a checked build gate, not a theorem about the whole
-> decoder. A table claiming more entries than exist is also refused (tested on the
-> attack files; see [LIMITS.md](LIMITS.md) for what is and isn't proved).
+> decoder. A table claiming more entries than exist is never used: that one is a
+> theorem (`kraft_condition_of_walk`). See [LIMITS.md](LIMITS.md) for what is and
+> isn't proved.
 
 ## Quick start
 
@@ -80,8 +81,9 @@ guarantee in plain English:
 
 - `canonical_lookup_in_range` — the position used to look a code up in a table's
   sorted symbol list is inside the list, given the lookup loop's invariant
-- `kraft_condition_of_walk` — when the completeness check accepts a table's code
-  lengths, they fill the code space exactly (the Kraft condition)
+- `kraft_condition_of_walk` — every multi-symbol decoding table the decoder reads
+  from a file has code lengths of at most 15 that fill the code space exactly (the
+  Kraft condition), so a table claiming more entries than exist is never used
 - `routable_only_for_lossy` — only a lossy VP8 file is refused with "try another
   decoder" (exit 3); everything else it refuses fails closed (exit 2)
 
@@ -89,9 +91,9 @@ guarantee in plain English:
 
 | | |
 |---|---|
-| **Proved** | The statements in [specs.csv](specs.csv): oversized images refused with `tooLarge`, the fast decoder equal to the frozen reference decoder, header and colour-cache bounds, the Kraft condition for accepted tables, fail-closed routing. See [docs/PROOFS.md](docs/PROOFS.md). |
+| **Proved** | The statements in [specs.csv](specs.csv): oversized images refused with `tooLarge`, the fast decoder equal to the frozen reference decoder, header and colour-cache bounds, over-subscribed decoding tables never used, fail-closed routing. See [docs/PROOFS.md](docs/PROOFS.md). |
 | **By construction, no theorem** | In-bounds access (types plus the `check.sh` source policy), termination (Lean's termination checker), the size check running before the pixel buffer is allocated. |
-| **Tested** | Pixel-equivalence with libwebp; refusal of over-subscribed decoding tables and the other attack files. Test results; no theorem claims them. |
+| **Tested** | Pixel-equivalence with libwebp; refusal of each attack file for its intended reason. Test results; no theorem claims them. |
 | **Trusted** | The Lean tools, the C compiler, and the playground's web server. |
 
 This removes one well-known class of bug from one widely attacked decoder. It does

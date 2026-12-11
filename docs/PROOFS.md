@@ -14,7 +14,7 @@ proof about this decoder.
 | **Huge images are refused** with `tooLarge` | Proved, for the size check and for `decode` end to end. | `oversized_images_refused` |
 | **Only lossy VP8 files are routed to another decoder** (exit 3) | Proved; every other refusal fails closed. | `routable_only_for_lossy` |
 | **Bounds facts the decoder relies on** | Proved: header dimensions in 1..16,384, located chunks inside the file, colour-cache slots exist, one-symbol tables read nothing. Several hold because the bound is a field of the structure. | `parseHeader_dimensions`, `chunk_in_range`, `hashKey_lt`, `single_consumes_nothing` |
-| **Accepted prefix codes fill the code space exactly** | Proved for the completeness check (`kraftWalk`) on the reference tally. That the shipped builder refuses over-subscribed codes is tested on the attack files, not stated by a theorem. | `kraft_condition_of_walk`, `kraftWalk_saturates` |
+| **Over-subscribed prefix codes are never used** (the CVE-2023-4863 bug class) | Proved: every multi-symbol table the shipped reader returns has lengths of at most 15 that satisfy the Kraft condition exactly, so an over-full one cannot be among them. | `kraft_condition_of_walk`, `kraftWalk_saturates` |
 | **Never reads or writes out of bounds** | By construction, no theorem: buffers are length-indexed (`Vector α n`) and indexed with proofs, or read with checked accessors; `check.sh` bans `panic!`, `partial`, `unsafe` and crashing accessors in the decoder. `decodeSymbol_in_alphabet` and `canonical_lookup_in_range` are supporting facts, not a whole-decoder statement. | — |
 | **Always terminates** | By construction: Lean accepts a recursive definition only after checking a decreasing measure. `decode_total` states only that `decode` is a function, which is trivially true. | `decode_total` (trivial) |
 | **Output is exactly width × height** | By construction: the pixel buffer's length is in its type. | `image_buffer_size` |
@@ -32,8 +32,8 @@ proof about this decoder.
   per-symbol form is kept in the same file for comparison, and nothing depends on it.
 - **The attack files don't reproduce libwebp's crash.** They over-subscribe at length
   1, which libwebp 1.3.1 also rejects. The real exploit needed a subtler file. What
-  is shown is that *this* decoder refuses them; no theorem yet states that the shipped
-  builder refuses every over-subscribed code. See `SRC/LEAN/Tests/attacks/README.md`.
+  is shown is that *this* decoder refuses them, and `kraft_condition_of_walk` is why
+  no over-subscribed table can be used. See `SRC/LEAN/Tests/attacks/README.md`.
 - **The lookup tables are not libwebp's.** libwebp's bug was in its second-level
   Huffman lookup table, sized by a counting pass that disagreed with the filling pass.
   The fast decoder here uses a fixed 256-entry first-level table (`Decoder/Lookup8.lean`)

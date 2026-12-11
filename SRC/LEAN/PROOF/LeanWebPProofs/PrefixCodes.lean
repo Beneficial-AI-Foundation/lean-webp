@@ -17,7 +17,9 @@ symbol array stays in range. The decoding loop carries an invariant for it inste
 of a runtime check, and `canonical_lookup_in_range` below is the lemma that
 discharges it.
 -/
+import Lean
 import CODE.LeanWebP.Decoder.PrefixCode
+import CODE.LeanWebP.Decoder.Fast.CodeLengths
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Security.PrefixCodes
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Correctness.CodeTables
 import SPEC.LeanWebPSpec.SECONDARY_SPECS.PrefixCodes
@@ -84,6 +86,82 @@ theorem kraftWalk_saturates : LeanWebPSpec.kraftWalk_saturates := by
   have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
   simpa using this
 
+open Lean Elab Tactic in
+/-- Unfold the frozen reference's private `CodeLengths.readSimple` in a hypothesis.
+Its name has a numeric component, so it cannot be written as an identifier. -/
+elab "unfold_ref_readSimple" " at " h:ident : tactic => do
+  let n := ((Name.mkNum `_private.CODE.LeanWebP.Decoder.CodeLengths 0).str "LeanWebP"
+    |>.str "CodeLengths" |>.str "readSimple")
+  evalTactic (← `(tactic| unfold $(mkIdent n) at $h:ident))
+
+/-- `checkLengths` accepts only lengths of at most 15. -/
+theorem checkLengths_ok {n : Nat} {lengths : Vector Nat n}
+    (h : PrefixCode.checkLengths lengths = .ok ()) :
+    ∀ i (hi : i < n), lengths[i] ≤ Spec.maxCodeLength := by
+  intro i hi
+  cases none : lengths.toArray.any (fun a => a > Spec.maxCodeLength) with
+  | true =>
+      unfold PrefixCode.checkLengths at h
+      rw [none] at h
+      cases h
+  | false =>
+      have bound := Array.any_eq_false.mp none i (by simpa using hi)
+      change ¬decide (lengths[i] > Spec.maxCodeLength) = true at bound
+      simp only [decide_eq_true_eq] at bound
+      exact Nat.le_of_not_gt bound
+
+/-- A multi-symbol table from `build` is the table of its lengths, which are at most 15
+and pass the Kraft walk with no space left over. -/
+theorem build_canonical {n : Nat} {lengths : Vector Nat n} {counts : Vector Nat lengthSlots}
+    {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size}
+    (h : PrefixCode.build lengths = .ok (.canonical counts symbols hfit)) :
+    (∀ i (hi : i < n), lengths[i] ≤ Spec.maxCodeLength) ∧
+    counts = PrefixCode.countsOf lengths ∧ symbols = PrefixCode.canonicalOrder lengths ∧
+    PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0 := by
+  unfold PrefixCode.build at h
+  cases hc : PrefixCode.checkLengths lengths with
+  | error e => simp [hc, bind, Except.bind] at h
+  | ok u =>
+  cases hk : PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 with
+  | error e => simp [hc, hk, bind, Except.bind] at h
+  | ok unused =>
+  simp only [hc, hk, bind, Except.bind] at h
+  split at h
+  · cases h
+  split at h
+  · split at h <;> cases h
+  split at h
+  · cases h
+  rename_i hne hone hu
+  cases h
+  cases u
+  refine ⟨checkLengths_ok hc, rfl, rfl, ?_⟩
+  simp only [bne_iff_ne, ne_eq, Decidable.not_not] at hu
+  rw [hu]
+
+/-- Every table the reference reader returns was built by `PrefixCode.build`. -/
+theorem readPrefixCode_built {n : Nat} {b : ByteArray} {r : BitReader b}
+    {pc : PrefixCode n} {r' : BitReader b}
+    (h : CodeLengths.readPrefixCode n r = .ok (pc, r')) :
+    ∃ lengths : Vector Nat n, PrefixCode.build lengths = .ok pc := by
+  unfold CodeLengths.readPrefixCode at h
+  simp only [bind, Except.bind] at h
+  split at h
+  · cases h
+  rename_i x1 _
+  split at h
+  · unfold_ref_readSimple at h
+    simp only [bind, Except.bind, pure, Except.pure] at h
+    repeat' (split at h)
+    all_goals first
+      | (cases h; done)
+      | (cases h; exact ⟨_, by assumption⟩)
+  · simp only [pure, Except.pure] at h
+    repeat' (split at h)
+    all_goals first
+      | (cases h; done)
+      | (cases h; exact ⟨_, by assumption⟩)
+
 /-- **The specification link.** If the decoder's Kraft walk reports a saturated
 code, the specification's Kraft condition holds of the length assignment.
 
@@ -91,11 +169,30 @@ This closes the chain the project claims: RFC 9649 → (human review) →
 `Spec/Huffman.lean` → (proof) → the decoder. `Spec.kraftFrom` is the
 specification, written by length class; `weightedSum` is what the implementation
 accumulates; `kraftWalk` is what it actually runs. All three are now connected by
-proof rather than by inspection. -/
+proof rather than by inspection.
+
+The second and third parts carry it to the code `decode` runs: the shipped builder
+equals the reference `build` (`Fast.PrefixCode.build_eq_ref`), the shipped reader
+equals the reference reader (`Fast.CodeLengths.readPrefixCode_eq_ref`), and every
+multi-symbol table the reference reader returns comes from `build`, which uses it
+only when the walk reports no space left over. -/
 theorem kraft_condition_of_walk : LeanWebPSpec.kraft_condition_of_walk := by
-  intro n lengths h
-  rw [← PrefixCode.weightedSum_eq_kraft lengths]
-  exact kraftWalk_saturates _ h
+  have walk : ∀ {n : Nat} (lengths : Vector Nat n),
+      PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0 →
+      Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength := by
+    intro n lengths h
+    rw [← PrefixCode.weightedSum_eq_kraft lengths]
+    exact kraftWalk_saturates _ h
+  refine ⟨walk, ?_, ?_⟩
+  · intro n lengths counts symbols hfit h
+    rw [Fast.PrefixCode.build_eq_ref] at h
+    obtain ⟨hle, -, -, hk⟩ := build_canonical h
+    exact ⟨hle, walk lengths hk⟩
+  · intro n b r counts symbols hfit r' h
+    rw [Fast.CodeLengths.readPrefixCode_eq_ref] at h
+    obtain ⟨lengths, hb⟩ := readPrefixCode_built h
+    obtain ⟨hle, hc, hs, hk⟩ := build_canonical hb
+    exact ⟨lengths, hle, hc, hs, walk lengths hk⟩
 
 /-- Collecting a length's symbols and counting them agree -- the specification
 counts, the decoder collects. -/
