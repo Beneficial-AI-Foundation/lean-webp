@@ -4,7 +4,8 @@
 
 - `Bounds.lean`: header dimensions, as read, as reported by `inspect`, and of every decoded image, are within
   1..16,384 (`parseHeader_dimensions`), every located
-  chunk lies inside the file (`chunk_in_range`), every colour-cache slot exists (`hashKey_lt`),
+  chunk lies inside the file (`chunk_in_range`), every colour stored in the colour cache goes to a slot that
+  exists, for the reference and both shipped slot functions (`hashKey_lt`),
   and every image, including every decoded one, has a pixel array of exactly
   width × height entries (`image_buffer_size`).
 - `Limits.lean`: images over the pixel limit are refused with `tooLarge`, by the size check and

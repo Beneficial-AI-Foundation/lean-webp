@@ -12,7 +12,7 @@ Stability,,,
 ,,"Every image's pixel array holds exactly width × height pixels. In particular, the pixel array of an image returned by a successful decode has exactly width × height entries, and the pixel count it reports is that same number.",LeanWebPProofs.image_buffer_size
 ,,"Whenever the decoder accepts an image's header, the width and height it reports are each between 1 and 16,384 pixels. This holds for the header reader, for the header-only report (`inspect`), and for every image a successful decode returns.",LeanWebPProofs.parseHeader_dimensions
 ,,Every section of a file that the decoder locates lies entirely inside the file: its start plus its length never goes past the end of the file.,LeanWebPProofs.chunk_in_range
-,,"The colour cache, a small table of recently used colours, is never asked for a slot it does not have: in a cache of 2^bits slots (bits at most 32), the slot chosen for any colour is one of them.",LeanWebPProofs.hashKey_lt
+,,"The colour cache, a small table of recently used colours, never stores a colour in a slot it does not have: in a cache of 2^bits slots, the slot chosen for any colour is one of them. This holds for the reference slot function and for the two the decoder runs. (Cache lookups are kept in range by the type of the symbol that names them.)",LeanWebPProofs.hashKey_lt
 ,Limits,,
 ,,"An image with more pixels than the configured limit (by default 64 × 1024 × 1024 = 67,108,864 pixels) is refused with a ""too large"" error that gives its pixel count. This holds for the size check itself and for decoding as a whole: whenever a file's header can be read and declares too many pixels, decoding returns exactly that error.",LeanWebPProofs.oversized_images_refused
 Correctness,,,

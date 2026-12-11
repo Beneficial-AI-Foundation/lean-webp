@@ -10,6 +10,7 @@ its width times its height.
 import CODE.LeanWebP.Reference
 import CODE.LeanWebP.Decoder.Decode
 import CODE.LeanWebP.Decoder.ColorCache
+import CODE.LeanWebP.Decoder.Fast.Pixels
 
 namespace LeanWebPSpec
 
@@ -42,11 +43,16 @@ def chunk_in_range : Prop :=
   ∀ {b : ByteArray} (c : Riff.Chunk b), c.offset + c.length ≤ b.size
 
 /--PRIMARY SPEC
-The colour cache, a small table of recently used colours, is never asked for a slot it does not
-have: in a cache of 2^bits slots (bits at most 32), the slot chosen for any colour is one of them.
+The colour cache, a small table of recently used colours, never stores a colour in a slot it does
+not have: in a cache of 2^bits slots, the slot chosen for any colour is one of them. This holds for
+the reference slot function and for the two the decoder runs. (Cache lookups are kept in range by
+the type of the symbol that names them.)
 -/
 def hashKey_lt : Prop :=
-  ∀ (argb : UInt32) {bits : Nat}, bits ≤ 32 → hashKey argb bits < 2 ^ bits
+  (∀ (argb : UInt32) {bits : Nat}, bits ≤ 32 → hashKey argb bits < 2 ^ bits) ∧
+  (∀ (argb : UInt32) {bits : Nat}, bits ≤ 32 → Fast.ColorCache.hashKey argb bits < 2 ^ bits) ∧
+  (∀ (argb shift : UInt32) {bits : Nat}, 0 < bits → bits ≤ 32 → shift.toNat = 32 - bits →
+    (Fast.RunSlots.slotIndex argb shift).toNat < 2 ^ bits)
 
 /--PRIMARY SPEC
 Every image's pixel array holds exactly width × height pixels. In particular, the pixel array of an

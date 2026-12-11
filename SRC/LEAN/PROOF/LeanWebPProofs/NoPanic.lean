@@ -89,8 +89,15 @@ theorem chunk_in_range : LeanWebPSpec.chunk_in_range := by
 `LeanWebP.hashKey_lt` in `CODE/LeanWebP/Decoder/ColorCache.lean`, where the cache
 uses it to index without a runtime check; this is its spec-typed form. -/
 theorem hashKey_lt : LeanWebPSpec.hashKey_lt := by
-  intro argb _bits h
-  exact LeanWebP.hashKey_lt argb h
+  refine ⟨?_, ?_, ?_⟩
+  · intro argb _bits h
+    exact LeanWebP.hashKey_lt argb h
+  · intro argb bits h
+    rw [Fast.ColorCache.hashKey_eq_ref]
+    exact LeanWebP.hashKey_lt argb h
+  · intro argb shift bits hb h hs
+    rw [Fast.RunSlots.slotIndex_eq_ref argb shift bits hb h hs]
+    exact LeanWebP.hashKey_lt argb h
 
 /-
 `decodeSymbol_in_alphabet` is proved in `PrefixCodes.lean`.
