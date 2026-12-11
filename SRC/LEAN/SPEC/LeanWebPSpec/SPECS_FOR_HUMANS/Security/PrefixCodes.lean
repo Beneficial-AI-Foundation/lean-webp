@@ -60,13 +60,24 @@ def decodeSymbol_in_alphabet : Prop :=
 /--PRIMARY SPEC
 When the decoder looks a code up in a table's sorted list of symbols, it reads a position inside the
 list, provided its running count is consistent: the symbols still to come fit in the list, and the
-code is one of those of the current length.
+code is one of those of the current length. Reading a symbol with a table, by the reference reader or
+by the table reader the decoder runs (`Lookup8.decode`), fails only because the input ran out or
+because no code matched within 15 bits; there is no other failure, such as an index out of range.
 -/
 def canonical_lookup_in_range : Prop :=
-  ∀ {n : Nat} {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)}
+  (∀ {n : Nat} {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)}
     {len index offset : Nat} (hlen : len < lengthSlots),
     index + sumFrom counts len ≤ symbols.size →
     offset < counts[len]'hlen →
-    index + offset < symbols.size
+    index + offset < symbols.size) ∧
+  (∀ {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b) {e : ClosedError},
+    pc.decodeSymbol r = .error e →
+    e.val = .truncated ∨
+      e.val = .invalidHuffman s!"no code matched within {Spec.maxCodeLength} bits") ∧
+  (∀ {n : Nat} {b : ByteArray} (pc : PrefixCode n) (t : Option (Lookup8.Table pc))
+      (r : BitReader b) {e : ClosedError},
+    Lookup8.decode pc t r = .error e →
+    e.val = .truncated ∨
+      e.val = .invalidHuffman s!"no code matched within {Spec.maxCodeLength} bits")
 
 end LeanWebPSpec

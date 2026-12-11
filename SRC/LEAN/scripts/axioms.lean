@@ -34,6 +34,8 @@ open LeanWebP
 #print axioms LeanWebPProofs.readPrefixCode_built
 #print axioms LeanWebPProofs.step_mem
 #print axioms LeanWebPProofs.decodeSymbol_mem
+#print axioms LeanWebPProofs.step_errors
+#print axioms LeanWebPProofs.decodeSymbol_errors
 #print axioms LeanWebPProofs.build_canonical_two
 #print axioms LeanWebPProofs.finish_canonical_two
 #print axioms LeanWebPProofs.pair_canonical_two

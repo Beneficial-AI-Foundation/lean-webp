@@ -74,6 +74,38 @@ theorem decodeSymbol_mem {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitR
   | canonical counts symbols hfit =>
       exact step_mem counts symbols r 1 0 0 0 _ h
 
+/-- The reference decoding loop fails only on running out of input or on no match. -/
+theorem step_errors {n : Nat} {b : ByteArray} (counts : Vector Nat lengthSlots)
+    (symbols : Array (Fin n)) (r : BitReader b) (len code first index : Nat)
+    (hinv : index + sumFrom counts len ≤ symbols.size) {e : ClosedError}
+    (h : frozenStep counts symbols r len code first index hinv = .error e) :
+    e.val = .truncated ∨
+      e.val = .invalidHuffman s!"no code matched within {Spec.maxCodeLength} bits" := by
+  rw [frozenStepEq] at h
+  split at h
+  · simp only [bind, Except.bind] at h
+    split at h
+    · rename_i hb
+      unfold BitReader.readBit at hb
+      split at hb
+      · cases hb
+      · cases hb; cases h; exact Or.inl rfl
+    split at h
+    · simp only [pure, Except.pure] at h
+      cases h
+    · exact step_errors counts symbols _ _ _ _ _ _ h
+  · cases h; exact Or.inr rfl
+termination_by lengthSlots - len
+
+/-- Reading a symbol fails only on running out of input or on no match. -/
+theorem decodeSymbol_errors {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b)
+    {e : ClosedError} (h : pc.decodeSymbol r = .error e) :
+    e.val = .truncated ∨
+      e.val = .invalidHuffman s!"no code matched within {Spec.maxCodeLength} bits" := by
+  cases pc with
+  | single t => simp only [PrefixCode.decodeSymbol] at h; cases h
+  | canonical counts symbols hfit => exact step_errors counts symbols r 1 0 0 0 _ h
+
 /-- A decoded symbol is one the table gives a code, for the reference reader and
 for `Lookup8.decode`, which is proved equal to it (`Lookup8.decode_eq_decodeSymbol`).
 That it lies in the alphabet is also true by the return type. -/
@@ -97,9 +129,15 @@ that a runtime check in the per-symbol loop never fired. The check is gone: the
 loop has no index error branch at all, and what remains is a single O(16) test at
 construction time (`PrefixCode.canonical`'s `hfit` field). -/
 theorem canonical_lookup_in_range : LeanWebPSpec.canonical_lookup_in_range := by
-  intro n counts symbols len index offset hlen hinv hoff
-  have := count_le_sumFrom counts len hlen
-  omega
+  refine ⟨?_, ?_, ?_⟩
+  · intro n counts symbols len index offset hlen hinv hoff
+    have := count_le_sumFrom counts len hlen
+    omega
+  · intro _n _b pc r e h
+    exact decodeSymbol_errors pc r h
+  · intro _n _b pc t r e h
+    rw [Lookup8.decode_eq_decodeSymbol] at h
+    exact decodeSymbol_errors pc r h
 
 /-- The two computations of "how many symbols are coded" agree: the length tally
 and the canonical ordering.

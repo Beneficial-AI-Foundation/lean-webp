@@ -80,7 +80,8 @@ confirms there is no skipped proof (`sorry`) and no unchecked shortcut
 guarantee in plain English:
 
 - `canonical_lookup_in_range` — the position used to look a code up in a table's
-  sorted symbol list is inside the list, given the lookup loop's invariant
+  sorted symbol list is inside the list, given the lookup loop's invariant, and
+  reading a symbol fails only on input running out or no code matching in 15 bits
 - `kraft_condition_of_walk` — every multi-symbol decoding table the decoder reads
   from a file has code lengths of at most 15 that fill the code space exactly (the
   Kraft condition), so a table claiming more entries than exist is never used
