@@ -34,6 +34,9 @@ open LeanWebP
 #print axioms LeanWebPProofs.readPrefixCode_built
 #print axioms LeanWebPProofs.step_mem
 #print axioms LeanWebPProofs.decodeSymbol_mem
+#print axioms LeanWebPProofs.build_canonical_two
+#print axioms LeanWebPProofs.finish_canonical_two
+#print axioms LeanWebPProofs.pair_canonical_two
 #print axioms LeanWebP.hashKey_lt
 #print axioms LeanWebP.Lz77.planeCodeToDistance_pos
 #print axioms LeanWebP.Spec.RepeatCode.offset_pos

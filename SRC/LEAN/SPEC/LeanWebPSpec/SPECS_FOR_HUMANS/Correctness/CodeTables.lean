@@ -5,6 +5,7 @@ How the decoder builds a decoding table from the code lengths in a file agrees
 with the format specification's counting.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
+import CODE.LeanWebP.Decoder.Fast.CodeLengths
 import CODE.LeanWebP.Spec.Huffman
 
 namespace LeanWebPSpec
@@ -29,9 +30,24 @@ def tally_matches_order : Prop :=
 
 /--PRIMARY SPEC
 A decoding table with only one symbol gives that symbol without reading anything from the file.
+Every table the decoder builds that has only one symbol is of this one-symbol form: the table
+builder, the two-symbol "simple" code, and every table the decoder reads from a file give a table
+that reads bits only when it has at least two symbols.
 -/
 def single_consumes_nothing : Prop :=
-  ∀ {n : Nat} {b : ByteArray} (s : Fin n) (r : BitReader b),
-    (PrefixCode.single s).decodeSymbol r = .ok (s, r)
+  (∀ {n : Nat} {b : ByteArray} (s : Fin n) (r : BitReader b),
+    (PrefixCode.single s).decodeSymbol r = .ok (s, r)) ∧
+  (∀ {n : Nat} (zeros : Nat) (buckets : Fast.FusedBuilder.Buckets n)
+      {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)}
+      {hfit : sumFrom counts 1 ≤ symbols.size},
+    Fast.FusedBuilder.finish zeros buckets = .ok (.canonical counts symbols hfit) →
+    2 ≤ symbols.size) ∧
+  (∀ {n : Nat} (a b : Fin n) {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)}
+      {hfit : sumFrom counts 1 ≤ symbols.size},
+    Fast.SimpleCode.pair a b = .canonical counts symbols hfit → 2 ≤ symbols.size) ∧
+  (∀ {n : Nat} {b : ByteArray} (r : BitReader b) {counts : Vector Nat lengthSlots}
+      {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size} {r' : BitReader b},
+    Fast.CodeLengths.readPrefixCode n r = .ok (.canonical counts symbols hfit, r') →
+    2 ≤ symbols.size)
 
 end LeanWebPSpec

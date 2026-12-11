@@ -85,14 +85,6 @@ theorem decodeSymbol_in_alphabet : LeanWebPSpec.decodeSymbol_in_alphabet := by
     rw [Lookup8.decode_eq_decodeSymbol] at h
     exact ⟨s.isLt, decodeSymbol_mem pc r h⟩
 
-/-- A single-symbol code consumes no input, so callers that loop on
-`bitsRemaining` must not assume every symbol costs at least one bit. Recorded
-because it is a termination hazard for the LZ77 and meta-prefix loops: a loop
-whose measure is only the bit position would not decrease here. -/
-theorem single_consumes_nothing : LeanWebPSpec.single_consumes_nothing := by
-  intro _n _b _s _r
-  rfl
-
 /-- Canonical decoding never indexes outside its symbol array.
 
 **Discharged by construction**, and this is the lemma that does it: the decoding
@@ -235,6 +227,79 @@ theorem kraft_condition_of_walk : LeanWebPSpec.kraft_condition_of_walk := by
     obtain ⟨lengths, hb⟩ := readPrefixCode_built h
     obtain ⟨hle, hc, hs, hk⟩ := build_canonical hb
     exact ⟨lengths, hle, hc, hs, walk lengths hk⟩
+
+/-- A canonical table from `build` has at least two symbols. -/
+theorem build_canonical_two {n : Nat} {lengths : Vector Nat n} {counts : Vector Nat lengthSlots}
+    {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size}
+    (h : PrefixCode.build lengths = .ok (.canonical counts symbols hfit)) :
+    2 ≤ symbols.size := by
+  unfold PrefixCode.build at h
+  cases hc : PrefixCode.checkLengths lengths with
+  | error e => simp [hc, bind, Except.bind] at h
+  | ok u =>
+  cases hk : PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 with
+  | error e => simp [hc, hk, bind, Except.bind] at h
+  | ok unused =>
+  simp only [hc, hk, bind, Except.bind] at h
+  split at h
+  · cases h
+  split at h
+  · split at h <;> cases h
+  split at h
+  · cases h
+  rename_i hne hone _
+  cases h
+  simp only [Array.isEmpty_iff_size_eq_zero, beq_iff_eq] at hne hone
+  omega
+
+/-- A canonical table from the shipped `FusedBuilder.finish` has at least two symbols. -/
+theorem finish_canonical_two {n : Nat} (zeros : Nat) (buckets : Fast.FusedBuilder.Buckets n)
+    {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size}
+    (h : Fast.FusedBuilder.finish zeros buckets = .ok (.canonical counts symbols hfit)) :
+    2 ≤ symbols.size := by
+  unfold Fast.FusedBuilder.finish at h
+  cases hk : PrefixCode.kraftWalk (Fast.FusedBuilder.countsFromBuckets zeros buckets) 1 1 with
+  | error e => simp [hk, bind, Except.bind] at h
+  | ok unused =>
+  simp only [hk, bind, Except.bind] at h
+  split at h
+  · cases h
+  split at h
+  · split at h <;> cases h
+  split at h
+  · cases h
+  rename_i hne hone _
+  cases h
+  simp only [Array.isEmpty_iff_size_eq_zero, beq_iff_eq] at hne hone
+  omega
+
+/-- A canonical simple code has two symbols. -/
+theorem pair_canonical_two {n : Nat} (a b : Fin n)
+    {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size}
+    (h : Fast.SimpleCode.pair a b = .canonical counts symbols hfit) :
+    2 ≤ symbols.size := by
+  unfold Fast.SimpleCode.pair at h
+  split at h
+  · cases h
+  · cases h; split <;> simp
+
+/-- A single-symbol code consumes no input, so callers that loop on
+`bitsRemaining` must not assume every symbol costs at least one bit. Recorded
+because it is a termination hazard for the LZ77 and meta-prefix loops: a loop
+whose measure is only the bit position would not decrease here.
+
+The other three parts say no shipped path builds a one-symbol table in the
+canonical form, which would read a bit. -/
+theorem single_consumes_nothing : LeanWebPSpec.single_consumes_nothing := by
+  refine ⟨fun _ _ => rfl, ?_, ?_, ?_⟩
+  · intro _n zeros buckets _counts _symbols _hfit h
+    exact finish_canonical_two zeros buckets h
+  · intro _n a b _counts _symbols _hfit h
+    exact pair_canonical_two a b h
+  intro n b r counts symbols hfit r' h
+  rw [Fast.CodeLengths.readPrefixCode_eq_ref] at h
+  obtain ⟨lengths, hb⟩ := readPrefixCode_built h
+  exact build_canonical_two hb
 
 /-- Collecting a length's symbols and counting them agree -- the specification
 counts, the decoder collects. -/
