@@ -1,4 +1,5 @@
 """Verify the frozen source graph, release code policy and each named axiom report."""
+import hashlib
 import re
 import subprocess
 from collections import Counter
@@ -40,10 +41,16 @@ def without_comments(source):
 
 
 def main():
-    subprocess.run(["sha256sum", "--check", "--quiet", "scripts/reference.sha256"], check=True)
+    # Python's hashlib rather than `sha256sum`, which not every macOS has.
+    for line in Path("scripts/reference.sha256").read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        if hashlib.sha256(Path(name).read_bytes()).hexdigest() != digest:
+            raise SystemExit(f"{name}: does not match its pinned hash in scripts/reference.sha256")
     paths = [Path("CODE/LeanWebP.lean"), *Path("CODE/LeanWebP").rglob("*.lean"),
              Path("SPEC/LeanWebPSpec.lean"), *Path("SPEC").rglob("*.lean"),
-             Path("PROOF/LeanWebPProofs.lean"), *Path("PROOF").rglob("*.lean")]
+             Path("PROOF/LeanWebPProofs.lean"), *Path("PROOF").rglob("*.lean"),
+             # The benchmark's C bindings are not in the release, but they run the decoder.
+             Path("Bench/Bindings.lean")]
     seen = set()
     while paths:
         path = paths.pop()

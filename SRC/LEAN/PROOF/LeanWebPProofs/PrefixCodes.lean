@@ -168,21 +168,61 @@ theorem tally_matches_order : LeanWebPSpec.tally_matches_order := by
   · intro _n zeros buckets
     exact bucketTally_eq zeros buckets 1 (by decide)
 
-/-- The implementation's incremental walk computes exactly the Kraft sum.
+/-- The walk succeeds whenever the counted codes fit in the space it starts with. -/
+theorem kraftWalk_ok (counts : Vector Nat lengthSlots) (len available : Nat)
+    (h : PrefixCode.weightedSum counts len ≤ available * 2 ^ (lengthSlots - len)) :
+    ∃ r, PrefixCode.kraftWalk counts len available = .ok r := by
+  have hls : lengthSlots = 16 := rfl
+  have hmc : Spec.maxCodeLength = 15 := rfl
+  rw [PrefixCode.kraftWalk]
+  by_cases hlen : len < lengthSlots
+  · simp only [hlen, dite_true]
+    rw [PrefixCode.weightedSum_step counts len hlen] at h
+    have hexp : lengthSlots - len = (Spec.maxCodeLength - len) + 1 := by omega
+    rw [hexp, Nat.pow_succ] at h
+    have hP : 0 < 2 ^ (Spec.maxCodeLength - len) := Nat.two_pow_pos _
+    have e : available * (2 ^ (Spec.maxCodeLength - len) * 2)
+        = available * 2 * 2 ^ (Spec.maxCodeLength - len) := by
+      rw [Nat.mul_assoc, Nat.mul_comm 2 (2 ^ _)]
+    rw [e] at h
+    have hc : counts[len]'hlen ≤ available * 2 :=
+      Nat.le_of_mul_le_mul_right (by omega) hP
+    have hnot : ¬ counts[len]'hlen > available * 2 := by omega
+    simp only [hnot, ite_false]
+    apply kraftWalk_ok
+    have hexp2 : lengthSlots - (len + 1) = Spec.maxCodeLength - len := by omega
+    rw [hexp2, Nat.sub_mul]
+    omega
+  · simp [hlen, pure, Except.pure]
+termination_by lengthSlots - len
 
-**Proved.** `PrefixCode.kraftWalk_invariant` says that whatever space the walk
-reports as unused, plus the space the counted codes occupy, is the space it began
-with. At the top level that gives: the walk reports nothing left over exactly
-when the codes saturate `2 ^ 15` of code space.
+/-- The implementation's incremental walk computes exactly the Kraft sum, in both
+directions: it reports no unused space if and only if the counted codes occupy
+all `2 ^ 15` positions.
+
+**Proved.** One direction is `PrefixCode.kraftWalk_invariant`: whatever space the
+walk reports as unused, plus the space the counted codes occupy, is the space it
+began with. The other is `kraftWalk_ok`: when the codes fit, the walk never
+refuses, so it returns some unused space, which the invariant then makes zero.
 
 That is the completeness condition, and it is the same fact libwebp checks as
 "the tree is full" (`num_nodes == 2 * leaves - 1`). Refusing the moment the running
 total exceeds the space available is the CVE-2023-4863 bug class, and this is the
 theorem that says doing so is the right test. -/
 theorem kraftWalk_saturates : LeanWebPSpec.kraftWalk_saturates := by
-  intro counts h
-  have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
-  simpa using this
+  intro counts
+  constructor
+  · intro h
+    have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
+    simpa using this
+  · intro h
+    obtain ⟨r, hr⟩ := kraftWalk_ok counts 1 1 (by rw [h]; decide)
+    have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 r (by omega) hr
+    have hr0 : r = 0 := by
+      have hls : lengthSlots - 1 = Spec.maxCodeLength := rfl
+      rw [h, hls] at this
+      omega
+    rw [hr, hr0]
 
 /-- `checkLengths` accepts only lengths of at most 15. -/
 theorem checkLengths_ok {n : Nat} {lengths : Vector Nat n}
@@ -272,7 +312,7 @@ theorem kraft_condition_of_walk : LeanWebPSpec.kraft_condition_of_walk := by
       Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength := by
     intro n lengths h
     rw [← PrefixCode.weightedSum_eq_kraft lengths]
-    exact kraftWalk_saturates _ h
+    exact (kraftWalk_saturates _).mp h
   refine ⟨walk, ?_, ?_⟩
   · intro n lengths counts symbols hfit h
     rw [Fast.PrefixCode.build_eq_ref] at h

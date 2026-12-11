@@ -54,9 +54,9 @@ theorem sumFrom_done (counts : Vector Nat lengthSlots) (len : Nat)
 
 /-- A decoder for one prefix code over an alphabet of `n` symbols. -/
 inductive PrefixCode (n : Nat) where
-  /-- A code with a single symbol consumes no bits. VP8L encodes this case
-  explicitly in the bitstream (the "simple code" form), which is the only way
-  this constructor is produced. -/
+  /-- A code with a single symbol consumes no bits. `build` produces it whenever
+  exactly one symbol has a nonzero length, whether the lengths came from the
+  "simple code" form of the bitstream or from the normal code-length form. -/
   | single (s : Fin n)
   /-- A complete canonical code: symbol counts per length, and the symbols in
   canonical order (by length, then by symbol).

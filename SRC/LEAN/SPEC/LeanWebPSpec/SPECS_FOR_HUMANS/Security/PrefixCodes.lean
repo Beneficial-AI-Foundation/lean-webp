@@ -39,6 +39,22 @@ def kraft_condition_of_walk : Prop :=
       counts = PrefixCode.countsOf lengths ∧ symbols = PrefixCode.canonicalOrder lengths ∧
       Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength)
 
+/--PRIMARY SPEC
+The Kraft condition the decoder checks, counted by code length, equals the textbook form, which adds
+2^(15 - length) for every symbol that has a code. So every table with two or more symbols that the
+decoder reads from a file and uses also fills the code space exactly in the textbook form.
+-/
+def kraft_forms_agree : Prop :=
+  (∀ {n : Nat} (lengths : Vector Nat n),
+    (∀ i (h : i < n), lengths[i] ≤ Spec.maxCodeLength) →
+    Spec.kraftSumBySymbol lengths.toList = Spec.kraftFrom lengths 1) ∧
+  (∀ {n : Nat} {b : ByteArray} (r : BitReader b) {counts : Vector Nat lengthSlots}
+      {symbols : Array (Fin n)} {hfit : sumFrom counts 1 ≤ symbols.size} {r' : BitReader b},
+    Fast.CodeLengths.readPrefixCode n r = .ok (.canonical counts symbols hfit, r') →
+    ∃ lengths : Vector Nat n,
+      counts = PrefixCode.countsOf lengths ∧ symbols = PrefixCode.canonicalOrder lengths ∧
+      Spec.kraftSumBySymbol lengths.toList = 2 ^ Spec.maxCodeLength)
+
 /-- The symbols a decoding table gives a code: its one symbol, or its sorted symbol list. -/
 def tableSymbols {n : Nat} : PrefixCode n → Array (Fin n)
   | .single s => #[s]

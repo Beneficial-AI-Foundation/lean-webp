@@ -10,7 +10,8 @@
   while every table the decoder builds or reads from a file that reads input has at least two
   symbols (`single_consumes_nothing`). Every table whose lengths are at most 15 and fill the code
   space exactly is accepted and built as the canonical code (`complete_codes_accepted`); the
-  per-length symbol lists, in the reference and the shipped scan, hold exactly the symbols of that
+  per-length symbol lists, in the reference, the shipped scan and the streamed builder that collects
+  them while the code lengths are read (`Fast.StreamBuckets.run`), hold exactly the symbols of that
   length in increasing order, and the full list is sorted by length, then symbol
   (`symbol_lists_are_canonical`); and reading a canonical codeword with a built table, by the
   reference reader or the shipped `Lookup8.decode`, returns its symbol and consumes exactly its

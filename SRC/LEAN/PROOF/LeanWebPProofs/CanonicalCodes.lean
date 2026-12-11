@@ -25,33 +25,6 @@ local macro "frozenStepEq" : term =>
     `LeanWebP.PrefixCode.step.eq_def))
 
 /-! ## Complete codes are accepted -/
-theorem kraftWalk_ok (counts : Vector Nat lengthSlots) (len available : Nat)
-    (h : weightedSum counts len ≤ available * 2 ^ (lengthSlots - len)) :
-    ∃ r, kraftWalk counts len available = .ok r := by
-  have hls : lengthSlots = 16 := rfl
-  have hmc : Spec.maxCodeLength = 15 := rfl
-  rw [kraftWalk]
-  by_cases hlen : len < lengthSlots
-  · simp only [hlen, dite_true]
-    rw [weightedSum_step counts len hlen] at h
-    have hexp : lengthSlots - len = (Spec.maxCodeLength - len) + 1 := by omega
-    rw [hexp, Nat.pow_succ] at h
-    have hP : 0 < 2 ^ (Spec.maxCodeLength - len) := Nat.two_pow_pos _
-    have e : available * (2 ^ (Spec.maxCodeLength - len) * 2)
-        = available * 2 * 2 ^ (Spec.maxCodeLength - len) := by
-      rw [Nat.mul_assoc, Nat.mul_comm 2 (2 ^ _)]
-    rw [e] at h
-    have hc : counts[len]'hlen ≤ available * 2 :=
-      Nat.le_of_mul_le_mul_right (by omega) hP
-    have hnot : ¬ counts[len]'hlen > available * 2 := by omega
-    simp only [hnot, ite_false]
-    apply kraftWalk_ok
-    have hexp2 : lengthSlots - (len + 1) = Spec.maxCodeLength - len := by omega
-    rw [hexp2, Nat.sub_mul]
-    omega
-  · simp [hlen, pure, Except.pure]
-termination_by lengthSlots - len
-
 theorem weightedSum_le (counts : Vector Nat lengthSlots) (len : Nat) :
     weightedSum counts len ≤ sumFrom counts len * 2 ^ (Spec.maxCodeLength - len) := by
   by_cases hlen : len < lengthSlots
@@ -243,11 +216,46 @@ theorem scan_buckets {n : Nat} (v : Vector Nat n) (i z : Nat) (b : Fast.FusedBui
     rw [symbolsFrom_done _ _ _ _ hi]
 termination_by n - i
 
+/-- Every state the streamed builder reaches keeps its invariant: resuming the
+one-pass scan from it gives the same result as scanning from the start. -/
+theorem streamed_agrees {n : Nat} {out : Array Nat} {bs : Fast.FusedBuilder.Buckets n}
+    (h : LeanWebPSpec.StreamedState out bs) : ∃ z, Fast.StreamBuckets.Agrees out z bs := by
+  induction h with
+  | start => exact ⟨0, Fast.StreamBuckets.initial⟩
+  | step k x hx h _ ih =>
+    obtain ⟨z, hz⟩ := ih
+    exact ⟨_, Fast.StreamBuckets.extend _ z _ k x hx h hz⟩
+
+/-- The streamed builder's lists, with the lengths not yet read taken as 0, are the
+lists the one-pass scan collects. -/
+theorem streamed_scan {n : Nat} {out : Array Nat} {bs : Fast.FusedBuilder.Buckets n}
+    (h : LeanWebPSpec.StreamedState out bs) (hn : out.size ≤ n) :
+    ∃ z, Fast.FusedBuilder.scan
+      (⟨out ++ Array.replicate (n - out.size) 0, by simp; omega⟩ : Vector Nat n) 0 0
+      (Vector.replicate lengthSlots #[]) = .ok (z, bs) := by
+  obtain ⟨z, hz⟩ := streamed_agrees h
+  have full := Fast.StreamBuckets.extend out z bs (n - out.size) 0 (by decide) (by omega) hz
+  have hrun : Fast.StreamBuckets.run bs out.size (n - out.size) 0 (by decide) (by omega) = bs := by
+    simp [Fast.StreamBuckets.run]
+  rw [hrun] at full
+  refine ⟨Fast.StreamBuckets.zerosAfter z (n - out.size) 0, ?_⟩
+  rw [full _ (fun i hi hv => rfl)]
+  rw [Fast.FusedBuilder.scan, dite_eq_right (by simp; omega)]
+
 theorem symbol_lists_are_canonical : LeanWebPSpec.symbol_lists_are_canonical := by
-  refine ⟨symbolsOfLength_mem, symbolsOfLength_sorted, ?_, fun lengths => orderFrom_sorted lengths 1⟩
-  intro _n lengths zeros buckets h len hl hpos
-  rw [scan_buckets lengths 0 0 _ h len hl hpos]
-  simp [symbolsOfLength]
+  have scanned : ∀ {n : Nat} (lengths : Vector Nat n) {zeros : Nat}
+      {buckets : Fast.FusedBuilder.Buckets n},
+      Fast.FusedBuilder.scan lengths 0 0 (Vector.replicate lengthSlots #[]) = .ok (zeros, buckets) →
+      ∀ (len : Nat) (h : len < lengthSlots), 0 < len →
+        buckets[len] = PrefixCode.symbolsOfLength lengths len := by
+    intro _n lengths zeros buckets h len hl hpos
+    rw [scan_buckets lengths 0 0 _ h len hl hpos]
+    simp [symbolsOfLength]
+  refine ⟨symbolsOfLength_mem, symbolsOfLength_sorted, scanned, ?_,
+    fun lengths => orderFrom_sorted lengths 1⟩
+  intro n out bs h hn len hl hpos
+  obtain ⟨z, hz⟩ := streamed_scan h hn
+  exact scanned _ hz len hl hpos
 
 /-! ## Decoding follows the canonical code -/
 

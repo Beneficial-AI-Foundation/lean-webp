@@ -222,6 +222,8 @@ open LeanWebP
 #print axioms LeanWebPProofs.symbolsFrom_sorted
 #print axioms LeanWebPProofs.orderFrom_sorted
 #print axioms LeanWebPProofs.scan_buckets
+#print axioms LeanWebPProofs.streamed_agrees
+#print axioms LeanWebPProofs.streamed_scan
 #print axioms LeanWebPProofs.symbol_lists_are_canonical
 #print axioms LeanWebPProofs.readMSB_bounds
 #print axioms LeanWebPProofs.firstCode_grows
@@ -229,3 +231,12 @@ open LeanWebP
 #print axioms LeanWebPProofs.canonicalOrder_get
 #print axioms LeanWebPProofs.step_canonical
 #print axioms LeanWebPProofs.canonical_decoding
+#print axioms LeanWebPProofs.foldl_share
+#print axioms LeanWebPProofs.bySymbol_drop
+#print axioms LeanWebPProofs.classShare_eq
+#print axioms LeanWebPProofs.classFrom_step
+#print axioms LeanWebPProofs.classFrom_done
+#print axioms LeanWebPProofs.classFrom_eq_shareFrom
+#print axioms LeanWebPProofs.kraftFrom_eq_classFrom
+#print axioms LeanWebPProofs.bySymbol_eq_kraftFrom
+#print axioms LeanWebPProofs.kraft_forms_agree

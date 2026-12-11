@@ -8,7 +8,7 @@ runs, every function is accepted only
 after a termination check, and the guarantees in [specs.csv](specs.csv) are
 theorems proved for every possible input, not only the ones tested.
 
-| 19 | 1,000 / 1,000 | 0 |
+| 20 | 1,000 / 1,000 | 0 |
 |---|---|---|
 | guarantees proved ([specs.csv](specs.csv)) | pixel-identical to libwebp (tested) | axioms beyond Lean's standard three |
 

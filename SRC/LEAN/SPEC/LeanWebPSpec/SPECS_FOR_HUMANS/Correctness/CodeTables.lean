@@ -6,6 +6,7 @@ with the format specification's counting.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
 import CODE.LeanWebP.Decoder.Fast.CodeLengths
+import CODE.LeanWebP.Decoder.Fast.StreamBuckets
 import CODE.LeanWebP.Decoder.Lookup8
 import CODE.LeanWebP.Spec.Huffman
 
@@ -83,11 +84,22 @@ the same length, the smaller symbol first. -/
 def canonLt {n : Nat} (lengths : Vector Nat n) (a b : Fin n) : Prop :=
   lengths[a] < lengths[b] ∨ (lengths[a] = lengths[b] ∧ a.val < b.val)
 
+/-- The states of the streamed table builder (`Fast.StreamBuckets.run`): it starts with empty lists,
+and each step records `k` more code lengths equal to `x`, a single length or a repeat run, as the
+decoder reads them. `out` is the code lengths read so far. -/
+inductive StreamedState {n : Nat} : Array Nat → Fast.FusedBuilder.Buckets n → Prop
+  | start : StreamedState #[] (Vector.replicate lengthSlots #[])
+  | step {out : Array Nat} {bs : Fast.FusedBuilder.Buckets n} (k x : Nat) (hx : x < lengthSlots)
+      (h : out.size + k ≤ n) :
+      StreamedState out bs →
+      StreamedState (out ++ Array.replicate k x) (Fast.StreamBuckets.run bs out.size k x hx h)
+
 /--PRIMARY SPEC
 The list of symbols the decoder collects for a code length holds exactly the symbols of that length,
 in increasing symbol order; the one-pass scan the decoder runs (`Fast.FusedBuilder.scan`) collects
-the same lists; and the decoder's full sorted list of symbols is ordered by code length, then by
-symbol.
+the same lists; so does the streamed builder the decoder runs while it reads the code lengths
+(`Fast.StreamBuckets.run`), with any lengths not yet read counted as 0; and the decoder's full sorted
+list of symbols is ordered by code length, then by symbol.
 -/
 def symbol_lists_are_canonical : Prop :=
   (∀ {n : Nat} (lengths : Vector Nat n) (len : Nat) (s : Fin n),
@@ -98,6 +110,10 @@ def symbol_lists_are_canonical : Prop :=
     Fast.FusedBuilder.scan lengths 0 0 (Vector.replicate lengthSlots #[]) = .ok (zeros, buckets) →
     ∀ (len : Nat) (h : len < lengthSlots), 0 < len →
       buckets[len] = PrefixCode.symbolsOfLength lengths len) ∧
+  (∀ {n : Nat} {out : Array Nat} {bs : Fast.FusedBuilder.Buckets n},
+    StreamedState out bs → ∀ (hn : out.size ≤ n) (len : Nat) (h : len < lengthSlots), 0 < len →
+      bs[len] = PrefixCode.symbolsOfLength
+        (⟨out ++ Array.replicate (n - out.size) 0, by simp; omega⟩ : Vector Nat n) len) ∧
   (∀ {n : Nat} (lengths : Vector Nat n),
     (PrefixCode.canonicalOrder lengths).toList.Pairwise (canonLt lengths))
 

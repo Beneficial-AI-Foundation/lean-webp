@@ -7,7 +7,11 @@
 - `kraft_condition_of_walk`: every multi-symbol table the decoder reads from a file
   (`Fast.CodeLengths.readPrefixCode`) or builds (`Fast.PrefixCode.build`) has code lengths of at
   most 15 that fill the code space exactly (the Kraft condition of the format specification), so
-  an over-subscribed table is never used.
+  an over-subscribed table is never used. The step-by-step check behind it reports a full code if
+  and only if the code space is filled (`kraftWalk_saturates`, a secondary spec).
+- `kraft_forms_agree`: the Kraft condition by length class, which the decoder checks, equals the
+  textbook per-symbol sum (`Spec.kraftSumBySymbol`) when every length is at most 15, and every
+  multi-symbol table the decoder reads from a file fills the code space in the per-symbol form too.
 - `decodeSymbol_in_alphabet`: a symbol read with a table is always one the table gives a code,
   for the reference reader and for the shipped `Lookup8.decode`.
 - `canonical_lookup_in_range`: the lookup in a table's symbol list stays inside the list, given
@@ -31,5 +35,3 @@
 - *The decoder opens no network connection and accepts none.* The library is a pure function
   from bytes to an image, and the `webp-verify` command only reads the file named on its command
   line, but no theorem states this.
-- *The Kraft condition by length class equals the per-symbol Kraft sum.* `Spec.kraftSumBySymbol`
-  is kept for comparison; the equivalence is unproved (see `docs/PROOFS.md`).
