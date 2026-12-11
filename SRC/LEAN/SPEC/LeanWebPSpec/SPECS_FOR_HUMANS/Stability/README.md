@@ -2,10 +2,11 @@
 
 **Proved:**
 
-- `Bounds.lean`: header dimensions are within 1..16,384 (`parseHeader_dimensions`), every located
+- `Bounds.lean`: header dimensions, as read, as reported by `inspect`, and of every decoded image, are within
+  1..16,384 (`parseHeader_dimensions`), every located
   chunk lies inside the file (`chunk_in_range`), every colour-cache slot exists (`hashKey_lt`),
-  and every image, including every decoded one, has exactly width × height pixels
-  (`image_buffer_size`).
+  and every image, including every decoded one, has a pixel array of exactly
+  width × height entries (`image_buffer_size`).
 - `Limits.lean`: images over the pixel limit are refused with `tooLarge`, by the size check and
   by `decode` end to end (`oversized_images_refused`); `decode_total` records that decoding is a
   total function (the statement is trivial; termination comes from Lean accepting every decoder

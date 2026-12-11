@@ -9,8 +9,8 @@ Security,,,
 Privacy,,,
 Stability,,,
 ,Bounds,,
-,,"Every image holds exactly width × height pixels. In particular, an image returned by a successful decode has exactly width × height pixels, and the pixel count it reports is that same number.",LeanWebPProofs.image_buffer_size
-,,"Whenever the decoder accepts an image's header, the width and height it reports are each between 1 and 16,384 pixels.",LeanWebPProofs.parseHeader_dimensions
+,,"Every image's pixel array holds exactly width × height pixels. In particular, the pixel array of an image returned by a successful decode has exactly width × height entries, and the pixel count it reports is that same number.",LeanWebPProofs.image_buffer_size
+,,"Whenever the decoder accepts an image's header, the width and height it reports are each between 1 and 16,384 pixels. This holds for the header reader, for the header-only report (`inspect`), and for every image a successful decode returns.",LeanWebPProofs.parseHeader_dimensions
 ,,Every section of a file that the decoder locates lies entirely inside the file: its start plus its length never goes past the end of the file.,LeanWebPProofs.chunk_in_range
 ,,"The colour cache, a small table of recently used colours, is never asked for a slot it does not have: in a cache of 2^bits slots (bits at most 32), the slot chosen for any colour is one of them.",LeanWebPProofs.hashKey_lt
 ,Limits,,

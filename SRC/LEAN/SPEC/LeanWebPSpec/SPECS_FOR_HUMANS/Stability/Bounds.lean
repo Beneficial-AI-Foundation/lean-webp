@@ -17,13 +17,22 @@ open LeanWebP
 
 /--PRIMARY SPEC
 Whenever the decoder accepts an image's header, the width and height it reports are each between 1
-and 16,384 pixels.
+and 16,384 pixels. This holds for the header reader, for the header-only report (`inspect`), and for
+every image a successful decode returns.
 -/
 def parseHeader_dimensions : Prop :=
-  ∀ {b : ByteArray} {c : Riff.Chunk b} {hdr : Header},
+  (∀ {b : ByteArray} {c : Riff.Chunk b} {hdr : Header},
     parseHeader b c = .ok hdr →
     1 ≤ hdr.width ∧ hdr.width ≤ Spec.maxDimension ∧
-    1 ≤ hdr.height ∧ hdr.height ≤ Spec.maxDimension
+    1 ≤ hdr.height ∧ hdr.height ≤ Spec.maxDimension) ∧
+  (∀ {b : ByteArray} {hdr : Header},
+    inspect b = .ok hdr →
+    1 ≤ hdr.width ∧ hdr.width ≤ Spec.maxDimension ∧
+    1 ≤ hdr.height ∧ hdr.height ≤ Spec.maxDimension) ∧
+  (∀ {cfg : Config} {b : ByteArray} {img : Image},
+    decode cfg b = .ok img →
+    1 ≤ img.width ∧ img.width ≤ Spec.maxDimension ∧
+    1 ≤ img.height ∧ img.height ≤ Spec.maxDimension)
 
 /--PRIMARY SPEC
 Every section of a file that the decoder locates lies entirely inside the file: its start plus its
@@ -40,13 +49,15 @@ def hashKey_lt : Prop :=
   ∀ (argb : UInt32) {bits : Nat}, bits ≤ 32 → hashKey argb bits < 2 ^ bits
 
 /--PRIMARY SPEC
-Every image holds exactly width × height pixels. In particular, an image returned by a successful
-decode has exactly width × height pixels, and the pixel count it reports is that same number.
+Every image's pixel array holds exactly width × height pixels. In particular, the pixel array of an
+image returned by a successful decode has exactly width × height entries, and the pixel count it
+reports is that same number.
 -/
 def image_buffer_size : Prop :=
-  (∀ (img : Image), img.pixels.size = img.width * img.height) ∧
+  (∀ (img : Image), img.pixels.toArray.size = img.width * img.height) ∧
   (∀ {cfg : Config} {b : ByteArray} {img : Image},
     decode cfg b = .ok img →
-    img.pixels.size = img.width * img.height ∧ img.pixelCount = img.pixels.size)
+    img.pixels.toArray.size = img.width * img.height ∧
+      img.pixelCount = img.pixels.toArray.size)
 
 end LeanWebPSpec

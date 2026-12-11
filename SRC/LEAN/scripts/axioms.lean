@@ -21,6 +21,7 @@ open LeanWebP
 #print axioms LeanWebP.Header.checkSize_rejects_oversize
 #print axioms LeanWebPProofs.decode_rejects_oversize
 #print axioms LeanWebPProofs.oversized_images_refused
+#print axioms LeanWebPProofs.decode_dims
 #print axioms LeanWebPProofs.parseHeader_dimensions
 #print axioms LeanWebPProofs.chunk_in_range
 #print axioms LeanWebPProofs.decodeSymbol_in_alphabet

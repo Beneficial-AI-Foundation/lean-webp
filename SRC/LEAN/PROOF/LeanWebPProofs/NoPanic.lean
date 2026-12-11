@@ -28,6 +28,37 @@ namespace LeanWebPProofs
 
 open LeanWebP
 
+/-- A successfully decoded image has the width and height of the header `inspect`
+reports for the same bytes. -/
+theorem decode_dims {cfg : Config} {b : ByteArray} {img : Image}
+    (h : decode cfg b = .ok img) :
+    ∃ hdr : Header, inspect b = .ok hdr ∧ img.width = hdr.width ∧ img.height = hdr.height := by
+  unfold decode at h
+  cases hl : locateHeader b with
+  | error e => simp [hl, bind, Except.bind] at h
+  | ok ch =>
+  obtain ⟨c, hdr⟩ := ch
+  cases hs : hdr.checkSize cfg with
+  | error x => simp [hl, hs, bind, Except.bind, Except.mapError] at h
+  | ok hsz =>
+  obtain ⟨hsize⟩ := hsz
+  cases hb : Fast.decodeBody cfg hdr hsize b c with
+  | error x =>
+      simp [hl, hs, hb, bind, Except.bind, Except.mapError] at h
+  | ok img' =>
+      simp [hl, hs, hb, bind, Except.bind, Except.mapError] at h
+      subst h
+      refine ⟨hdr, by simp [inspect, hl, Except.map], ?_⟩
+      unfold Fast.decodeBody at hb
+      split at hb
+      · simp only [bind, Except.bind] at hb
+        split at hb
+        · cases hb
+        · simp only [pure, Except.pure, Except.ok.injEq] at hb
+          subst hb
+          exact ⟨rfl, rfl⟩
+      · cases hb
+
 /-- Dimensions parsed from the header are always within the format's range, so no
 caller has to defend against a zero or absurd width. Both sides are 14-bit
 `value - 1` fields, hence `1 .. 2^14`.
@@ -37,8 +68,15 @@ caller has to defend against a zero or absurd width. Both sides are 14-bit
 result can exist without them, so there is nothing left to establish here --
 which is also what let the runtime width check in `decodeBody` be deleted. -/
 theorem parseHeader_dimensions : LeanWebPSpec.parseHeader_dimensions := by
-  intro _b _c hdr _h
-  exact ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro _b _c hdr _h
+    exact ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
+  · intro _b hdr _h
+    exact ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
+  · intro _cfg _b img h
+    obtain ⟨hdr, _, hw, hh⟩ := decode_dims h
+    rw [hw, hh]
+    exact ⟨hdr.hwidth.1, hdr.hwidth.2, hdr.hheight.1, hdr.hheight.2⟩
 
 /-- A located chunk is always inside its input. Holds by construction: the proof
 is a field of `Riff.Chunk`, not an obligation discharged here. Recorded so the
