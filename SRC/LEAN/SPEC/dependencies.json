@@ -10,6 +10,7 @@
   "LeanWebPSpec.kraft_condition_of_walk": {"kind": "PRIMARY", "proof": "LeanWebPProofs.kraft_condition_of_walk", "uses": ["LeanWebPSpec.kraftWalk_saturates"], "used_by": []},
   "LeanWebPSpec.oversized_images_refused": {"kind": "PRIMARY", "proof": "LeanWebPProofs.oversized_images_refused", "uses": [], "used_by": []},
   "LeanWebPSpec.parseHeader_dimensions": {"kind": "PRIMARY", "proof": "LeanWebPProofs.parseHeader_dimensions", "uses": [], "used_by": []},
+  "LeanWebPSpec.routable_only_for_lossy": {"kind": "PRIMARY", "proof": "LeanWebPProofs.routable_only_for_lossy", "uses": [], "used_by": []},
   "LeanWebPSpec.single_consumes_nothing": {"kind": "PRIMARY", "proof": "LeanWebPProofs.single_consumes_nothing", "uses": [], "used_by": []},
   "LeanWebPSpec.symbols_match_count": {"kind": "PRIMARY", "proof": "LeanWebPProofs.symbols_match_count", "uses": [], "used_by": []},
   "LeanWebPSpec.tally_matches_order": {"kind": "PRIMARY", "proof": "LeanWebPProofs.tally_matches_order", "uses": [], "used_by": []}

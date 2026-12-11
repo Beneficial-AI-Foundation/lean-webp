@@ -10,6 +10,12 @@
 - `canonical_lookup_in_range`: the lookup in a table's symbol list stays inside the list, given
   the lookup loop's invariant (which the decoder carries in its types).
 
+**Proved** (`Routing.lean`): which refusals may be handed to another decoder.
+
+- `routable_only_for_lossy`: decoding gives a "may be passed to another decoder" error (exit 3)
+  only for a RIFF/WEBP container whose first chunk is lossy `VP8 `. Bytes that are not a RIFF/WEBP
+  container at all fail closed, because libwebp also accepts a raw VP8L stream with no container.
+
 **Not proved (open obligations):**
 
 - *Untrusted input can't make the decoder read or write outside its memory*, stated as one theorem

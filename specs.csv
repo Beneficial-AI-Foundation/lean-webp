@@ -4,6 +4,8 @@ Security,,,
 ,,"A WebP file carries its own decoding tables. When the decoder's check of such a table reports no unused space, the table's code lengths add up to exactly the space available (the ""Kraft condition"" in the format's rules), so the table is complete and not over-full.",LeanWebPProofs.kraft_condition_of_walk
 ,,"Whenever the decoder reads a symbol with a decoding table, the symbol it gets is one of that table's own symbols, never a number outside the table's range.",LeanWebPProofs.decodeSymbol_in_alphabet
 ,,"When the decoder looks a code up in a table's sorted list of symbols, it reads a position inside the list, provided its running count is consistent: the symbols still to come fit in the list, and the code is one of those of the current length.",LeanWebPProofs.canonical_lookup_in_range
+,Routing,,
+,,"Decoding refuses a file with an error that may be passed to another decoder (exit status 3 of webp-verify) only when the file is a RIFF/WEBP container whose first chunk is a lossy VP8 chunk. Every other refusal, including one of bytes that are not a RIFF/WEBP container at all, must not be routed onward.",LeanWebPProofs.routable_only_for_lossy
 Privacy,,,
 Stability,,,
 ,Bounds,,

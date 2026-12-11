@@ -17,6 +17,7 @@ PRIMARY: no other spec's proof uses it. SECONDARY: used by another spec's proof.
 | `kraft_condition_of_walk` | PRIMARY | `LeanWebPProofs.kraft_condition_of_walk` | `kraftWalk_saturates` | — |
 | `oversized_images_refused` | PRIMARY | `LeanWebPProofs.oversized_images_refused` | — | — |
 | `parseHeader_dimensions` | PRIMARY | `LeanWebPProofs.parseHeader_dimensions` | — | — |
+| `routable_only_for_lossy` | PRIMARY | `LeanWebPProofs.routable_only_for_lossy` | — | — |
 | `single_consumes_nothing` | PRIMARY | `LeanWebPProofs.single_consumes_nothing` | — | — |
 | `symbols_match_count` | PRIMARY | `LeanWebPProofs.symbols_match_count` | — | — |
 | `tally_matches_order` | PRIMARY | `LeanWebPProofs.tally_matches_order` | — | — |
