@@ -15,7 +15,6 @@ Stability,,,
 ,,"The colour cache, a small table of recently used colours, is never asked for a slot it does not have: in a cache of 2^bits slots (bits at most 32), the slot chosen for any colour is one of them.",LeanWebPProofs.hashKey_lt
 ,Limits,,
 ,,"An image with more pixels than the configured limit (by default 64 × 1024 × 1024 = 67,108,864 pixels) is refused with a ""too large"" error that gives its pixel count. This holds for the size check itself and for decoding as a whole: whenever a file's header can be read and declares too many pixels, decoding returns exactly that error.",LeanWebPProofs.oversized_images_refused
-,,"Decoding gives an answer, an image or an error, for every file and every setting. On its own this statement is trivially true; that decoding always finishes comes from Lean accepting each decoder function only after checking that it ends.",LeanWebPProofs.decode_total
 Correctness,,,
 ,Reference decoder,,
 ,,"For every file and every setting, the fast decoder gives exactly the same result as the simpler reference decoder kept in the project: the same image, or the same error.",LeanWebPProofs.decode_eq_ref

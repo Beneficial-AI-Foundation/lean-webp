@@ -26,12 +26,4 @@ def oversized_images_refused : Prop :=
     cfg.maxPixels < hdr.pixelCount →
     decode cfg b = .error (.tooLarge hdr.pixelCount))
 
-/--PRIMARY SPEC
-Decoding gives an answer, an image or an error, for every file and every setting. On its own this
-statement is trivially true; that decoding always finishes comes from Lean accepting each decoder
-function only after checking that it ends.
--/
-def decode_total : Prop :=
-  ∀ (cfg : Config) (b : ByteArray), ∃ r, decode cfg b = r
-
 end LeanWebPSpec

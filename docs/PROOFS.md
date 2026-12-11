@@ -1,6 +1,6 @@
 # What is proved
 
-The guarantees are the 14 PRIMARY specs listed in `specs.csv`, each a `def … : Prop` in
+The guarantees are the 13 PRIMARY specs listed in `specs.csv`, each a `def … : Prop` in
 `SRC/LEAN/SPEC/LeanWebPSpec/` with one theorem in `SRC/LEAN/PROOF/LeanWebPProofs/`. No theorem
 depends on `sorry` or on `native_decide` (`SRC/LEAN/scripts/check.sh` checks both). Behind them
 are the many `*_eq_ref` lemmas next to the fast decoder in `CODE/LeanWebP/Decoder/Fast/`.
@@ -16,7 +16,7 @@ proof about this decoder.
 | **Bounds facts the decoder relies on** | Proved: header dimensions in 1..16,384 (as read, from `inspect`, and of every decoded image), located chunks inside the file, colour-cache slots exist, one-symbol tables read nothing. Several hold because the bound is a field of the structure. | `parseHeader_dimensions`, `chunk_in_range`, `hashKey_lt`, `single_consumes_nothing` |
 | **Over-subscribed prefix codes are never used** (the CVE-2023-4863 bug class) | Proved: every multi-symbol table the shipped reader returns has lengths of at most 15 that satisfy the Kraft condition exactly, so an over-full one cannot be among them. | `kraft_condition_of_walk`, `kraftWalk_saturates` |
 | **Never reads or writes out of bounds** | By construction, no theorem: buffers are length-indexed (`Vector α n`) and indexed with proofs, or read with checked accessors; `check.sh` bans `panic!`, `partial`, `unsafe` and crashing accessors in the decoder. `decodeSymbol_in_alphabet` and `canonical_lookup_in_range` are supporting facts, not a whole-decoder statement. | — |
-| **Always terminates** | By construction: Lean accepts a recursive definition only after checking a decreasing measure. `decode_total` states only that `decode` is a function, which is trivially true. | `decode_total` (trivial) |
+| **Always terminates** | By construction, checked at build time, no theorem: Lean accepts a recursive definition only after checking a decreasing measure, and `scripts/termination.lean` (run by `check.sh`) fails if anything `decode` or `inspect` can run is `partial`, `unsafe` or `opaque`. The Lean runtime's primitives are trusted. | `scripts/termination.lean` |
 | **Output is exactly width × height** | By construction: the pixel buffer's length is in its type. | `image_buffer_size` |
 | **Size check runs before the pixel buffer is allocated** | By construction, no theorem: the function that allocates takes the check's result as an argument. No statement about `decode`'s results can express the order. | — |
 

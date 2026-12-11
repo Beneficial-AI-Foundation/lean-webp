@@ -8,9 +8,13 @@
   and every image, including every decoded one, has a pixel array of exactly
   width × height entries (`image_buffer_size`).
 - `Limits.lean`: images over the pixel limit are refused with `tooLarge`, by the size check and
-  by `decode` end to end (`oversized_images_refused`); `decode_total` records that decoding is a
-  total function (the statement is trivial; termination comes from Lean accepting every decoder
-  definition, see `PROOF/LeanWebPProofs/Terminates.lean`).
+  by `decode` end to end (`oversized_images_refused`).
+
+**Checked at build time, not a theorem:** decoding always finishes. Lean accepts a recursive
+definition only after checking that it ends; `scripts/termination.lean`, run by `check.sh`, walks
+every definition `decode` and `inspect` can run and fails if any is `partial`, `unsafe` or `opaque`
+(or, in this project's code, replaced through `implemented_by` or `extern`). The Lean runtime's own
+primitives are trusted.
 
 **Not proved (open obligations):**
 

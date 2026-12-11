@@ -3,7 +3,6 @@
   "LeanWebPSpec.chunk_in_range": {"kind": "PRIMARY", "proof": "LeanWebPProofs.chunk_in_range", "uses": [], "used_by": []},
   "LeanWebPSpec.decodeSymbol_in_alphabet": {"kind": "PRIMARY", "proof": "LeanWebPProofs.decodeSymbol_in_alphabet", "uses": [], "used_by": []},
   "LeanWebPSpec.decode_eq_ref": {"kind": "PRIMARY", "proof": "LeanWebPProofs.decode_eq_ref", "uses": [], "used_by": []},
-  "LeanWebPSpec.decode_total": {"kind": "PRIMARY", "proof": "LeanWebPProofs.decode_total", "uses": [], "used_by": []},
   "LeanWebPSpec.hashKey_lt": {"kind": "PRIMARY", "proof": "LeanWebPProofs.hashKey_lt", "uses": [], "used_by": []},
   "LeanWebPSpec.image_buffer_size": {"kind": "PRIMARY", "proof": "LeanWebPProofs.image_buffer_size", "uses": [], "used_by": []},
   "LeanWebPSpec.kraftWalk_saturates": {"kind": "SECONDARY", "proof": "LeanWebPProofs.kraftWalk_saturates", "uses": [], "used_by": ["LeanWebPSpec.kraft_condition_of_walk"]},

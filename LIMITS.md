@@ -13,7 +13,8 @@ doesn't look inside. That costs some compatibility; it never misreads a file.
   oversized images refused, over-subscribed decoding tables never used, the fast
   decoder equal to the reference decoder, and fail-closed routing. See `docs/PROOFS.md`.
 - **By construction, not a theorem:** in-bounds access (types and the `check.sh`
-  source policy), termination (Lean's termination checker), and the size check
+  source policy), termination (Lean's termination checker, plus a build check that
+  nothing `decode` runs is `partial`, `unsafe` or `opaque`), and the size check
   running before any pixel buffer is allocated.
 - **Tested, not proved:** pixel-identical output to libwebp (1,000/1,000 generated
   images), and refusal of each attack file for its intended reason.

@@ -10,7 +10,6 @@ PRIMARY: no other spec's proof uses it. SECONDARY: used by another spec's proof.
 | `chunk_in_range` | PRIMARY | `LeanWebPProofs.chunk_in_range` | — | — |
 | `decodeSymbol_in_alphabet` | PRIMARY | `LeanWebPProofs.decodeSymbol_in_alphabet` | — | — |
 | `decode_eq_ref` | PRIMARY | `LeanWebPProofs.decode_eq_ref` | — | — |
-| `decode_total` | PRIMARY | `LeanWebPProofs.decode_total` | — | — |
 | `hashKey_lt` | PRIMARY | `LeanWebPProofs.hashKey_lt` | — | — |
 | `image_buffer_size` | PRIMARY | `LeanWebPProofs.image_buffer_size` | — | — |
 | `kraftWalk_saturates` | SECONDARY | `LeanWebPProofs.kraftWalk_saturates` | — | `kraft_condition_of_walk` |
