@@ -8,7 +8,8 @@
   (`Fast.CodeLengths.readPrefixCode`) or builds (`Fast.PrefixCode.build`) has code lengths of at
   most 15 that fill the code space exactly (the Kraft condition of the format specification), so
   an over-subscribed table is never used.
-- `decodeSymbol_in_alphabet`: a symbol read with a table is always one of its symbols.
+- `decodeSymbol_in_alphabet`: a symbol read with a table is always one the table gives a code,
+  for the reference reader and for the shipped `Lookup8.decode`.
 - `canonical_lookup_in_range`: the lookup in a table's symbol list stays inside the list, given
   the lookup loop's invariant (which the decoder carries in its types).
 

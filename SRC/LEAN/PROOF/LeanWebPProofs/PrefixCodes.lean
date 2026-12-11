@@ -17,8 +17,8 @@ symbol array stays in range. The decoding loop carries an invariant for it inste
 of a runtime check, and `canonical_lookup_in_range` below is the lemma that
 discharges it.
 -/
-import Lean
 import CODE.LeanWebP.Decoder.PrefixCode
+import CODE.LeanWebP.Decoder.Lookup8
 import CODE.LeanWebP.Decoder.Fast.CodeLengths
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Security.PrefixCodes
 import SPEC.LeanWebPSpec.SPECS_FOR_HUMANS.Correctness.CodeTables
@@ -28,12 +28,62 @@ namespace LeanWebPProofs
 
 open LeanWebP
 
-/-- A decoded symbol always lies in the alphabet. True by the return type; stated
-so the property is citable and so a future change to the signature breaks here
-rather than silently. -/
+/-! The frozen reference keeps some helpers `private`. Their names have a numeric
+component, so they are built here, as `Decoder/Lookup8.lean` does for `step`. -/
+
+local macro "frozenStep" : term =>
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.PrefixCode 0) ++
+    `LeanWebP.PrefixCode.step))
+
+local macro "frozenStepEq" : term =>
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.PrefixCode 0) ++
+    `LeanWebP.PrefixCode.step.eq_def))
+
+local macro "frozenReadSimpleEq" : term =>
+  pure (Lean.mkIdent ((Lean.Name.num `_private.CODE.LeanWebP.Decoder.CodeLengths 0) ++
+    `LeanWebP.CodeLengths.readSimple.eq_def))
+
+/-- The reference decoding loop returns only symbols from the table's list. -/
+theorem step_mem {n : Nat} {b : ByteArray} (counts : Vector Nat lengthSlots)
+    (symbols : Array (Fin n)) (r : BitReader b) (len code first index : Nat)
+    (hinv : index + sumFrom counts len ≤ symbols.size) {s : Fin n} {r' : BitReader b}
+    (h : frozenStep counts symbols r len code first index hinv = .ok (s, r')) :
+    s ∈ symbols := by
+  rw [frozenStepEq] at h
+  split at h
+  · simp only [bind, Except.bind] at h
+    split at h
+    · cases h
+    split at h
+    · simp only [pure, Except.pure] at h
+      cases h
+      exact Array.getElem_mem _
+    · exact step_mem counts symbols _ _ _ _ _ _ h
+  · cases h
+termination_by lengthSlots - len
+
+/-- Every symbol a table decodes is one the table gives a code. -/
+theorem decodeSymbol_mem {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b)
+    {s : Fin n} {r' : BitReader b} (h : pc.decodeSymbol r = .ok (s, r')) :
+    s ∈ LeanWebPSpec.tableSymbols pc := by
+  cases pc with
+  | single t =>
+      simp only [PrefixCode.decodeSymbol] at h
+      cases h
+      simp [LeanWebPSpec.tableSymbols]
+  | canonical counts symbols hfit =>
+      exact step_mem counts symbols r 1 0 0 0 _ h
+
+/-- A decoded symbol is one the table gives a code, for the reference reader and
+for `Lookup8.decode`, which is proved equal to it (`Lookup8.decode_eq_decodeSymbol`).
+That it lies in the alphabet is also true by the return type. -/
 theorem decodeSymbol_in_alphabet : LeanWebPSpec.decodeSymbol_in_alphabet := by
-  intro _n _b _pc _r s _r' _h
-  exact s.isLt
+  refine ⟨?_, ?_⟩
+  · intro _n _b pc r s _r' h
+    exact ⟨s.isLt, decodeSymbol_mem pc r h⟩
+  · intro _n _b pc t r s _r' h
+    rw [Lookup8.decode_eq_decodeSymbol] at h
+    exact ⟨s.isLt, decodeSymbol_mem pc r h⟩
 
 /-- A single-symbol code consumes no input, so callers that loop on
 `bitsRemaining` must not assume every symbol costs at least one bit. Recorded
@@ -85,14 +135,6 @@ theorem kraftWalk_saturates : LeanWebPSpec.kraftWalk_saturates := by
   intro counts h
   have := PrefixCode.kraftWalk_invariant counts lengthSlots 1 1 0 (by omega) h
   simpa using this
-
-open Lean Elab Tactic in
-/-- Unfold the frozen reference's private `CodeLengths.readSimple` in a hypothesis.
-Its name has a numeric component, so it cannot be written as an identifier. -/
-elab "unfold_ref_readSimple" " at " h:ident : tactic => do
-  let n := ((Name.mkNum `_private.CODE.LeanWebP.Decoder.CodeLengths 0).str "LeanWebP"
-    |>.str "CodeLengths" |>.str "readSimple")
-  evalTactic (← `(tactic| unfold $(mkIdent n) at $h:ident))
 
 /-- `checkLengths` accepts only lengths of at most 15. -/
 theorem checkLengths_ok {n : Nat} {lengths : Vector Nat n}
@@ -150,7 +192,7 @@ theorem readPrefixCode_built {n : Nat} {b : ByteArray} {r : BitReader b}
   · cases h
   rename_i x1 _
   split at h
-  · unfold_ref_readSimple at h
+  · rw [frozenReadSimpleEq] at h
     simp only [bind, Except.bind, pure, Except.pure] at h
     repeat' (split at h)
     all_goals first

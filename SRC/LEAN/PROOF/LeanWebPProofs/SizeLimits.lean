@@ -51,7 +51,7 @@ theorem decode_rejects_oversize {cfg : Config} {b : ByteArray} {hdr : Header}
 (`decode_rejects_oversize` above). -/
 theorem oversized_images_refused : LeanWebPSpec.oversized_images_refused := by
   unfold LeanWebPSpec.oversized_images_refused
-  refine ⟨LeanWebP.Header.checkSize_rejects_oversize, ?_⟩
+  refine ⟨rfl, LeanWebP.Header.checkSize_rejects_oversize, ?_⟩
   intro _cfg _b _hdr hparse hsize
   exact decode_rejects_oversize hparse hsize
 

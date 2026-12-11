@@ -8,6 +8,7 @@ decoder guarantees about tables taken from an untrusted file.
 -/
 import CODE.LeanWebP.Decoder.PrefixCode
 import CODE.LeanWebP.Decoder.Fast.CodeLengths
+import CODE.LeanWebP.Decoder.Lookup8
 import CODE.LeanWebP.Spec.Huffman
 
 namespace LeanWebPSpec
@@ -38,14 +39,23 @@ def kraft_condition_of_walk : Prop :=
       counts = PrefixCode.countsOf lengths ∧ symbols = PrefixCode.canonicalOrder lengths ∧
       Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength)
 
+/-- The symbols a decoding table gives a code: its one symbol, or its sorted symbol list. -/
+def tableSymbols {n : Nat} : PrefixCode n → Array (Fin n)
+  | .single s => #[s]
+  | .canonical _ symbols _ => symbols
+
 /--PRIMARY SPEC
-Whenever the decoder reads a symbol with a decoding table, the symbol it gets is one of that table's
-own symbols, never a number outside the table's range.
+Whenever the decoder reads a symbol with a decoding table, the symbol it gets is one of the symbols
+that table gives a code, never a number outside the table's range. This holds for the reference
+symbol reader and for the table reader the decoder runs (`Lookup8.decode`).
 -/
 def decodeSymbol_in_alphabet : Prop :=
-  ∀ {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b) {s : Fin n}
-    {r' : BitReader b},
-    pc.decodeSymbol r = .ok (s, r') → s.val < n
+  (∀ {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b) {s : Fin n}
+      {r' : BitReader b},
+    pc.decodeSymbol r = .ok (s, r') → s.val < n ∧ s ∈ tableSymbols pc) ∧
+  (∀ {n : Nat} {b : ByteArray} (pc : PrefixCode n) (t : Option (Lookup8.Table pc))
+      (r : BitReader b) {s : Fin n} {r' : BitReader b},
+    Lookup8.decode pc t r = .ok (s, r') → s.val < n ∧ s ∈ tableSymbols pc)
 
 /--PRIMARY SPEC
 When the decoder looks a code up in a table's sorted list of symbols, it reads a position inside the
