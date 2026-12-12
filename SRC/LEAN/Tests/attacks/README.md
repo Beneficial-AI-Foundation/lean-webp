@@ -17,6 +17,7 @@ over-subscription that got refused for truncation instead would prove nothing.
 | `bad-version.webp` | `unsupportedVersion` | version other than 0 |
 | `repeated-transform.webp` | `invalidReference` | a transform declared twice |
 | `not-a-webp.webp` | `notWebP` | no RIFF/WEBP header |
+| `raw-vp8l-stream.webp` | `notWebP` | the lossless stream of `oversubscribed-main-code.webp` with its RIFF header and padding removed; libwebp accepts raw VP8L streams, so this must fail closed (exit 2), not be routed onward (exit 3) |
 | `vp8x-container.webp` | `unverifiableContainer` | extended container |
 
 **These don't reproduce the CVE-2023-4863 crash.** They over-subscribe at length 1,
