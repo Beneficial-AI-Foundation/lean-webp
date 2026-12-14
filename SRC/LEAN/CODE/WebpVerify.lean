@@ -15,8 +15,9 @@ def usage : String := String.intercalate "\n"
   [ "webp-verify -- verified WebP lossless decoder"
   , ""
   , "usage:"
-  , "  webp-verify decode <in.webp> [-o <out.pam>]   decode, or explain the refusal"
-  , "  webp-verify info   <in.webp>                  report format and dimensions"
+  , "  webp-verify decode <in.webp> [-o <out>]   decode, or explain the refusal;"
+  , "                                            -o writes PNG if <out> ends in .png, else PAM"
+  , "  webp-verify info   <in.webp>              report format and dimensions"
   , "  webp-verify version"
   , "  webp-verify --help"
   , ""
@@ -76,7 +77,10 @@ def main (args : List String) : IO UInt32 := do
       match decode {} (← IO.FS.readBinFile path) with
       | .ok img =>
           match args with
-          | ["decode", _, "-o", out] => IO.FS.writeBinFile out (toPam img)
+          | ["decode", _, "-o", out] =>
+              -- PNG for a .png name (stored, so about the size of the PAM), PAM otherwise.
+              IO.FS.writeBinFile out
+                (if out.toLower.endsWith ".png" then toPng img else toPam img)
           | _ => pure ()
           IO.println s!"OK      decoded {img.width}x{img.height} (lossless)"
           return 0

@@ -8,14 +8,17 @@ is refused with `tooLarge`.
 ## Use
 
 ```bash
+bin/webp-verify decode image.webp -o image.png   # decode to a PNG file
 bin/webp-verify decode image.webp -o image.pam   # decode to a PAM file
 bin/webp-verify decode image.webp                # check only: decode, or say why not
 bin/webp-verify info image.webp                  # format and size
 bin/webp-verify --help
 ```
 
-The output is PAM (RGBA, 8 bits per channel), the same format as libwebp's `dwebp -pam`.
-ImageMagick converts it, for example: `magick image.pam image.png`.
+`-o` writes PNG when the file name ends in `.png`, and PAM otherwise. Both are RGBA, 8 bits per
+channel, with the alpha not premultiplied. The PNG is uncompressed (about 4 bytes per pixel), so
+it is as large as the PAM; any image tool can recompress it. PAM is the same format as libwebp's
+`dwebp -pam`, which makes byte-for-byte comparison with libwebp easy.
 
 ## What it decodes
 
