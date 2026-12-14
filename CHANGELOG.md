@@ -9,6 +9,11 @@
   decoder runs. The VeriApps Challenge (`SRC/LEAN/SPEC/Challenge.lean`) lists all 20.
 - Build-time termination and stack gates in `scripts/check.sh`, which the macOS release now runs
   in full, as the Linux release does.
+- The downloads ship a short user README (how to run `bin/webp-verify`, what is refused, exit
+  codes) in place of the developer README.
+- `webp-verify --help` lists the exit codes and what is refused; `info` on a lossy file reports
+  `format: VP8 lossy (not supported)` and its size instead of only refusing it.
+- Playground: an empty upload is reported as `empty`, not `tooBig`; refusals name the right theorem.
 
 ## 0.1.0-poc.3 (2026-12-14)
 

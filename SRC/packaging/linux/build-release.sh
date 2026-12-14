@@ -29,7 +29,9 @@ dist="$work/dist/lean-webp"
 mkdir -p "$dist/bin"
 cp .lake/build/bin/webp-verify "$dist/bin/"
 [ -f "$root/LICENSE" ] && cp "$root/LICENSE" "$dist/"
-cp "$root/README.md" "$root/LIMITS.md" "$dist/"
+# The download gets a user README; the repository README is for working on the source.
+cp "$root/SRC/packaging/README-release.md" "$dist/README.md"
+cp "$root/LIMITS.md" "$dist/"
 strip "$dist/bin/webp-verify"
 
 # 4. Pack deterministically.

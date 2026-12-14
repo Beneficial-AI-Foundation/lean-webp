@@ -1,0 +1,47 @@
+# lean-webp: webp-verify
+
+`webp-verify` decodes WebP lossless images. The decoder is written in Lean 4, and its main
+guarantees are machine-checked proofs: for example, a crafted file cannot make it use an
+over-full decoding table (the bug class behind CVE-2023-4863), and a file declaring a huge image
+is refused with `tooLarge`.
+
+## Use
+
+```bash
+bin/webp-verify decode image.webp -o image.pam   # decode to a PAM file
+bin/webp-verify decode image.webp                # check only: decode, or say why not
+bin/webp-verify info image.webp                  # format and size
+bin/webp-verify --help
+```
+
+The output is PAM (RGBA, 8 bits per channel), the same format as libwebp's `dwebp -pam`.
+ImageMagick converts it, for example: `magick image.pam image.png`.
+
+## What it decodes
+
+Only **simple WebP lossless** files (a `VP8L` image in a plain RIFF/WEBP container).
+Everything else is refused, never decoded:
+
+- lossy WebP (`VP8`);
+- extended files (`VP8X`), which includes any WebP with animation, an ICC colour profile, EXIF or
+  XMP metadata, even when the image inside is lossless;
+- anything that is not a WebP file, and any file that is malformed or declares an image too large
+  to decode.
+
+A refusal prints `REJECT  <reason>: <explanation>`.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Decoded (for `info`: format and size reported) |
+| 1 | Usage error, or the input file cannot be read |
+| 2 | Refused: invalid, malicious or unsupported input. Do not pass it to another decoder. |
+| 3 | Refused: a lossy VP8 file, which may be passed to another decoder |
+
+## What is proved, and what is not
+
+`LIMITS.md`, next to this file, says what is proved, what holds by construction, what is only
+tested (pixel-identical output to libwebp) and what is trusted. The full list of proved
+guarantees, with their Lean statements and proofs, is in the source repository:
+https://github.com/Beneficial-AI-Foundation/lean-webp (`specs.csv`, `docs/PROOFS.md`).

@@ -188,7 +188,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
             return
         length = int(self.headers.get("Content-Length", 0))
-        if length <= 0 or length > MAX_UPLOAD:
+        if length <= 0:
+            self._send(400, json.dumps(
+                {"ok": False, "tag": "empty", "message": "the upload is empty"}).encode())
+            return
+        if length > MAX_UPLOAD:
             self._send(413, json.dumps(
                 {"ok": False, "tag": "tooBig",
                  "message": f"upload must be 1..{MAX_UPLOAD} bytes"}).encode())
