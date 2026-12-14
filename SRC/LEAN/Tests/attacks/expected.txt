@@ -8,4 +8,5 @@ bad-vp8l-signature.webp	badVp8lSignature
 bad-version.webp	unsupportedVersion
 repeated-transform.webp	invalidReference
 not-a-webp.webp	notWebP
+raw-vp8l-stream.webp	notWebP
 vp8x-container.webp	unverifiableContainer

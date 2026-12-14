@@ -503,6 +503,7 @@ def fileChecks : IO (List Check) := do
   let bomb      ← IO.FS.readBinFile (dir / "declared-16384x16384.webp")
   let lossy     ← IO.FS.readBinFile (dir / "lossy-vp8.webp")
   let notWebP   ← IO.FS.readBinFile (dir / "not-a-webp.webp")
+  let rawVp8l   ← IO.FS.readBinFile ("Tests/attacks" / "raw-vp8l-stream.webp")
   let truncated ← IO.FS.readBinFile (dir / "truncated.webp")
   let expected ← IO.FS.readBinFile ("Tests/conformance" / "lossless-64x48.expected.pam")
   return [
@@ -515,8 +516,10 @@ def fileChecks : IO (List Check) := do
         (decodeOf bomb) "tooLarge (LeanWebP.Disposition.rejected)"
     , expectEq "a lossy file may be routed to another decoder"
         (inspectOf lossy) "notLossless (LeanWebP.Disposition.notLossless)"
-    , expectEq "a non-WebP file may be routed to another decoder"
-        (inspectOf notWebP) "notWebP (LeanWebP.Disposition.notLossless)"
+    , expectEq "a non-WebP file fails closed"
+        (inspectOf notWebP) "notWebP (LeanWebP.Disposition.rejected)"
+    , expectEq "a raw VP8L stream with no RIFF header fails closed"
+        (decodeOf rawVp8l) "notWebP (LeanWebP.Disposition.rejected)"
     , expectEq "a truncated file fails closed"
         (inspectOf truncated) "truncated (LeanWebP.Disposition.rejected)"
     ]

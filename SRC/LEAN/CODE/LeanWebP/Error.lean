@@ -19,7 +19,10 @@ protect. The refusal is the product. So every error is classified as either
   * `rejected` -- fail closed. The caller must not route this onward.
 
 When in doubt the answer is `rejected`. A truncated file that ends before we can
-tell what it is counts as doubt.
+tell what it is counts as doubt, and so do bytes that are not a RIFF/WEBP container
+at all (`notWebP`): libwebp also accepts a raw VP8L bitstream with no container, so
+a crafted lossless stream stripped of its RIFF header must not be routed onward.
+Only a container whose first chunk is lossy `VP8 ` may be.
 -/
 
 namespace LeanWebP
@@ -63,7 +66,7 @@ namespace DecodeError
 
 /-- The routing decision. Total, and never `decoded`. -/
 def disposition : DecodeError → Disposition
-  | notWebP                => .notLossless
+  | notWebP                => .rejected
   | notLossless _          => .notLossless
   | unverifiableContainer _ => .rejected
   | truncated              => .rejected
@@ -110,7 +113,7 @@ end DecodeError
 /-- An error that must not be routed to another decoder.
 
 Used as the error type of every function that runs *after* a VP8L chunk has been
-located. `notWebP` and `notLossless` cannot be built at this type, so the body
+located. `notLossless` cannot be built at this type, so the body
 decoder is structurally incapable of emitting an error a caller might fall
 through on. That invariant is the whole safety argument of the routing API, and
 making it a type rather than a theorem means it cannot regress as the decoder

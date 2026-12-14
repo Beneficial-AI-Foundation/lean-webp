@@ -4,8 +4,8 @@
 Exit codes (see README):
   0  decoded successfully
   1  usage or I/O error
-  2  refused: invalid or malicious bitstream
-  3  refused: valid but unsupported (lossy VP8, animation, ...)
+  2  refused: invalid, malicious or unidentified input; do not pass it to another decoder
+  3  refused: a lossy VP8 file, which may be passed to another decoder
 -/
 import CODE.LeanWebP
 
@@ -24,7 +24,6 @@ def version : String := "webp-verify 0.1.0 (lean-webp, WebP lossless only)"
 
 def reportError (e : DecodeError) : IO UInt32 := do
   IO.println s!"REJECT  {e.tag}: {e.message}"
-  IO.println "        no memory was written outside the decoder's buffers"
   return e.exitCode
 
 def showInfo (hdr : Header) : IO UInt32 := do

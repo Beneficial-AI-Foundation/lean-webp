@@ -1,12 +1,12 @@
 /-
 Property 4: oversized images are refused before any pixel buffer is allocated.
 
-The structural half of this property is already done, and it is the half that
-matters. `Header` carries dimensions and no buffer. `decodeBody` -- the only
-function that allocates -- takes `hdr.pixelCount ≤ cfg.maxPixels` as an
-argument. `Header.checkSize` is the only thing that produces that argument. So a
-"allocate first, validate second" ordering is not a bug this code can have; it is
-a program that does not typecheck.
+The ordering half of this property holds by construction, and no theorem states
+it. `Header` carries dimensions and no buffer. `decodeBody` -- the function that
+allocates the image -- takes `hdr.pixelCount ≤ cfg.maxPixels` as an argument, and
+`Header.checkSize` is what produces that argument, so `decodeBody` cannot run
+before the check. Nothing stops other code from allocating before the check, and
+no statement about `decode`'s results could tell such a program apart.
 
 What is left to prove is that `decode` actually composes those pieces the way it
 appears to, and reports the right error when the check fails.
@@ -51,13 +51,13 @@ theorem decode_rejects_oversize {cfg : Config} {b : ByteArray} {hdr : Header}
 (`decode_rejects_oversize` above). -/
 theorem oversized_images_refused : LeanWebPSpec.oversized_images_refused := by
   unfold LeanWebPSpec.oversized_images_refused
-  refine ⟨LeanWebP.Header.checkSize_rejects_oversize, ?_⟩
+  refine ⟨rfl, LeanWebP.Header.checkSize_rejects_oversize, ?_⟩
   intro _cfg _b _hdr hparse hsize
   exact decode_rejects_oversize hparse hsize
 
-/-- The limit is a bound on pixels, and the default is 64 MP. A buffer of that
-many 32-bit pixels is 256 MB, which is the number the configuration is really
-choosing. Callers decoding untrusted uploads may well want it lower. -/
+/-- The limit is a bound on pixels, and the default is 64 MP. The pixels are a
+`Vector UInt32`, which takes an 8-byte slot per pixel, so a buffer at the limit is
+about 512 MiB, which is the number the configuration is really choosing. Callers decoding untrusted uploads may well want it lower. -/
 example : ({} : Config).maxPixels = 64 * 1024 * 1024 := rfl
 
 end LeanWebPProofs

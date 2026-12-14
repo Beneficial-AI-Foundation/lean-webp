@@ -18,17 +18,18 @@ namespace LeanWebPProofs
 open LeanWebP
 
 /-- Any `Image` at all has a buffer of exactly `width * height`. -/
-theorem image_size (img : Image) : img.pixels.size = img.width * img.height := rfl
+theorem image_size (img : Image) : img.pixels.toArray.size = img.width * img.height :=
+  img.pixels.size_toArray
 
 /-- In particular, a successfully decoded image does. -/
 theorem decode_output_size {cfg : Config} {b : ByteArray} {img : Image}
     (_h : decode cfg b = .ok img) :
-    img.pixels.size = img.width * img.height := rfl
+    img.pixels.toArray.size = img.width * img.height := image_size img
 
 /-- And its buffer length agrees with the pixel count reported to callers. -/
 theorem decode_pixelCount {cfg : Config} {b : ByteArray} {img : Image}
     (_h : decode cfg b = .ok img) :
-    img.pixelCount = img.pixels.size := rfl
+    img.pixelCount = img.pixels.toArray.size := (image_size img).symm
 
 /-- The spec: the three facts above, together. -/
 theorem image_buffer_size : LeanWebPSpec.image_buffer_size := by
