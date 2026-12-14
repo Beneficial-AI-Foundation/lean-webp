@@ -1104,9 +1104,24 @@ private def burstChecks : List Check := Id.run do
     expectEq "unrepresentable initial output position is already finished"
       (render (decodeAt (2^65))) (render (refAt (2^65)))]
 
+/-- Lower-case hex of a byte array. -/
+def hexOf (b : ByteArray) : String :=
+  String.join (b.toList.map fun x =>
+    let d := "0123456789abcdef".toList
+    String.mk [d.getD (x.toNat / 16) '0', d.getD (x.toNat % 16) '0'])
+
+/-- PNG output. The checksums are the published values for these inputs; the 1×1 file was
+assembled independently (Python's `zlib` and `struct`) and is checked byte for byte. -/
+def pngChecks : List Check :=
+  let red : Image := ⟨1, 1, ⟨#[0x80FF0000], rfl⟩⟩
+  [ expectEq "PNG chunk CRC-32 of IEND" (toString (Png.crc32 "IEND".toUTF8).toNat) (toString 0xAE426082)
+  , expectEq "Adler-32 of Wikipedia" (toString (Png.adler32 "Wikipedia".toUTF8).toNat) (toString 0x11E60398)
+  , expectEq "1x1 half-transparent red as PNG" (hexOf (toPng red))
+      "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c48900000010494441547801010500faff00ff00008004810180192f85b00000000049454e44ae426082" ]
+
 /-- Run every unit check; the `webp-test` executable (`Tests/UnitMain.lean`) calls this. -/
 def runUnitTests : IO UInt32 := do
-  let checks := wideChecks ++ burstBoundaryChecks ++ burstChecks ++ bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
+  let checks := pngChecks ++ wideChecks ++ burstBoundaryChecks ++ burstChecks ++ bulkChecks ++ sharedLiteralChecks ++ prefixReservoirChecks ++ normalBuilderChecks ++ simpleHeaderChecks ++ reservoirChecks ++ bitReaderChecks ++ prefixCodeChecks ++ prefixCodeReadChecks
                 ++ prefixValueChecks ++ distanceChecks ++ copyChecks
                 ++ colorCacheChecks ++ greenSymbolChecks ++ predictorChecks ++ tileTransformChecks ++ paletteStageChecks ++ entropySelectorChecks
                 ++ (← cachedLookupChecks) ++ (← multiLookupChecks) ++ (← fileChecks) ++ (← attackChecks) ++ (← referenceChecks) ++ (← lookupIntegrationChecks)

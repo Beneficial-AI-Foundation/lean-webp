@@ -19,3 +19,4 @@ import CODE.LeanWebP.Decoder.ColorCache
 import CODE.LeanWebP.Decoder.Pixels
 import CODE.LeanWebP.Decoder.Decode
 import CODE.LeanWebP.Pam
+import CODE.LeanWebP.Png

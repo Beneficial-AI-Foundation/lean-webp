@@ -14,6 +14,8 @@
 - `webp-verify --help` lists the exit codes and what is refused; `info` on a lossy file reports
   `format: VP8 lossy (not supported)` and its size instead of only refusing it.
 - Playground: an empty upload is reported as `empty`, not `tooBig`; refusals name the right theorem.
+- `webp-verify decode in.webp -o out.png` writes PNG (RGBA, uncompressed); any other output name
+  still gets PAM.
 
 ## 0.1.0-poc.3 (2026-12-14)
 
