@@ -36,7 +36,9 @@ bash scripts/check.sh
 STAGE="$WORK/dist/lean-webp"; mkdir -p "$STAGE/bin"
 cp .lake/build/bin/webp-verify "$STAGE/bin/"
 [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" "$STAGE/"
-cp "$ROOT/README.md" "$ROOT/LIMITS.md" "$STAGE/"
+# The download gets a user README; the repository README is for working on the source.
+cp "$ROOT/SRC/packaging/README-release.md" "$STAGE/README.md"
+cp "$ROOT/LIMITS.md" "$STAGE/"
 strip -S "$STAGE/bin/webp-verify"
 codesign --force --sign - "$STAGE/bin/webp-verify"
 otool -l "$STAGE/bin/webp-verify" | grep -A3 LC_BUILD_VERSION | grep -q 'minos 14.0' || fail "does not target macOS 14.0"

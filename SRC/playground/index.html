@@ -163,8 +163,8 @@ const SAMPLES = [
   ["extended-container.webp",    "Extended",      "out of scope",   false],
 ];
 const STAGES = ["Container","Header","Size limit","Decoding tables","Pixels"];
-const THM = { invalidHuffman:"kraft_condition_of_walk", tooLarge:"decode_rejects_oversize",
-              invalidReference:"canonical_lookup_in_range" };
+const THM = { invalidHuffman:"kraft_condition_of_walk", tooLarge:"oversized_images_refused",
+              notWebP:"routable_only_for_lossy" };
 const $=s=>document.querySelector(s), stage=$('#stage'), pipe=$('#pipe'), tiles=$('#tiles');
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
