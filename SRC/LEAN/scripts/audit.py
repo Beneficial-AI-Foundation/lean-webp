@@ -42,7 +42,10 @@ def without_comments(source):
 def main():
     subprocess.run(["sha256sum", "--check", "--quiet", "scripts/reference.sha256"], check=True)
     paths = [Path("CODE/LeanWebP.lean"), *Path("CODE/LeanWebP").rglob("*.lean"),
-             Path("SPEC/LeanWebPSpec.lean"), *Path("SPEC").rglob("*.lean"),
+             # SPEC/Challenge.lean and SPEC/Challenge/ are the VeriApps Challenge: its claims are
+             # written `:= sorry` and it is not part of the release, so it is not audited here.
+             Path("SPEC/LeanWebPSpec.lean"),
+             *(p for p in Path("SPEC").rglob("*.lean") if p.parts[1] not in ("Challenge", "Challenge.lean")),
              Path("PROOF/LeanWebPProofs.lean"), *Path("PROOF").rglob("*.lean")]
     seen = set()
     while paths:
