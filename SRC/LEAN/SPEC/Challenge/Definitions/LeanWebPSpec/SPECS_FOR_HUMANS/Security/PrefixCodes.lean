@@ -1,0 +1,47 @@
+/-
+Security · Prefix codes.
+
+A WebP lossless file describes its own decoding tables ("prefix codes", also
+called Huffman codes). A crafted file that describes an impossible table is how
+the 2023 libwebp attack (CVE-2023-4863) worked. These specs say what this
+decoder guarantees about tables taken from an untrusted file.
+-/
+import CODE.LeanWebP.Decoder.PrefixCode
+import CODE.LeanWebP.Spec.Huffman
+
+namespace LeanWebPSpec
+
+open LeanWebP
+
+/--PRIMARY SPEC
+A WebP file carries its own decoding tables. When the decoder's check of such a table reports no
+unused space, the table's code lengths add up to exactly the space available (the "Kraft condition"
+in the format's rules), so the table is complete and not over-full.
+-/
+def kraft_condition_of_walk : Prop :=
+  ∀ {n : Nat} (lengths : Vector Nat n),
+    PrefixCode.kraftWalk (PrefixCode.countsOf lengths) 1 1 = .ok 0 →
+    Spec.kraftFrom lengths 1 = 2 ^ Spec.maxCodeLength
+
+/--PRIMARY SPEC
+Whenever the decoder reads a symbol with a decoding table, the symbol it gets is one of that table's
+own symbols, never a number outside the table's range.
+-/
+def decodeSymbol_in_alphabet : Prop :=
+  ∀ {n : Nat} {b : ByteArray} (pc : PrefixCode n) (r : BitReader b) {s : Fin n}
+    {r' : BitReader b},
+    pc.decodeSymbol r = .ok (s, r') → s.val < n
+
+/--PRIMARY SPEC
+When the decoder looks a code up in a table's sorted list of symbols, it reads a position inside the
+list, provided its running count is consistent: the symbols still to come fit in the list, and the
+code is one of those of the current length.
+-/
+def canonical_lookup_in_range : Prop :=
+  ∀ {n : Nat} {counts : Vector Nat lengthSlots} {symbols : Array (Fin n)}
+    {len index offset : Nat} (hlen : len < lengthSlots),
+    index + sumFrom counts len ≤ symbols.size →
+    offset < counts[len]'hlen →
+    index + offset < symbols.size
+
+end LeanWebPSpec
