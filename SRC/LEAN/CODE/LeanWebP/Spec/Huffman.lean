@@ -7,15 +7,12 @@ a code assignment must be *exactly* subscribed, never over-subscribed.
 
 **On the form of the Kraft condition.** It is stated here by length class -- for
 each length `j`, how many symbols take it, each claiming `2 ^ (maxCodeLength - j)`
-of the code space -- rather than by summing over symbols individually. The two are
-equal, and the per-symbol form is written out at the bottom of this file for
-comparison, but only the length-class form is connected to the implementation by
-proof. That choice is recorded in `docs/PROOFS.md` along with why: the per-symbol
-form leaves a sum-over-fibres identity between the specification and the code,
-which without a `Finset.sum` library is a larger obligation than the property it
-establishes. A reviewer checking this file against RFC 9649 should satisfy
-themselves that the length-class statement is faithful; it is the same condition
-libwebp checks as "the tree is full".
+of the code space -- rather than by summing over symbols individually. The
+per-symbol form is written out at the bottom of this file, and the two are proved
+equal for lengths of at most 15 (`LeanWebPSpec.kraft_forms_agree`), so a reviewer
+can check either against RFC 9649. The length-class form is the one the decoder's
+check is proved against; it is the same condition libwebp checks as "the tree is
+full".
 -/
 
 namespace LeanWebP.Spec
@@ -79,15 +76,11 @@ theorem kraftFrom_done {n : Nat} (lengths : Vector Nat n) (len : Nat)
 
 /-! ### The per-symbol formulation, for comparison
 
-The same condition written as a sum over symbols rather than over length classes.
-Equal to `kraftFrom lengths 1` for an assignment whose lengths are in range.
-
-**No proof in this repository uses this definition**, and its equality with
-`kraftFrom` is not proved -- that is the sum-over-fibres identity described in
-`docs/PROOFS.md`. It is kept because it is the form most readers will recognise
-from the literature, and removing it would make the specification harder to check
-against a textbook statement, not easier. Anything asserting a connection between
-this and the decoder would be unproved, so nothing does. -/
+The same condition written as a sum over symbols rather than over length classes,
+the form most readers will recognise from the literature. Equal to
+`kraftFrom lengths 1` for an assignment whose lengths are at most 15: proved as
+`LeanWebPSpec.kraft_forms_agree`, which also shows that every multi-symbol table
+the decoder reads satisfies this form. -/
 def kraftSumBySymbol (lens : List Nat) : Nat :=
   lens.foldl (fun acc len => if len == 0 then acc else acc + 2 ^ (maxCodeLength - len)) 0
 

@@ -51,7 +51,7 @@ def validate(corpus, folder):
             raise ValueError(f"input SHA mismatch: {name}")
         if img["expected"] != "decoded":
             result = subprocess.run([cli, "decode", name], capture_output=True, text=True)
-            expected_exit = 3 if img["expected"] in ("notWebP", "notLossless") else 2
+            expected_exit = 3 if img["expected"] == "notLossless" else 2
             if result.returncode != expected_exit or f' {img["expected"]}:' not in result.stdout:
                 raise ValueError(f"unexpected decision: {name}: {result}")
             checked[name] = {"exit": result.returncode, "decision": result.stdout.strip()}

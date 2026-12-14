@@ -26,9 +26,11 @@ lake build > "$WORK/build.log" 2>&1 || { cat "$WORK/build.log"; exit 1; }
 cat "$WORK/build.log"
 lake build webp-verify
 if grep -q "declaration uses 'sorry'" "$WORK/build.log"; then echo "sorry in the build" >&2; exit 1; fi
+# The same checks as the Linux release: the axiom audit of specs.csv, then the project's own gate
+# (source policy, frozen reference hashes, its axiom audit, the termination and stack gates, the
+# unit tests and the regression tests).
 python3 "$ROOT/SRC/packaging/check_axioms.py" "$ROOT/specs.csv" LeanWebPProofs PROOF.LeanWebPProofs
-lake build webp-test
-./.lake/build/bin/webp-test
+bash scripts/check.sh
 
 # Stage, sign ad hoc (VeriLib adds its own signature to the release), pack.
 STAGE="$WORK/dist/lean-webp"; mkdir -p "$STAGE/bin"
