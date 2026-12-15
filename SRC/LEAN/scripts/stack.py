@@ -9,17 +9,20 @@ checks guard against stack use that grows with the input:
    does not depend on the input. Functions of the Lean library are trusted.
 2. Every corpus image and attack file decodes, or is refused, with the same result
    under a 256 KiB stack as under the default. (Measured use is about 30 KiB, from
-   64x64 to 8192x8192 images.)
+   64x64 to 8192x8192 images.) On Windows the limit is a number in the program's header,
+   so a copy of the program with that number changed is run.
 """
 import glob
 import re
-import resource
+import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
 
 STACK = 256 * 1024
-CLI = ".lake/build/bin/webp-verify"
+WINDOWS = sys.platform == "win32"
+CLI = ".lake/build/bin/webp-verify" + (".exe" if WINDOWS else "")
 
 
 def call_graph():
@@ -68,7 +71,24 @@ def recursive_groups(graph):
 
 
 def small_stack():
+    import resource
     resource.setrlimit(resource.RLIMIT_STACK, (STACK, STACK))
+
+
+def small_stack_copy():
+    """Windows: a copy of the program whose main thread gets STACK bytes (SizeOfStackReserve and
+    SizeOfStackCommit of the PE32+ optional header)."""
+    copy = CLI.replace(".exe", "-small-stack.exe")
+    shutil.copyfile(CLI, copy)
+    with open(copy, "r+b") as f:
+        f.seek(0x3C)
+        header = struct.unpack("<I", f.read(4))[0]
+        f.seek(header + 24)
+        if f.read(2) != b"\x0b\x02":
+            raise SystemExit("stack gate: the program is not a PE32+ file")
+        f.seek(header + 24 + 72)
+        f.write(struct.pack("<QQ", STACK, 4096))
+    return copy
 
 
 def main():
@@ -79,10 +99,10 @@ def main():
     if groups:
         raise SystemExit("stack gate: recursion in compiled code:\n" + "\n".join(map(str, groups)))
     files = sorted(glob.glob("Bench/corpus/*.webp") + glob.glob("Tests/attacks/*.webp"))
+    cli, limit = (small_stack_copy(), {}) if WINDOWS else (CLI, {"preexec_fn": small_stack})
     for name in files:
         full = subprocess.run([CLI, "decode", name], capture_output=True, text=True)
-        small = subprocess.run([CLI, "decode", name], capture_output=True, text=True,
-                               preexec_fn=small_stack)
+        small = subprocess.run([cli, "decode", name], capture_output=True, text=True, **limit)
         if (small.returncode, small.stdout) != (full.returncode, full.stdout):
             raise SystemExit(f"stack gate: {name} behaves differently under a 256 KiB stack:\n{small}")
     print(f"stack gate: {len(graph)} compiled functions, none recursive; "
