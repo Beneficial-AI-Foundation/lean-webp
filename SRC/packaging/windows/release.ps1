@@ -55,7 +55,7 @@ Run lean --version
 if ("$script:Printed" -notlike "*version $wanted,*") { throw "the Lean in $Deps is not $wanted" }
 
 Run lake build
-if ($script:Printed -match "declaration uses 'sorry'") { throw 'sorry in the build' }
+if ($script:Printed -match 'declaration uses .sorry') { throw 'sorry in the build' }
 Run lake build webp-verify
 # The same checks as the Linux and macOS releases: the axiom audit of specs.csv, then the project's
 # own gate. scripts/check.sh is a list of commands after its `cd`; there is no bash here, so they
