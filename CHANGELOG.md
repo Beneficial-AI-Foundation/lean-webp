@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-poc.5 (not yet released)
+## 0.1.0-poc.5 (2026-12-17)
 
 - The repository has an MIT `LICENSE`; the release scripts copy it into the download archives.
 - `webp-verify decode in.webp -o out` refuses to write over its own input file when `-o` names
