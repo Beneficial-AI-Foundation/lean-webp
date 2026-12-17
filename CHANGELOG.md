@@ -1,7 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-poc.5 (not yet released)
 
+- The repository has an MIT `LICENSE`; the release scripts copy it into the download archives.
+- `webp-verify decode in.webp -o out` refuses to write over its own input file when `-o` names
+  it, also by another path or through a symbolic link (a hard link to it is not detected), and
+  refuses `-o -`. It still replaces any other existing file, as `dwebp -o` does. These checks
+  come after decoding, so a refused file still gets exit 2 or 3 and nothing is written.
+- A folder or an unreadable file as input, and an output that cannot be written (including a
+  full disk, which a small write used to report as `OK`), are reported as
+  `webp-verify: cannot read ...` or `webp-verify: cannot write ...` with exit 1, instead of
+  `uncaught exception: ...` or a false `OK`.
+- A command line that is not understood gets a first line saying what is wrong, then the usage.
+- `webp-verify version` prints the release version (every release so far printed 0.1.0).
+- `LIMITS.md` lists more differences from libwebp, one of them an acceptance (the RIFF size
+  field is not checked), and how much memory decoding needs. The download README
+  says how to run the command after installing the `.deb` or the Windows installer.
+
+## 0.1.0-poc.4 (2026-12-15)
+
+- Windows download for x86_64 (`lean-webp-windows-x86_64.zip` and the installer
+  `lean-webp-Setup.exe`), built by VeriLib next to the Linux and macOS ones.
 - Bytes that are not a RIFF/WEBP container (including a raw VP8L stream) are now refused with
   exit 2 (`notWebP`) instead of exit 3; only lossy VP8 files may be handed to another decoder.
 - 20 proved guarantees (was 13): new ones for routing, the header fields, canonical prefix codes,
