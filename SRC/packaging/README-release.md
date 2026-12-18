@@ -7,6 +7,18 @@ is refused with `tooLarge`.
 
 ## Use
 
+On a Mac: `webp-verify` is a Terminal program, not an app. Double-clicking it in Finder does not
+work: macOS says it cannot be opened or is "not an app", even though it is signed with an Apple
+Developer ID and notarized by Apple. Open Terminal and run it by its path, for example
+
+```bash
+/Volumes/lean-webp/lean-webp/bin/webp-verify decode picture.webp -o picture.png
+```
+
+from the opened disk image, or copy the folder to your home folder first
+(`ditto /Volumes/lean-webp/lean-webp ~/lean-webp`). The disk image has a `READ ME FIRST.txt` with
+these steps.
+
 ```bash
 bin/webp-verify decode image.webp -o image.png   # decode to a PNG file
 bin/webp-verify decode image.webp -o image.pam   # decode to a PAM file
